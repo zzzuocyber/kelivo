@@ -2611,7 +2611,6 @@ class ChatActions {
         .whereType<String>()
         .toSet();
     final spec = ModelSpecResolver.instance.spec(ctx.config, ctx.modelId);
-    final window = preferences.planningWindow ?? spec.contextWindow;
     final kind = ProviderConfig.classify(
       ctx.providerKey,
       explicitType: ctx.config.providerType,
@@ -2640,8 +2639,8 @@ class ChatActions {
         final projected =
             await ctx.imageContext?.project(body, excludedOwners: excluded) ??
             body;
-        return (estimateRequestInput(projected, kind) * history.calibration)
-            .ceil();
+        final tokens = await estimateRequestInputAsync(projected, kind);
+        return (tokens * history.calibration).ceil();
       } catch (_) {
         return null;
       }
@@ -2682,6 +2681,24 @@ class ChatActions {
         // ownership to compact or safely project back into this request.
         final input = body['input'];
         if (input != null && input is! List) return null;
+        final initial = await chatService.compressionConfig(
+          id,
+          liveSettings.compressionDefaults,
+        );
+        if (cancelled() ||
+            nativeAttempted ||
+            initial.mode == AutoCompressionMode.off) {
+          return null;
+        }
+        var before = await estimate(body);
+        if (cancelled()) return null;
+        final opaque = (input as List? ?? const []).whereType<Map>().any(
+          (item) => item[nativeCompactionWireKey] == true,
+        );
+        final nativeEstimate = opaque
+            ? await _nativeUsage[id]?.estimate(body, nativeScope)
+            : null;
+        // Policy can change while a long transcript is being counted.
         final current = await chatService.compressionConfig(
           id,
           liveSettings.compressionDefaults,
@@ -2689,7 +2706,8 @@ class ChatActions {
         allowed =
             current.mode == AutoCompressionMode.auto &&
             current.nativeEnabled == preferences.nativeEnabled;
-        if (current.mode == AutoCompressionMode.off ||
+        if (cancelled() ||
+            current.mode == AutoCompressionMode.off ||
             current.nativeEnabled != preferences.nativeEnabled ||
             (current.nativeEnabled &&
                 current.mode == AutoCompressionMode.auto &&
@@ -2697,19 +2715,15 @@ class ChatActions {
             nativeAttempted) {
           return null;
         }
-        var before = await estimate(body);
         history.lastEstimatedTokens = ((before ?? 0) / history.calibration)
             .ceil();
         final output = normalizedRequestOutputReserve(body, spec.maxOutput);
+        final window = current.planningWindow ?? spec.contextWindow;
         final budget = window == null
             ? null
             : CompressionInputBudget(window: window, output: output);
-        final opaque = (input as List? ?? const []).whereType<Map>().any(
-          (item) => item[nativeCompactionWireKey] == true,
-        );
         if (opaque) {
           final measured = contextUsage?.snapshot(id);
-          final nativeEstimate = _nativeUsage[id]?.estimate(body, nativeScope);
           // A pre-compaction/stale estimate must not immediately trigger text
           // compression and replace the native result the user just created.
           if (!overflow &&
@@ -2725,7 +2739,7 @@ class ChatActions {
         if (!overflow &&
             (before == null ||
                 budget == null ||
-                !budget.shouldTrigger(before, preferences))) {
+                !budget.shouldTrigger(before, current))) {
           return null;
         }
         if (current.mode == AutoCompressionMode.notify) {
