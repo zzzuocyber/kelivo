@@ -24,14 +24,12 @@ class DesktopNavRail extends StatelessWidget {
   const DesktopNavRail({
     super.key,
     required this.activeTab,
-    this.globalSearchActive = false,
     required this.onTapChat,
     required this.onTapEntry,
     required this.onTapSettings,
   });
 
   final DesktopTab activeTab;
-  final bool globalSearchActive;
   final VoidCallback onTapChat;
   final ValueChanged<SidebarEntry> onTapEntry;
   final VoidCallback onTapSettings;
@@ -39,11 +37,10 @@ class DesktopNavRail extends StatelessWidget {
   static const double width = 64.0;
 
   bool _isActive(SidebarEntry entry) => switch (entry) {
-    SidebarEntry.search => globalSearchActive,
     SidebarEntry.media => activeTab == DesktopTab.media,
     SidebarEntry.translate => activeTab == DesktopTab.translate,
     SidebarEntry.storage => activeTab == DesktopTab.storage,
-    SidebarEntry.history => false,
+    SidebarEntry.search || SidebarEntry.history => false,
   };
 
   @override
@@ -76,9 +73,7 @@ class DesktopNavRail extends StatelessWidget {
                     context,
                     details.globalPosition,
                   ),
-                  iconColor: activeTab == DesktopTab.chat && !globalSearchActive
-                      ? cs.primary
-                      : null,
+                  iconColor: activeTab == DesktopTab.chat ? cs.primary : null,
                 ),
                 for (final entry in shown) ...[
                   const SizedBox(height: 8),
