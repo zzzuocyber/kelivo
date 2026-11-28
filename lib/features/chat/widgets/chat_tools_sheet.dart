@@ -511,6 +511,9 @@ class _LocalPathGroup extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
 class _WorkspacePathGroup extends StatelessWidget {
   const _WorkspacePathGroup({
     required this.conversationId,
