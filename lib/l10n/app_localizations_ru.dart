@@ -4507,6 +4507,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get providerDetailPageModelsTab => 'Модели';
 
   @override
+  String get providerDetailPageMore => 'Ещё';
+
+  @override
   String get providerDetailPageCustomRequestTitle => 'Пользовательский запрос';
 
   @override

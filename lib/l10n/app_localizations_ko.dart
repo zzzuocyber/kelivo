@@ -4346,6 +4346,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get providerDetailPageModelsTab => '모델';
 
   @override
+  String get providerDetailPageMore => '더 보기';
+
+  @override
   String get providerDetailPageCustomRequestTitle => '사용자 지정 요청';
 
   @override
