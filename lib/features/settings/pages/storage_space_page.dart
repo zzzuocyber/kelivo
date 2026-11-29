@@ -2987,7 +2987,6 @@ class _UploadManagerState extends State<_UploadManager> {
                     color: cs.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
-              ),
               const SizedBox(height: 12),
               if (widget.images) ...[
                 _StorageImageOrganizer(
