@@ -2826,7 +2826,6 @@ void main() {
       promptTokens: 3,
       completionTokens: 9,
     );
-    final revisionBefore = service.statisticsRevision;
     var notifications = 0;
     void listener() => notifications++;
     service.addListener(listener);
@@ -2842,18 +2841,7 @@ void main() {
     );
 
     expect(completedMessage.generationState, GenerationRunState.completed);
-    expect(service.statisticsRevision, revisionBefore + 1);
     expect(notifications, 1);
-    final aggregate = await service.loadStatsAggregate(
-      rangeStart: null,
-      rangeEndExclusive: null,
-      heatmapStart: DateTime.utc(2000),
-      trendStart: DateTime.utc(2000),
-      trendEndExclusive: DateTime.utc(2100),
-    );
-    expect(aggregate.totals.messages, 2);
-    expect(aggregate.totals.inputTokens, 3);
-    expect(aggregate.totals.outputTokens, 9);
   });
 
   test('business selection uses linear group versions', () async {

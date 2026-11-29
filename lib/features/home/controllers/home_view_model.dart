@@ -1,3 +1,4 @@
+import '../../../core/models/usage_event.dart';
 import '../../../core/models/native_compaction.dart';
 import '../../../core/models/provider_oauth.dart';
 import '../../../core/models/carried_original.dart';
@@ -1659,6 +1660,11 @@ class HomeViewModel extends ChangeNotifier {
                 ),
       generate: (prompt, requestId, maxTokens, onUsage) =>
           ChatApiService.generateMessage(
+            attribution: UsageAttribution(
+              UsagePurpose.compression,
+              conversationId: conversationId,
+              assistantId: assistant?.id,
+            ),
             conversationId: conversationId,
             requestId: requestId,
             config: config,
@@ -1937,6 +1943,11 @@ class HomeViewModel extends ChangeNotifier {
 
     try {
       final title = (await ChatApiService.generateText(
+        attribution: UsageAttribution(
+          UsagePurpose.title,
+          conversationId: convo.id,
+          assistantId: convo.assistantId,
+        ),
         conversationId: convo.id,
         config: cfg,
         modelId: mdlId,
@@ -2051,6 +2062,11 @@ class HomeViewModel extends ChangeNotifier {
 
     try {
       final summary = (await ChatApiService.generateText(
+        attribution: UsageAttribution(
+          UsagePurpose.summary,
+          conversationId: convo.id,
+          assistantId: convo.assistantId,
+        ),
         conversationId: convo.id,
         config: cfg,
         modelId: mdlId,
