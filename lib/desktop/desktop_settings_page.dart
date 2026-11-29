@@ -99,6 +99,7 @@ import 'setting/network_proxy_pane.dart';
 import 'setting/auto_retry_pane.dart';
 import 'setting/about_pane.dart';
 import 'setting/stats_pane.dart';
+import 'setting/token_usage_settings.dart';
 import 'package:system_fonts/system_fonts.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -188,6 +189,7 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
       SettingsSearchDestination.theme ||
       SettingsSearchDestination.themeAdvanced ||
       SettingsSearchDestination.chatDisplay ||
+      SettingsSearchDestination.tokenUsage ||
       SettingsSearchDestination.rendering ||
       SettingsSearchDestination.behavior ||
       SettingsSearchDestination.image ||

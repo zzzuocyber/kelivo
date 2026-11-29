@@ -101,6 +101,18 @@ enum ChatBackgroundMaskMode { linear, radial }
 
 enum ChatMathFont { standard, stixTwo }
 
+enum TokenFooterPlacement { corner, below }
+
+enum TokenFooterItem {
+  total,
+  inputOutput,
+  cache,
+  speed,
+  duration,
+  cost,
+  requests,
+}
+
 class SettingsProvider extends ChangeNotifier {
   static const String _providersOrderKey = 'providers_order_v1';
   static const String _providerGroupsKey =
@@ -236,6 +248,8 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayShowTokenStatsKey = 'display_show_token_stats_v1';
   static const String _displayShowTotalTokensKey =
       'display_show_total_tokens_v1';
+  static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
+  static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
   static const String _usageCurrencyKey = 'usage_display_currency_v1';
   static const String _usageCnyPerUsdKey = 'usage_cny_per_usd_v1';
   static const String _displayShowUserNameTimestampKey =
@@ -1164,6 +1178,18 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowModelNameTimestampKey) ?? true;
     _showTokenStats = prefs.getBool(_displayShowTokenStatsKey) ?? true;
     _showTotalTokens = prefs.getBool(_displayShowTotalTokensKey) ?? false;
+    _tokenFooterPlacement =
+        prefs.getString(_tokenFooterPlacementKey) ==
+            TokenFooterPlacement.below.name
+        ? TokenFooterPlacement.below
+        : TokenFooterPlacement.corner;
+    final savedItems = prefs.getStringList(_tokenFooterItemsKey);
+    final items = TokenFooterItem.values.where(
+      (item) => savedItems?.contains(item.name) == true,
+    );
+    _tokenFooterItems = items.isEmpty
+        ? const {TokenFooterItem.total}
+        : Set.unmodifiable(items);
     final usageCurrency = prefs.getString(_usageCurrencyKey);
     _usageCurrency = UsageCurrency(
       display: UsageCurrency.supported.contains(usageCurrency)
@@ -5747,6 +5773,28 @@ Requirements:
     await prefs.setBool(_displayShowTokenStatsKey, v);
   }
 
+  TokenFooterPlacement _tokenFooterPlacement = TokenFooterPlacement.corner;
+  TokenFooterPlacement get tokenFooterPlacement => _tokenFooterPlacement;
+  Future<void> setTokenFooterPlacement(TokenFooterPlacement value) async {
+    if (_tokenFooterPlacement == value) return;
+    _tokenFooterPlacement = value;
+    notifyListeners();
+    await _preferences.setString(_tokenFooterPlacementKey, value.name);
+  }
+
+  Set<TokenFooterItem> _tokenFooterItems = const {TokenFooterItem.total};
+  Set<TokenFooterItem> get tokenFooterItems => _tokenFooterItems;
+  Future<void> toggleTokenFooterItem(TokenFooterItem item) async {
+    final items = {..._tokenFooterItems};
+    if (!items.add(item)) items.remove(item);
+    if (items.isEmpty) return;
+    _tokenFooterItems = Set.unmodifiable(items);
+    notifyListeners();
+    await _preferences.setStringList(_tokenFooterItemsKey, [
+      for (final item in items) item.name,
+    ]);
+  }
+
   // Display only: statistics always use the whole turn's usage.
   bool _showTotalTokens = false;
   bool get showTotalTokens => _showTotalTokens;
@@ -7430,6 +7478,8 @@ Requirements:
     copy._showModelNameTimestamp = _showModelNameTimestamp;
     copy._showTokenStats = _showTokenStats;
     copy._showTotalTokens = _showTotalTokens;
+    copy._tokenFooterPlacement = _tokenFooterPlacement;
+    copy._tokenFooterItems = _tokenFooterItems;
     copy._showUserNameTimestamp = _showUserNameTimestamp;
     copy._showUserMessageActions = _showUserMessageActions;
     copy._showUserName = _showUserName;

@@ -21,6 +21,8 @@ import 'package:provider/provider.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../../../core/models/chat_message.dart';
+import '../../../core/providers/settings_provider.dart'
+    show TokenFooterPlacement, TokenFooterItem;
 import '../../../core/models/message_part.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
@@ -176,6 +178,7 @@ class MessageListView extends StatefulWidget {
     this.showModelIcon = true,
     this.showUserAvatar = true,
     this.showTokenStats = false,
+    this.tokenFooterSettings,
     this.assistant,
   });
 
@@ -312,6 +315,9 @@ class MessageListView extends StatefulWidget {
   final bool showModelIcon;
   final bool showUserAvatar;
   final bool showTokenStats;
+
+  /// Offscreen replies may wrap differently after changing these preferences.
+  final (TokenFooterPlacement, Set<TokenFooterItem>, bool)? tokenFooterSettings;
   final Assistant? assistant;
 
   @visibleForTesting
@@ -1425,6 +1431,7 @@ class _MessageListViewState extends State<MessageListView> {
         oldWidget.showModelIcon != widget.showModelIcon ||
         oldWidget.showUserAvatar != widget.showUserAvatar ||
         oldWidget.showTokenStats != widget.showTokenStats ||
+        oldWidget.tokenFooterSettings != widget.tokenFooterSettings ||
         oldWidget.collapseThinking != widget.collapseThinking ||
         oldWidget.collapseThinkingSteps != widget.collapseThinkingSteps ||
         oldWidget.showThinkingCards != widget.showThinkingCards ||
@@ -1736,6 +1743,7 @@ class _MessageListViewState extends State<MessageListView> {
         old.completionTokens != current.completionTokens ||
         old.cachedTokens != current.cachedTokens ||
         old.durationMs != current.durationMs ||
+        old.requestCount != current.requestCount ||
         old.firstResponseMs != current.firstResponseMs ||
         old.firstTokenMs != current.firstTokenMs ||
         _partsIdentityChanged(old.parts, current.parts);
