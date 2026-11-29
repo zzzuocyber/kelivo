@@ -1,7 +1,6 @@
 import '../../home/widgets/model_icon.dart';
 import '../../../desktop/widgets/desktop_adaptive_panes.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui';
@@ -69,6 +68,10 @@ import '../../../utils/avatar_cache.dart';
 import '../../../utils/platform_utils.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../utils/assistant_edit_tab_layout.dart';
+import '../controllers/assistant_prompt_edit_session.dart';
+import '../utils/system_prompt_file.dart';
+import '../widgets/system_prompt_editor.dart';
+import '../../../core/services/chat/text_file_decoder.dart';
 import 'assistant_regex_tab.dart';
 import 'avatar_crop_page.dart';
 import 'assistant_settings_edit_skills_tab.dart';
@@ -438,7 +441,7 @@ class _AssistantDetailOutlinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final prompt = assistant.systemPrompt.trim();
+    final prompt = assistant.systemPromptPreview;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),

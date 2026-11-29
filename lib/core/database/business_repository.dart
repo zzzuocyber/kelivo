@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show compute;
 
 import '../models/memory_entry.dart';
 import 'app_database.dart';
@@ -47,7 +48,12 @@ final class BusinessRepository {
     BusinessEntityKind kind,
     List<BusinessEntityValue> rows,
   ) async {
-    _validateRows(kind, rows);
+    if (kind == BusinessEntityKind.assistant &&
+        needsBusinessJsonWorker(rows.map((row) => row.payload.length))) {
+      await compute(_validateAssistantRows, rows);
+    } else {
+      _validateRows(kind, rows);
+    }
     await _database.transaction(() async {
       final existing = await _readEntities(kind);
       final existingById = <String, BusinessEntityValue>{
@@ -490,6 +496,9 @@ WHERE id IN ($placeholders);
     'ON CONFLICT(key) DO UPDATE SET value = excluded.value;',
     <Object?>[migrationReceiptKey, 'true'],
   );
+
+  static void _validateAssistantRows(List<BusinessEntityValue> rows) =>
+      _validateRows(BusinessEntityKind.assistant, rows);
 
   static void _validateRows(
     BusinessEntityKind kind,
