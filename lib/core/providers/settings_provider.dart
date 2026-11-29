@@ -1454,7 +1454,7 @@ class SettingsProvider extends ChangeNotifier {
         localPreferences.getBool(
           BusinessKeyRegistry.desktopShowWindowPinButtonKey,
         ) ??
-        true;
+        false;
 
     _desktopAutostartHidden = await DesktopStartupService.readHidden();
 
@@ -6791,7 +6791,7 @@ Requirements:
     await prefs.setBool(_displayDesktopAutoSwitchTopicsKey, v);
   }
 
-  bool _desktopShowWindowPinButton = true;
+  bool _desktopShowWindowPinButton = false;
   bool get desktopShowWindowPinButton => _desktopShowWindowPinButton;
   Future<void> setDesktopShowWindowPinButton(bool value) async {
     if (_desktopShowWindowPinButton == value) return;
