@@ -1,4 +1,6 @@
 import 'dart:io' show File, Platform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,8 @@ import '../utils/sandbox_path_resolver.dart';
 import '../shared/widgets/sliding_segmented_tabs.dart';
 import '../theme/app_font_weights.dart';
 import 'widgets/desktop_pane_surface.dart';
+import 'widgets/window_pin_button.dart';
+import '../shared/responsive/screen_type_helper.dart';
 import '../core/models/sidebar_layout.dart';
 import '../shared/widgets/sidebar_entry_labels.dart';
 import 'desktop_context_menu.dart';
@@ -56,14 +60,19 @@ class DesktopNavRail extends StatelessWidget {
     ).where((entry) => entry != SidebarEntry.history);
     final more = sidebarEntriesWithVisibility(entries, SidebarVisibility.more);
 
+    final isMac = defaultTargetPlatform == TargetPlatform.macOS;
     final rail = Column(
       children: [
+        if (isMac) ...[
+          const SizedBox(height: 36),
+          if (!ResponsiveHelper.isMobile(context)) const WindowPinButton(),
+        ],
         Expanded(
           child: SingleChildScrollView(
             primary: false,
             child: Column(
               children: [
-                SizedBox(height: Platform.isMacOS ? 36 : 8),
+                if (!isMac) const SizedBox(height: 8),
                 _UserAvatarButton(),
                 const SizedBox(height: 12),
                 _CircleAction(
