@@ -219,6 +219,19 @@ class ChatDatabaseRepository {
        _observer = observer ?? ChatDatabaseObserver.instance;
 
   final AppDatabase _db;
+  bool get _readOnly => _db is TimelineReadDatabase;
+  ChatDatabaseRepository? _navigationReader;
+
+  ChatDatabaseRepository get timelineReader {
+    final file = _databaseFile;
+    if (file == null) return this;
+    if (_closeFuture != null) throw StateError('database_closed');
+    return _navigationReader ??= ChatDatabaseRepository(
+      TimelineReadDatabase(file.path),
+      observer: _observer,
+    );
+  }
+
   late final MediaRepository mediaRepository = MediaRepository(_db);
   late final UsageLedgerRepository usageLedger = UsageLedgerRepository(_db);
   late final compression = CompressionRepository(ExtensionEntityStore(_db));
@@ -251,6 +264,20 @@ class ChatDatabaseRepository {
 
   Future<T> _writeTransaction<T>(Future<T> Function() action) =>
       genUiStates.transaction(action);
+
+  // Drift starts SQLite transactions with BEGIN IMMEDIATE. Use a deferred
+  // snapshot for related SELECTs so a WAL writer can keep its lock. A
+  // savepoint also works inside a caller's existing transaction.
+  Future<T> _readSnapshot<T>(Future<T> Function() read) =>
+      _db.exclusively(() async {
+        await _db.customStatement('SAVEPOINT kelivo_read_snapshot');
+        try {
+          return await read();
+        } finally {
+          await _db.customStatement('RELEASE kelivo_read_snapshot');
+        }
+      });
+
   final File? _databaseFile;
   File? get databaseFile => _databaseFile;
   final ChatDatabaseObserver _observer;
@@ -1803,7 +1830,11 @@ class ChatDatabaseRepository {
       } finally {
         composerDrafts.dispose();
         genUiStates.discardAfterCutover();
-        await _db.close();
+        try {
+          await _navigationReader?._db.close();
+        } finally {
+          await _db.close();
+        }
       }
     }
   });
@@ -2397,9 +2428,23 @@ class ChatDatabaseRepository {
 
   Future<int> getMessageCount(String conversationId) async {
     return _observer.measure(ChatDatabaseOperation.queryMessageCount, () async {
-      await _timelineIndex.ensureConversation(conversationId);
+      if ((await _timelineSource(conversationId)).isNotEmpty) {
+        final row = await _db
+            .customSelect(
+              'SELECT COUNT(*) AS n FROM message_rows WHERE conversation_id=?',
+              variables: [Variable<String>(conversationId)],
+            )
+            .getSingle();
+        return row.read<int>('n');
+      }
       return _indexedMessageCount(conversationId);
     }, resultCount: (count) => count);
+  }
+
+  Future<String> _timelineSource(String id) async {
+    if (_readOnly) return _timelineIndex.readSource(id);
+    await _timelineIndex.ensureConversation(id);
+    return '';
   }
 
   Future<int> _indexedMessageCount(String conversationId) async {
@@ -3593,16 +3638,18 @@ ORDER BY m.message_order DESC LIMIT 20
     String condition,
     List<Variable<Object>> values,
     bool descending,
-    int size,
-  ) {
+    int size, {
+    String source = '',
+  }) {
     final direction = descending ? 'DESC' : 'ASC';
     return _db
         .customSelect(
-          'SELECT g.group_id,g.anchor_order,g.version_count,'
+          '${source}SELECT g.group_id,g.anchor_order,g.version_count,t.group_count,'
           '${MessageTimelineIndex.selectedRevision('g')} AS revision_id '
           'FROM timeline_group_rows g '
+          'JOIN timeline_state t ON t.conversation_id=g.conversation_id '
           'LEFT JOIN timeline_selection_rows s ON s.conversation_id=g.conversation_id AND s.group_id=g.group_id '
-          'WHERE g.conversation_id = ? $condition '
+          'WHERE g.conversation_id = ?1 $condition '
           'ORDER BY g.anchor_order $direction,g.group_id $direction LIMIT ?',
           variables: [
             Variable<String>(conversationId),
@@ -3677,16 +3724,8 @@ ORDER BY m.message_order DESC LIMIT 20
     if (cursors.length > 1 || (fromStart && cursors.isNotEmpty)) {
       throw ArgumentError('Only one linear message cursor may be supplied.');
     }
-    await _timelineIndex.ensureConversation(conversationId);
-    return _db.transaction(() async {
-      final state = await _db
-          .customSelect(
-            'SELECT group_count FROM timeline_state WHERE conversation_id = ?',
-            variables: [Variable<String>(conversationId)],
-          )
-          .getSingleOrNull();
-      final total = state?.read<int>('group_count') ?? 0;
-      if (total == 0) return empty;
+    final source = await _timelineSource(conversationId);
+    Future<LinearMessageWindow> readWindow() async {
       Future<List<QueryRow>> readPage(
         String condition,
         List<Variable<Object>> values,
@@ -3698,11 +3737,15 @@ ORDER BY m.message_order DESC LIMIT 20
         values,
         descending,
         size,
+        source: source,
       );
       int index = 0;
+      final int total;
       List<QueryRow> rows;
       if (cursors.isEmpty) {
         rows = await readPage('', [], !fromStart, limit);
+        if (rows.isEmpty) return empty;
+        total = rows.first.read<int>('group_count');
         if (!fromStart) {
           rows = rows.reversed.toList();
           index = total - rows.length;
@@ -3710,9 +3753,10 @@ ORDER BY m.message_order DESC LIMIT 20
       } else {
         final cursor = await _db
             .customSelect(
-              'SELECT g.group_id,g.anchor_order FROM message_rows m '
+              '${source}SELECT g.group_id,g.anchor_order,t.group_count FROM message_rows m '
               'JOIN timeline_group_rows g ON g.conversation_id=m.conversation_id AND g.group_id=COALESCE(m.group_id,m.id) '
-              'WHERE m.conversation_id=? AND m.id=?',
+              'JOIN timeline_state t ON t.conversation_id=g.conversation_id '
+              'WHERE m.conversation_id=?1 AND m.id=?',
               variables: [
                 Variable<String>(conversationId),
                 Variable<String>(cursors.single),
@@ -3720,6 +3764,7 @@ ORDER BY m.message_order DESC LIMIT 20
             )
             .getSingleOrNull();
         if (cursor == null) return empty;
+        total = cursor.read<int>('group_count');
         final cursorValues = <Variable<Object>>[
           Variable<int>(cursor.read<int>('anchor_order')),
           Variable<String>(cursor.read<String>('group_id')),
@@ -3728,7 +3773,7 @@ ORDER BY m.message_order DESC LIMIT 20
         // never hydrates history or performs window-function ranking/sorting.
         final suffix = await _db
             .customSelect(
-              'SELECT COUNT(*) AS n FROM timeline_group_rows WHERE conversation_id=? '
+              '${source}SELECT COUNT(*) AS n FROM timeline_group_rows WHERE conversation_id=?1 '
               'AND (anchor_order,group_id)>(?,?)',
               variables: [Variable<String>(conversationId), ...cursorValues],
             )
@@ -3797,7 +3842,39 @@ ORDER BY m.message_order DESC LIMIT 20
         hasMoreBefore: index > 0,
         hasMoreAfter: index + slots.length < total,
       );
-    });
+    }
+
+    // The first page and its count come from one SELECT. A Drift transaction
+    // would acquire SQLite's write lock just to display an existing chat.
+    return cursors.isEmpty ? readWindow() : _readSnapshot(readWindow);
+  }
+
+  Future<(LinearMessageWindow, List<ChatMessage>)> loadTimelineMessages({
+    required String conversationId,
+    String? beforeRevisionId,
+    String? afterRevisionId,
+    String? aroundRevisionId,
+    required bool fromStart,
+    required int limit,
+  }) {
+    Future<(LinearMessageWindow, List<ChatMessage>)> read() async {
+      final window = await loadLinearMessageWindow(
+        conversationId: conversationId,
+        beforeRevisionId: beforeRevisionId,
+        afterRevisionId: afterRevisionId,
+        aroundRevisionId: aroundRevisionId,
+        fromStart: fromStart,
+        limit: limit,
+      );
+      final messages = await getMessagesByIds([
+        for (final slot in window.slots) slot.revisionId,
+      ]);
+      return (window, messages);
+    }
+
+    // A writer can delete a selected revision between the header and body
+    // queries. Hold the reader's WAL snapshot until both have been hydrated.
+    return _readOnly ? _readSnapshot(read) : read();
   }
 
   Future<List<ChatMessage>> getMessagesByIds(
@@ -4912,6 +4989,9 @@ ORDER BY m.message_order DESC LIMIT 20
             ),
           );
       if (updated == 0) {
+        // The insert trigger initializes the empty timeline in this write.
+        // Its first reader can then open the chat without taking a write lock.
+        await _timelineIndex.ensureInstalled();
         await _db
             .into(_db.conversationRows)
             .insert(_conversationCompanion(conversation));
@@ -8524,7 +8604,7 @@ ORDER BY m.message_order DESC LIMIT 20
   Future<List<ChatMessage>> _messagesFromRowsWithParts(
     List<MessageRow> rows, {
     bool background = false,
-  }) => _db.transaction(() async {
+  }) => _readSnapshot(() async {
     if (rows.isEmpty) return const [];
     final ids = rows.map((row) => row.id).toSet();
     final parts = await _readMessageParts(ids);
