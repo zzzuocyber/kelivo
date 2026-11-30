@@ -9,12 +9,14 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/models/world_book.dart';
+import '../../../core/models/world_book_grouping_rules.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/providers/world_book_group_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../utils/world_book_import.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/adaptive_form.dart';
 import '../../../shared/widgets/ios_form_text_field.dart';
 import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/action_sheet.dart';
@@ -40,6 +42,7 @@ class WorldBookPage extends StatefulWidget {
 class _WorldBookPageState extends State<WorldBookPage> {
   /// 批量把世界书移进/移出分组时选中的书。null = 不在多选态。
   Set<String>? _selectedBookIds;
+
   /// 排序引导态：本页列表一直支持长按拖动排序，此标志只用于显示引导条。
   bool _arranging = false;
 
@@ -52,7 +55,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
     });
   }
 
-  /// 截图③：分组页顶部的「…」菜单——选择世界书 / 调整注入顺序。
+  /// 截图③：分组页顶部的「…」菜单——选择世界书 / 调整顺序 / 管理分组。
   void _showGroupActions(BuildContext anchor) {
     final l10n = AppLocalizations.of(context)!;
     final box = anchor.findRenderObject() as RenderBox;
@@ -61,6 +64,11 @@ class _WorldBookPageState extends State<WorldBookPage> {
       anchor: box.localToGlobal(Offset(0, box.size.height)),
       title: l10n.worldBookGroupActions,
       items: [
+        ActionSheetItem(
+          icon: Lucide.Folder,
+          label: '管理分组',
+          onTap: _showManageGroups,
+        ),
         ActionSheetItem(
           icon: Lucide.ListChecks,
           label: l10n.worldBookGroupSelectBooks,
@@ -73,6 +81,207 @@ class _WorldBookPageState extends State<WorldBookPage> {
             onTap: () => setState(() => _arranging = true),
           ),
       ],
+    );
+  }
+
+  bool get _isDesktopPlatform =>
+      Theme.of(context).platform == TargetPlatform.macOS ||
+      Theme.of(context).platform == TargetPlatform.windows ||
+      Theme.of(context).platform == TargetPlatform.linux;
+
+  void _showSaveError() {
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      message: AppLocalizations.of(context)!.worldBookGroupSaveFailed,
+      type: NotificationType.error,
+    );
+  }
+
+  /// 分组显示用的是名字，改名/删除要 id，这里按名字找回来。
+  String? _groupIdForName(String name) {
+    for (final entry in context.read<WorldBookProvider>().groups.entries) {
+      if (entry.value == name) return entry.key;
+    }
+    return null;
+  }
+
+  Future<void> _createGroup() async {
+    final provider = context.read<WorldBookProvider>();
+    final name = await promptWorldBookGroupName(context);
+    if (name == null || !mounted) return;
+    try {
+      await provider.createGroup(name);
+    } catch (_) {
+      _showSaveError();
+    }
+  }
+
+  Future<void> _renameGroup(String id) async {
+    final provider = context.read<WorldBookProvider>();
+    final name = await promptWorldBookGroupName(context, groupId: id);
+    if (name == null || !mounted) return;
+    try {
+      await provider.renameGroup(id, name);
+    } catch (_) {
+      _showSaveError();
+    }
+  }
+
+  /// 删除分组：组里的书全部落回「未分组」，一本书都不动。
+  Future<void> _deleteGroup(String id, String name) async {
+    final l10n = AppLocalizations.of(context)!;
+    final provider = context.read<WorldBookProvider>();
+    final confirmed = await showAdaptiveForm<bool>(
+      context,
+      desktop: _isDesktopPlatform,
+      builder: (dialogContext) => AdaptiveForm(
+        desktop: _isDesktopPlatform,
+        title: l10n.worldBookGroupDelete,
+        actions: FormSheetActions(
+          cancelLabel: l10n.worldBookCancel,
+          confirmLabel: l10n.worldBookDelete,
+          destructive: true,
+          onCancel: () => Navigator.of(dialogContext).pop(),
+          onConfirm: () => Navigator.of(dialogContext).pop(true),
+        ),
+        children: [Text(l10n.worldBookGroupDeleteMessage(name))],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await provider.deleteGroup(id);
+    } catch (_) {
+      _showSaveError();
+    }
+  }
+
+  void _openGroupMenu(BuildContext anchor, String name) {
+    final id = _groupIdForName(name);
+    if (id == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final box = anchor.findRenderObject() as RenderBox;
+    showAdaptiveActionMenu(
+      context,
+      anchor: box.localToGlobal(Offset(0, box.size.height)),
+      title: name,
+      items: [
+        ActionSheetItem(
+          icon: Lucide.Pencil,
+          label: l10n.worldBookGroupRename,
+          onTap: () => _renameGroup(id),
+        ),
+        ActionSheetItem(
+          icon: Lucide.Trash2,
+          label: l10n.worldBookGroupDelete,
+          destructive: true,
+          onTap: () => _deleteGroup(id, name),
+        ),
+      ],
+    );
+  }
+
+  /// 管理分组：**全部分组都列出来**（包括一本都没有的），可以新建 / 改名 / 删除。
+  /// 主列表里空分组不显示，要清理空分组只能进这里。
+  Future<void> _showManageGroups() {
+    final l10n = AppLocalizations.of(context)!;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.overlaySurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) {
+        final cs = Theme.of(sheetCtx).colorScheme;
+        final provider = sheetCtx.watch<WorldBookProvider>();
+        final entries = provider.groups.entries.toList()
+          ..sort((a, b) => compareWorldBookGroups(a.value, b.value));
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.8,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: cs.onSurface.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      '管理分组',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFontWeights.semibold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: _IosSectionCard(
+                        children: [
+                          IosNavRow(
+                            icon: Lucide.FolderPlus,
+                            label: l10n.worldBookGroupNew,
+                            onTap: _createGroup,
+                          ),
+                          for (final entry in entries) ...[
+                            _iosDivider(sheetCtx),
+                            IosNavRow(
+                              icon: Lucide.Folder,
+                              label: entry.value,
+                              subtitle:
+                                  '${provider.booksInGroup(entry.key).length} 本世界书',
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IosIconButton(
+                                    icon: Lucide.Pencil,
+                                    size: 15,
+                                    minSize: 34,
+                                    color: cs.onSurface.withValues(alpha: 0.55),
+                                    tooltip: l10n.worldBookGroupRename,
+                                    onTap: () => _renameGroup(entry.key),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  IosIconButton(
+                                    icon: Lucide.Trash2,
+                                    size: 15,
+                                    minSize: 34,
+                                    color: cs.error.withValues(alpha: 0.75),
+                                    tooltip: l10n.worldBookGroupDelete,
+                                    onTap: () =>
+                                        _deleteGroup(entry.key, entry.value),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -444,77 +653,86 @@ class _WorldBookPageState extends State<WorldBookPage> {
               builder: (listCtx) {
                 final groupUi = listCtx.watch<WorldBookGroupProvider>();
                 final grouped = provider.groupedBooks;
-                final groupNames = provider.groupNames;
+                // 空分组不占位置：一本都没有就不显示（要清理空分组去「管理分组」）。
+                final groupNames = [
+                  for (final name in provider.groupNames)
+                    if ((grouped[name] ?? const <WorldBook>[]).isNotEmpty) name,
+                ];
                 return Column(
                   children: [
                     Expanded(
                       child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-                  children: [
-                    // 一组 = 一张容器（组头 + 这组的书）。组间距照抄助手分组：
-                    // 上 7、下 2，所以收起状态下两组相距 9。
-                    for (var i = 0; i < groupNames.length; i++)
-                      Padding(
-                        padding: EdgeInsets.only(
-                          top: i == 0 ? 0 : 7,
-                          bottom: i == groupNames.length - 1 ? 0 : 2,
-                        ),
-                        child: _WorldBookGroupCard(
-                          title: groupNames[i].isEmpty
-                              ? l10n.instructionInjectionUngroupedGroup
-                              : groupNames[i],
-                          collapsed: groupUi.isCollapsed(groupNames[i]),
-                          onToggle: () {
-                            Haptics.light();
-                            listCtx
-                                .read<WorldBookGroupProvider>()
-                                .toggleCollapsed(groupNames[i]);
-                          },
-                          body: ReorderableListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: grouped[groupNames[i]]?.length ?? 0,
-                            buildDefaultDragHandles: false,
-                            proxyDecorator: (child, index, animation) {
-                              // No elevation/shadow; just subtle scale.
-                              return AnimatedBuilder(
-                                animation: animation,
-                                builder: (context, _) {
-                                  final t = Curves.easeOutCubic.transform(
-                                    animation.value,
-                                  );
-                                  return Transform.scale(
-                                    scale: 0.985 + 0.015 * t,
-                                    child: child,
-                                  );
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                        children: [
+                          // 一组 = 一张容器（组头 + 这组的书）。组间距照抄助手分组：
+                          // 上 7、下 2，所以收起状态下两组相距 9。
+                          for (var i = 0; i < groupNames.length; i++)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                top: i == 0 ? 0 : 7,
+                                bottom: i == groupNames.length - 1 ? 0 : 2,
+                              ),
+                              child: _WorldBookGroupCard(
+                                title: groupNames[i].isEmpty
+                                    ? l10n.instructionInjectionUngroupedGroup
+                                    : groupNames[i],
+                                collapsed: groupUi.isCollapsed(groupNames[i]),
+                                onToggle: () {
+                                  Haptics.light();
+                                  listCtx
+                                      .read<WorldBookGroupProvider>()
+                                      .toggleCollapsed(groupNames[i]);
                                 },
-                              );
-                            },
-                            onReorderItem: (oldIndex, newIndex) async {
-                              if (_selectedBookIds != null) return;
-                              Haptics.light();
-                              await listCtx
-                                  .read<WorldBookProvider>()
-                                  .reorderBooksWithinGroup(
-                                    group: groupNames[i],
-                                    oldIndex: oldIndex,
-                                    newIndex: newIndex,
-                                  );
-                            },
-                            itemBuilder: (context, index) {
-                              final groupBooks = grouped[groupNames[i]]!;
-                              return _buildBookTile(
-                                book: groupBooks[index],
-                                index: index,
-                                groupCount: groupBooks.length,
-                                isDesktop: isDesktop,
-                                l10n: l10n,
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                  ],
+                                onMenu: groupNames[i].isEmpty
+                                    ? null
+                                    : (anchor) =>
+                                          _openGroupMenu(anchor, groupNames[i]),
+                                body: ReorderableListView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount:
+                                      grouped[groupNames[i]]?.length ?? 0,
+                                  buildDefaultDragHandles: false,
+                                  proxyDecorator: (child, index, animation) {
+                                    // No elevation/shadow; just subtle scale.
+                                    return AnimatedBuilder(
+                                      animation: animation,
+                                      builder: (context, _) {
+                                        final t = Curves.easeOutCubic.transform(
+                                          animation.value,
+                                        );
+                                        return Transform.scale(
+                                          scale: 0.985 + 0.015 * t,
+                                          child: child,
+                                        );
+                                      },
+                                    );
+                                  },
+                                  onReorderItem: (oldIndex, newIndex) async {
+                                    if (_selectedBookIds != null) return;
+                                    Haptics.light();
+                                    await listCtx
+                                        .read<WorldBookProvider>()
+                                        .reorderBooksWithinGroup(
+                                          group: groupNames[i],
+                                          oldIndex: oldIndex,
+                                          newIndex: newIndex,
+                                        );
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final groupBooks = grouped[groupNames[i]]!;
+                                    return _buildBookTile(
+                                      book: groupBooks[index],
+                                      index: index,
+                                      groupCount: groupBooks.length,
+                                      isDesktop: isDesktop,
+                                      l10n: l10n,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (_selectedBookIds != null || _arranging)
@@ -550,10 +768,9 @@ class _WorldBookPageState extends State<WorldBookPage> {
                               ),
                             if (_selectedBookIds != null)
                               FilledButton(
-                                onPressed:
-                                    _selectedBookIds!.isEmpty
-                                        ? null
-                                        : _moveSelectedBooks,
+                                onPressed: _selectedBookIds!.isEmpty
+                                    ? null
+                                    : _moveSelectedBooks,
                                 child: Text(l10n.worldBookGroupMove),
                               )
                             else
@@ -582,84 +799,84 @@ class _WorldBookPageState extends State<WorldBookPage> {
   }) {
     final selecting = _selectedBookIds != null;
     final tile = Padding(
-        padding: EdgeInsets.only(bottom: index == groupCount - 1 ? 0 : 6),
-        child: _WorldBookSection(
-          book: book,
-          bookIndex: index,
-          canReorderBooks: groupCount > 1 && !selecting,
-          collapsed: context.read<WorldBookProvider>().isBookCollapsed(book.id),
-          onToggleCollapsed: () {
-            Haptics.light();
-            context.read<WorldBookProvider>().toggleBookCollapsed(book.id);
-          },
-          onAddEntry: () async {
-            Haptics.light();
-            final edited = await _showEntryEditSheet();
-            if (edited == null) return;
-            await context.read<WorldBookProvider>().updateBook(
-              book.id,
-              (current) =>
-                  current.copyWith(entries: [...current.entries, edited]),
-            );
-          },
-          onExport: () async {
-            Haptics.light();
-            await _exportBook(book);
-          },
-          onConfig: () async {
-            Haptics.light();
-            final result = await _showBookConfigSheet(book: book);
-            if (result == null) return;
-            await context.read<WorldBookProvider>().updateBook(
-              book.id,
-              (current) => current.copyWith(
-                name: result.book.name,
-                description: result.book.description,
-                enabled: result.book.enabled,
-              ),
-              group: (groupId: result.groupId),
-            );
-          },
-          onDelete: () async {
-            Haptics.light();
-            final confirm = await _confirmDeleteBook(book);
-            if (!confirm) return;
-            await context.read<WorldBookProvider>().deleteBook(book.id);
-          },
-          onEditEntry: (entry) async {
-            Haptics.light();
-            final edited = await _showEntryEditSheet(entry: entry);
-            if (edited == null) return;
-            await context.read<WorldBookProvider>().updateBook(
-              book.id,
-              (current) => current.copyWith(
-                entries: current.entries
-                    .map((e) => e.id == entry.id ? edited : e)
-                    .toList(growable: false),
-              ),
-            );
-          },
-          onDeleteEntry: (entry) async {
-            Haptics.light();
-            await context.read<WorldBookProvider>().updateBook(
-              book.id,
-              (current) => current.copyWith(
-                entries: current.entries
-                    .where((e) => e.id != entry.id)
-                    .toList(growable: false),
-              ),
-            );
-          },
-          onReorderEntries: (oldEntryIndex, newEntryIndex) async {
-            Haptics.light();
-            await context.read<WorldBookProvider>().reorderEntries(
-              bookId: book.id,
-              oldIndex: oldEntryIndex,
-              newIndex: newEntryIndex,
-            );
-          },
-          isDesktop: isDesktop,
-        ),
+      padding: EdgeInsets.only(bottom: index == groupCount - 1 ? 0 : 6),
+      child: _WorldBookSection(
+        book: book,
+        bookIndex: index,
+        canReorderBooks: groupCount > 1 && !selecting,
+        collapsed: context.read<WorldBookProvider>().isBookCollapsed(book.id),
+        onToggleCollapsed: () {
+          Haptics.light();
+          context.read<WorldBookProvider>().toggleBookCollapsed(book.id);
+        },
+        onAddEntry: () async {
+          Haptics.light();
+          final edited = await _showEntryEditSheet();
+          if (edited == null) return;
+          await context.read<WorldBookProvider>().updateBook(
+            book.id,
+            (current) =>
+                current.copyWith(entries: [...current.entries, edited]),
+          );
+        },
+        onExport: () async {
+          Haptics.light();
+          await _exportBook(book);
+        },
+        onConfig: () async {
+          Haptics.light();
+          final result = await _showBookConfigSheet(book: book);
+          if (result == null) return;
+          await context.read<WorldBookProvider>().updateBook(
+            book.id,
+            (current) => current.copyWith(
+              name: result.book.name,
+              description: result.book.description,
+              enabled: result.book.enabled,
+            ),
+            group: (groupId: result.groupId),
+          );
+        },
+        onDelete: () async {
+          Haptics.light();
+          final confirm = await _confirmDeleteBook(book);
+          if (!confirm) return;
+          await context.read<WorldBookProvider>().deleteBook(book.id);
+        },
+        onEditEntry: (entry) async {
+          Haptics.light();
+          final edited = await _showEntryEditSheet(entry: entry);
+          if (edited == null) return;
+          await context.read<WorldBookProvider>().updateBook(
+            book.id,
+            (current) => current.copyWith(
+              entries: current.entries
+                  .map((e) => e.id == entry.id ? edited : e)
+                  .toList(growable: false),
+            ),
+          );
+        },
+        onDeleteEntry: (entry) async {
+          Haptics.light();
+          await context.read<WorldBookProvider>().updateBook(
+            book.id,
+            (current) => current.copyWith(
+              entries: current.entries
+                  .where((e) => e.id != entry.id)
+                  .toList(growable: false),
+            ),
+          );
+        },
+        onReorderEntries: (oldEntryIndex, newEntryIndex) async {
+          Haptics.light();
+          await context.read<WorldBookProvider>().reorderEntries(
+            bookId: book.id,
+            oldIndex: oldEntryIndex,
+            newIndex: newEntryIndex,
+          );
+        },
+        isDesktop: isDesktop,
+      ),
     );
     if (!selecting) {
       return KeyedSubtree(key: ValueKey('world-book-${book.id}'), child: tile);
@@ -700,12 +917,16 @@ class _WorldBookGroupCard extends StatelessWidget {
     required this.collapsed,
     required this.onToggle,
     required this.body,
+    this.onMenu,
   });
 
   final String title;
   final bool collapsed;
   final VoidCallback onToggle;
   final Widget body;
+
+  /// 组头右上角的「…」（重命名 / 删除）。为空时（未分组）不显示。
+  final void Function(BuildContext anchor)? onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -785,6 +1006,21 @@ class _WorldBookGroupCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onMenu != null)
+                    Builder(
+                      builder: (anchor) => IosIconButton(
+                        icon: Lucide.Ellipsis,
+                        size: 15,
+                        padding: const EdgeInsets.all(3),
+                        color: cs.onSurface.withValues(alpha: 0.45),
+                        tooltip: AppLocalizations.of(
+                          context,
+                        )!.worldBookGroupActions,
+                        semanticLabel:
+                            '$title · ${AppLocalizations.of(context)!.worldBookGroupActions}',
+                        onTap: () => onMenu!(anchor),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1690,9 +1926,9 @@ class _WorldBookEditSheetState extends State<_WorldBookEditSheet> {
                           subtitle: _groupId == null
                               ? l10n.worldBookGroupUngrouped
                               : context
-                                      .watch<WorldBookProvider>()
-                                      .groups[_groupId] ??
-                                  l10n.worldBookGroupUngrouped,
+                                        .watch<WorldBookProvider>()
+                                        .groups[_groupId] ??
+                                    l10n.worldBookGroupUngrouped,
                           focusable: true,
                           onTap: _pickGroup,
                         ),
