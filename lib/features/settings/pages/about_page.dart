@@ -3,7 +3,6 @@ import 'package:Kelivo/theme/app_font_weights.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -29,8 +28,6 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  String _version = '';
-  String _buildNumber = '';
   String _systemInfo = '';
   int _versionTapCount = 0;
   DateTime? _lastVersionTap;
@@ -43,9 +40,8 @@ class _AboutPageState extends State<AboutPage> {
     _loadInfo();
   }
 
-  Future<void> _loadInfo() async {
-    final pkg = await PackageInfo.fromPlatform();
-    String sys;
+  void _loadInfo() {
+    final String sys;
     if (Platform.isAndroid) {
       sys = 'Android';
     } else if (Platform.isIOS) {
@@ -59,12 +55,7 @@ class _AboutPageState extends State<AboutPage> {
     } else {
       sys = Platform.operatingSystem;
     }
-    if (!mounted) return;
-    setState(() {
-      _version = pkg.version;
-      _buildNumber = pkg.buildNumber;
-      _systemInfo = sys;
-    });
+    _systemInfo = sys;
   }
 
   Future<void> _openUrl(String url) async {
@@ -464,13 +455,9 @@ class _AboutPageState extends State<AboutPage> {
                           GestureDetector(
                             onTap: _onVersionTap,
                             child: Text(
-                              _version.isEmpty
+                              _systemInfo.isEmpty
                                   ? l10n.aboutPageLoadingPlaceholder
-                                  : l10n.appUpdateAboutVersion(
-                                      _version,
-                                      _buildNumber,
-                                      _systemInfo,
-                                    ),
+                                  : 'X · $_systemInfo',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: cs.onSurface.withValues(alpha: 0.65),

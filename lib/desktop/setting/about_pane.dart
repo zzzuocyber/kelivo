@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -29,8 +28,6 @@ class DesktopAboutPane extends StatefulWidget {
 enum _InfoLoadState { loading, loaded, failed }
 
 class _DesktopAboutPaneState extends State<DesktopAboutPane> {
-  String _version = '';
-  String _buildNumber = '';
   String _systemInfo = '';
   _InfoLoadState _infoLoadState = _InfoLoadState.loading;
   int _appNameTapCount = 0;
@@ -51,26 +48,9 @@ class _DesktopAboutPaneState extends State<DesktopAboutPane> {
     return Platform.operatingSystem;
   }
 
-  Future<void> _loadInfo() async {
-    try {
-      final pkg = await PackageInfo.fromPlatform();
-      final sys = _detectSystemId();
-      if (!mounted) return;
-      setState(() {
-        _version = pkg.version;
-        _buildNumber = pkg.buildNumber;
-        _systemInfo = sys;
-        _infoLoadState = _InfoLoadState.loaded;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _version = '';
-        _buildNumber = '';
-        _systemInfo = Platform.operatingSystem;
-        _infoLoadState = _InfoLoadState.failed;
-      });
-    }
+  void _loadInfo() {
+    _systemInfo = _detectSystemId();
+    _infoLoadState = _InfoLoadState.loaded;
   }
 
   Future<void> _openUrl(String url) async {
@@ -168,11 +148,7 @@ class _DesktopAboutPaneState extends State<DesktopAboutPane> {
               // App header
               _AppHeaderCard(
                 description: _infoLoadState == _InfoLoadState.loaded
-                    ? l10n.appUpdateAboutVersion(
-                        _version,
-                        _buildNumber,
-                        systemDetail,
-                      )
+                    ? 'X · $systemDetail'
                     : systemDetail,
                 onNameTap: _onAppNameTap,
                 onIconLongPress: () {
