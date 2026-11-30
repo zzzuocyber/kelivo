@@ -58,11 +58,12 @@ class WorldBookPositionBadge extends StatelessWidget {
       AppLocalizations.of(context)!,
       position,
     );
-    final text = position == WorldBookInjectionPosition.atDepth && depth != null
-        ? '$label · $depth'
-        : label;
+    // 徽标只说明「插在哪儿」，深度值不进正文——条目行本来就窄，一串
+    // "指定深度 · 12" 既挤书名又让右侧栏参差；深度留在长按提示里够用。
+    final atDepth = position == WorldBookInjectionPosition.atDepth;
+    final tooltip = atDepth && depth != null ? '$label · $depth' : label;
     return Tooltip(
-      message: text,
+      message: tooltip,
       child: Opacity(
         opacity: enabled ? 1 : 0.55,
         child: Container(
@@ -72,7 +73,7 @@ class WorldBookPositionBadge extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
-            text,
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

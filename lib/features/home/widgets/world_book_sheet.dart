@@ -18,6 +18,7 @@ import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
+import '../../world_book/widgets/world_book_entry_widgets.dart';
 import '../../world_book/widgets/world_book_group_actions.dart';
 
 /// 对话里的「插入世界书」面板。
@@ -732,12 +733,7 @@ class _BookCard extends StatelessWidget {
                         color: cs.outlineVariant.withValues(alpha: 0.18),
                       ),
                       for (var i = 0; i < entries.length; i++) ...[
-                        _EntryRow(
-                          title: entries[i].name.trim().isEmpty
-                              ? l10n.worldBookUnnamedEntry
-                              : entries[i].name.trim(),
-                          enabled: entries[i].enabled,
-                        ),
+                        _EntryRow(entry: entries[i]),
                         if (i != entries.length - 1)
                           Divider(
                             height: 1,
@@ -756,17 +752,21 @@ class _BookCard extends StatelessWidget {
   }
 }
 
-/// 条目只读行：一个位置点 + 标题。点不动、长按也不弹菜单——要看能改去世界书页。
+/// 条目只读行：一个位置点 + 标题 + 右侧注入位置徽标。点不动、长按也不弹
+/// 菜单——要看能改去世界书页。
 class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.title, required this.enabled});
+  const _EntryRow({required this.entry});
 
-  final String title;
-  final bool enabled;
+  final WorldBookEntry entry;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    final opacity = enabled ? 1.0 : 0.45;
+    final opacity = entry.enabled ? 1.0 : 0.45;
+    final title = entry.name.trim().isEmpty
+        ? l10n.worldBookUnnamedEntry
+        : entry.name.trim();
     return Padding(
       padding: const EdgeInsets.fromLTRB(30, 9, 12, 9),
       child: Row(
@@ -790,6 +790,12 @@ class _EntryRow extends StatelessWidget {
                 color: cs.onSurface.withValues(alpha: 0.82 * opacity),
               ),
             ),
+          ),
+          const SizedBox(width: 8),
+          WorldBookPositionBadge(
+            position: entry.position,
+            depth: entry.injectDepth,
+            enabled: entry.enabled,
           ),
         ],
       ),
