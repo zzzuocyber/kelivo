@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/models/world_book.dart';
 import '../../../core/models/world_book_grouping_rules.dart';
+import '../../../core/providers/world_book_group_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
@@ -41,22 +42,12 @@ class WorldBookSheet extends StatefulWidget {
 
 class _WorldBookSheetState extends State<WorldBookSheet> {
   /// 展开了条目的书。默认全收起：面板是拿来勾选的，不是拿来翻内容的。
+  /// 分组折叠状态不在这里——它跟世界书页共用 WorldBookGroupProvider，持久化。
   final Set<String> _expandedBooks = <String>{};
-
-  /// 收起的分组。默认展开。
-  final Set<String> _collapsedGroups = <String>{};
-
-  static const String _ungroupedKey = '__ungrouped__';
 
   void _toggleBookExpanded(String id) {
     setState(() {
       if (!_expandedBooks.remove(id)) _expandedBooks.add(id);
-    });
-  }
-
-  void _toggleGroupCollapsed(String key) {
-    setState(() {
-      if (!_collapsedGroups.remove(key)) _collapsedGroups.add(key);
     });
   }
 
@@ -370,7 +361,11 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
   }) {
     final l10n = AppLocalizations.of(ctx)!;
     final cs = Theme.of(ctx).colorScheme;
-    final key = groupId ?? _ungroupedKey;
+    // 折叠状态跟世界书页共用一份（WorldBookGroupProvider，按组名持久化）。
+    // 未分组统一用空串当键，跟 provider.groupNames 里的 '' 对齐——直接用
+    // 「未分组」这个本地化文案会跟世界书页对不上号。
+    final collapseKey = groupId == null ? '' : name;
+    final groupUi = ctx.watch<WorldBookGroupProvider>();
     final bookIds = {for (final book in books) book.id};
     final enabledIds = {
       for (final book in books)
@@ -398,8 +393,11 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
     return _GroupCard(
       title: name,
       count: '$selectedCount/${enabledIds.length}',
-      collapsed: _collapsedGroups.contains(key),
-      onToggle: () => _toggleGroupCollapsed(key),
+      collapsed: groupUi.isCollapsed(collapseKey),
+      onToggle: () {
+        Haptics.light();
+        groupUi.toggleCollapsed(collapseKey);
+      },
       actions: [
         IosIconButton(
           icon: allSelected ? Lucide.Check : Lucide.ListChecks,
