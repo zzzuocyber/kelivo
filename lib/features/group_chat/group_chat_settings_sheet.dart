@@ -31,7 +31,7 @@ import 'group_chat_role_library.dart';
 import 'group_chat_role_library_page.dart';
 import 'group_chat_runtime.dart';
 
-/// 群聊头像图库目录（聊天记录存储 → 图片 → 群聊头像 分类）。
+/// 群聊头像图库目录（落在 avatars/group_chat，存储页里归「头像与背景」）。
 Directory groupChatAvatarDirectory(String contentRoot) =>
     Directory(p.join(contentRoot, 'avatars', 'group_chat'));
 

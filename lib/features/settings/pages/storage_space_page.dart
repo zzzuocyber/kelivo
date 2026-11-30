@@ -2486,7 +2486,6 @@ enum _StorageImageFilter {
   avatar,
   temporaryBackground,
   phone,
-  groupChatAvatar,
 }
 
 enum _StorageEntrySort { newest, oldest, largest, smallest }
@@ -2603,8 +2602,6 @@ class _UploadManagerState extends State<_UploadManager> {
         _StorageImageFilter.temporaryBackground =>
           entry.imageKind == StorageImageKind.temporaryBackground,
         _StorageImageFilter.phone => entry.imageKind == StorageImageKind.phone,
-        _StorageImageFilter.groupChatAvatar =>
-          entry.imageKind == StorageImageKind.groupChatAvatar,
       };
     }).toList();
 
@@ -3122,7 +3119,6 @@ class _StorageImageOrganizer extends StatelessWidget {
             (_StorageImageFilter.tool, l10n.storageSpaceImageTypeTool),
             (_StorageImageFilter.avatar, l10n.storageSpaceImageTypeAvatar),
             (_StorageImageFilter.temporaryBackground, '临时背景'),
-            (_StorageImageFilter.groupChatAvatar, '群聊头像'),
             (_StorageImageFilter.phone, '小手机'),
           ],
           onChanged: onImageChanged,
@@ -3423,7 +3419,7 @@ class _StorageInUseLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Tooltip(
-      message: '这张图正被聊天记录或头像背景引用，删除后那边会显示图片破损。',
+      message: '这张图正被聊天记录、头像与背景或小手机引用，删除后那边会显示图片破损。',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(

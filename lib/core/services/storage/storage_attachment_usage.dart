@@ -34,7 +34,6 @@ enum StorageImageKind {
   avatar,
   temporaryBackground,
   phone,
-  groupChatAvatar,
 }
 
 /// One persisted snapshot for association labels and deletion protection.
@@ -44,6 +43,13 @@ class StorageAttachmentUsage {
     _appearance = _resolveSet(_references.appearance);
     _tools = _resolveSet(_references.tools);
     _chat = _resolveSet(_references.chat);
+    _temporaryBackground = _resolveSet(_references.temporaryBackgrounds);
+    // 小手机的图可能来自任意路径（早期导入留下的绝对路径），只保留落在
+    // content 目录里的那些，免得外部文件被当成「使用中」挡住清理。
+    _phone = {
+      for (final path in _resolveSet(_references.phone))
+        if (p.isWithin(_root, path)) path,
+    };
     _protected = _resolveSet(_references.protected);
     for (final entry in _references.conversations.entries) {
       for (final path in _paths(entry.key, _root)) {
@@ -59,7 +65,12 @@ class StorageAttachmentUsage {
 
   final String _root;
   final _AttachmentReferences _references;
-  late final Set<String> _appearance, _tools, _chat, _protected;
+  late final Set<String> _appearance,
+      _tools,
+      _chat,
+      _temporaryBackground,
+      _phone,
+      _protected;
   final _conversations = <String, Map<String, String>>{};
   final _pending = <String, DateTime>{};
 
@@ -133,12 +144,16 @@ class StorageAttachmentUsage {
       return true;
     }
     return _appearance.contains(normalized) ||
+        _temporaryBackground.contains(normalized) ||
+        _phone.contains(normalized) ||
         _protected.contains(normalized) ||
         _conversations.containsKey(normalized);
   }
 
   bool hasReferencesWithin(String directory) => {
     ..._appearance,
+    ..._temporaryBackground,
+    ..._phone,
     ..._protected,
     ..._conversations.keys,
   }.any((path) => p.equals(directory, path) || p.isWithin(directory, path));
@@ -377,6 +392,18 @@ class StorageAttachmentUsage {
     bool contains(Set<String> paths) =>
         paths.contains(normalized) ||
         (realPath != null && paths.contains(p.normalize(realPath)));
+    // 小手机与临时背景都是用户自己配的图，默认目录跟普通头像撞在一起
+    // （小手机存 avatars，临时背景存 images），必须先按引用认，再看目录。
+    if (contains(_phone)) return StorageImageKind.phone;
+    if (contains(_temporaryBackground)) {
+      return StorageImageKind.temporaryBackground;
+    }
+    if (p.isWithin(p.join(_root, 'images'), normalized)) {
+      final name = p.basename(normalized);
+      if (name.startsWith('conversation_background_')) {
+        return StorageImageKind.temporaryBackground;
+      }
+    }
     if (contains(_appearance) ||
         p.isWithin(p.join(_root, 'avatars'), normalized)) {
       return StorageImageKind.avatar;
@@ -433,6 +460,8 @@ class _AttachmentReferences {
   final appearance = <String>{};
   final tools = <String>{};
   final chat = <String>{};
+  final temporaryBackgrounds = <String>{};
+  final phone = <String>{};
   final protected = <String>{};
   final conversations = <String, Map<String, String>>{};
   final pending = <String, int>{};
@@ -497,6 +526,32 @@ Iterable<String> _paths(String uri, String root) sync* {
     yield p.normalize(File(path).resolveSymbolicLinksSync());
   } on FileSystemException {
     /* Keep missing references protected. */
+  }
+}
+
+/// 从 extras 的 JSON 值里递归挑出可能指向本地图片的字符串。
+///
+/// 小手机的数据是嵌套的（`moment.assets` 是 名字 → {avatar, cover}），壁纸又
+/// 只是一个扁平字符串，所以按值类型一路往下走；路径是否合法由调用方过滤。
+void _collectImagePaths(Object? value, Set<String> out) {
+  if (value is String) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    if (p.isAbsolute(trimmed) || _attachmentUriStart.hasMatch(trimmed)) {
+      out.add(trimmed);
+    }
+    return;
+  }
+  if (value is Map) {
+    for (final entry in value.entries) {
+      _collectImagePaths(entry.value, out);
+    }
+    return;
+  }
+  if (value is List) {
+    for (final item in value) {
+      _collectImagePaths(item, out);
+    }
   }
 }
 
@@ -644,11 +699,18 @@ _AttachmentReferences _readReferences(
   }
   for (final row in database.select(
     "SELECT key, value FROM preference_rows "
-    "WHERE key IN ('avatar_value', 'mcp_presentation_v1')",
+    "WHERE key IN ('avatar_value', 'mcp_presentation_v1', "
+    "'groupChat.roleLibrary.v1')",
   )) {
     final value = jsonDecode(row['value'] as String);
     if (row['key'] == 'avatar_value') {
       add(appearance, value);
+    } else if (row['key'] == 'groupChat.roleLibrary.v1') {
+      // 群聊角色头像也落在 avatars/ 下。取消「群聊头像」分类之后它们归进
+      // 「头像与背景」，不在这里认出来的话会被标成未使用、被清理删掉。
+      final paths = <String>{};
+      _collectImagePaths(value, paths);
+      appearance.addAll(paths);
     } else if (value is String) {
       final presentation = McpPresentation.fromJson(
         jsonDecode(value) as Map<String, dynamic>,
@@ -665,12 +727,90 @@ _AttachmentReferences _readReferences(
     }
   }
 
+  // 群聊头像：会话内联角色（groupChat.config）和发言人（groupChat.speaker）
+  // 都把头像路径直接写在 extras 里。取消「群聊头像」分类之后它们归进
+  // 「头像与背景」，这里一并认成引用，免得被当成未使用清掉。
+  for (final row in database.select(
+    'SELECT extras_json FROM conversation_rows '
+    "WHERE instr(extras_json, 'groupChat.') > 0",
+  )) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(row['extras_json'] as String);
+    } on FormatException {
+      continue;
+    }
+    if (decoded is! Map) continue;
+    for (final entry in decoded.entries) {
+      if (!entry.key.toString().startsWith('groupChat.')) continue;
+      final paths = <String>{};
+      _collectImagePaths(entry.value, paths);
+      appearance.addAll(paths);
+    }
+  }
+
+  // 小手机：朋友圈头像/封面、微信头像、小手机壁纸全都存在 avatars 目录里，
+  // 文件名跟普通头像一样（model_<uuid>），只能靠「路径出现在 moment. 前缀的
+  // extras 里」认出来——moment_phone_theme_store 里写明就是这个约定。微信的
+  // 头像直接复用朋友圈那一份（键也落在 moment.assets），所以只扫 moment.。
+  // 这一步不依赖 includeMessages：清理时只读文件引用也要能保住这批图。
+  final phoneCandidates = <String>{};
+  for (final row in database.select(
+    'SELECT extras_json FROM conversation_rows '
+    "WHERE instr(extras_json, 'moment.') > 0",
+  )) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(row['extras_json'] as String);
+    } on FormatException {
+      continue;
+    }
+    if (decoded is! Map) continue;
+    for (final entry in decoded.entries) {
+      if (!entry.key.toString().startsWith('moment.')) continue;
+      _collectImagePaths(entry.value, phoneCandidates);
+    }
+  }
+  for (final candidate in phoneCandidates) {
+    for (final path in _paths(candidate, root)) {
+      if (p.isWithin(p.join(root, 'avatars'), path) ||
+          p.isWithin(p.join(root, 'images'), path)) {
+        result.phone.add(path);
+      }
+    }
+  }
+
   if (includeMessages) {
     result.hasActiveGenerations = database
         .select('SELECT 1 FROM message_rows WHERE is_streaming = 1 LIMIT 1')
         .isNotEmpty;
     void associate(String uri, String id, String title) {
       result.conversations.putIfAbsent(uri, () => {})[id] = title;
+    }
+
+    // 临时背景：对话自己设定的背景图。键名与 ConversationBackground 保持一致
+    // （background.path / background.mode），此处只读字符串，避免服务层互相引用。
+    // 记进引用表有两个用处：单独归类成「临时背景」；算作使用中，
+    // 免得「清理未使用」把正在用的背景图删掉。
+    // 助手背景（background.mode == 'assistant'）属于「头像与背景」，跳过。
+    for (final row in database.select(
+      'SELECT id, title, extras_json FROM conversation_rows '
+      "WHERE instr(extras_json, 'background.path') > 0",
+    )) {
+      Object? decoded;
+      try {
+        decoded = jsonDecode(row['extras_json'] as String);
+      } on FormatException {
+        continue;
+      }
+      if (decoded is! Map) continue;
+      if (decoded['background.mode'] == 'assistant') continue;
+      final background = decoded['background.path'];
+      if (background is! String) continue;
+      final path = background.trim();
+      if (path.isEmpty) continue;
+      result.temporaryBackgrounds.add(path);
+      associate(path, row['id'] as String, row['title'] as String);
     }
 
     // Read every version and fork one row at a time. Tool payloads can be large.

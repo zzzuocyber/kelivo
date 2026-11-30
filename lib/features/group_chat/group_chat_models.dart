@@ -32,7 +32,7 @@ class GroupChatRole {
   /// 人设来自哪本世界书。
   final String bookId;
 
-  /// 角色头像（本地文件路径，落在 群聊头像 图库）。空 = 首字圆标。
+  /// 角色头像（本地文件路径，落在 avatars/group_chat）。空 = 首字圆标。
   final String avatar;
 
   /// 全局角色库里属于哪个文件夹（空 = 未分类）。一层，不嵌套。
