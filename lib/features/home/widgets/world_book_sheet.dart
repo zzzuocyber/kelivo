@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/widgets/adaptive_form.dart';
 import '../../../shared/widgets/form_sheet.dart';
+import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/snackbar.dart';
@@ -21,8 +22,9 @@ import '../../world_book/widgets/world_book_group_actions.dart';
 /// 对话里的「插入世界书」面板。
 ///
 /// 外观照世界书页那套走：分组是圆角容器，一本书一张卡（浅色标题条 +
-/// 可展开的条目只读列表）。功能仍是纯勾选，不提供编辑：
-/// 单选、整组全选 / 清空、移到分组、新建分组、删除分组。
+/// 可展开的条目只读列表）。功能仍是纯勾选，不提供条目编辑：
+/// 单选、整组全选 / 清空、移到分组、新建分组、删除分组，
+/// 右上角「…」另有「管理分组」（全部分组含空组，可新建 / 改名 / 删除）。
 class WorldBookSheet extends StatefulWidget {
   const WorldBookSheet({
     super.key,
@@ -41,7 +43,7 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
   /// 展开了条目的书。默认全收起：面板是拿来勾选的，不是拿来翻内容的。
   final Set<String> _expandedBooks = <String>{};
 
-  /// 收起的分组。默认展开——新建的空分组也要能立刻看见。
+  /// 收起的分组。默认展开。
   final Set<String> _collapsedGroups = <String>{};
 
   static const String _ungroupedKey = '__ungrouped__';
@@ -110,6 +112,124 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
     }
   }
 
+  Future<void> _renameGroup(String id) async {
+    final provider = context.read<WorldBookProvider>();
+    final name = await promptWorldBookGroupName(context, groupId: id);
+    if (name == null || !mounted) return;
+    try {
+      await provider.renameGroup(id, name);
+    } catch (_) {
+      _showSaveError();
+    }
+  }
+
+  /// 管理分组：**全部分组都列出来**（包括一本都没有的），可以新建 / 改名 / 删除。
+  ///
+  /// 主列表里空分组不占位置，要清理空组只能进这里——跟世界书页同一套。
+  Future<void> _showManageGroups() {
+    final l10n = AppLocalizations.of(context)!;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.overlaySurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) {
+        final cs = Theme.of(sheetCtx).colorScheme;
+        final provider = sheetCtx.watch<WorldBookProvider>();
+        final entries = provider.groups.entries.toList()
+          ..sort((a, b) => compareWorldBookGroups(a.value, b.value));
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.8,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: cs.onSurface.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      '管理分组',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFontWeights.semibold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: SectionCard(
+                        children: [
+                          IosNavRow(
+                            icon: Lucide.FolderPlus,
+                            label: l10n.worldBookGroupNew,
+                            onTap: () => _createGroup(sheetCtx),
+                          ),
+                          for (final entry in entries) ...[
+                            _sheetDivider(sheetCtx),
+                            IosNavRow(
+                              icon: Lucide.Folder,
+                              label: entry.value,
+                              subtitle:
+                                  '${provider.booksInGroup(entry.key).length} 本世界书',
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IosIconButton(
+                                    icon: Lucide.Pencil,
+                                    size: 15,
+                                    minSize: 34,
+                                    color: cs.onSurface.withValues(alpha: 0.55),
+                                    tooltip: l10n.worldBookGroupRename,
+                                    onTap: () => _renameGroup(entry.key),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  IosIconButton(
+                                    icon: Lucide.Trash2,
+                                    size: 15,
+                                    minSize: 34,
+                                    color: cs.error.withValues(alpha: 0.75),
+                                    tooltip: l10n.worldBookGroupDelete,
+                                    onTap: () => _deleteGroup(
+                                      sheetCtx,
+                                      entry.key,
+                                      entry.value,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _showGroupMenu(
     BuildContext anchorContext,
     String title, {
@@ -167,12 +287,13 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
               book,
             );
           }
+          // 分组顺序跟世界书页完全一致（provider.groupNames 那套）：
+          // 「未分组」永远排第一，其余按名字升序（忽略大小写与首尾空格）。
           final namedGroups = groups.entries.toList()
             ..sort((a, b) => compareWorldBookGroups(a.value, b.value));
-          // 分组顺序照世界书页：按名字排，「未分组」永远压最后。
           final orderedGroups = <(String?, String)>[
-            for (final entry in namedGroups) (entry.key, entry.value),
             (null, l10n.worldBookGroupUngrouped),
+            for (final entry in namedGroups) (entry.key, entry.value),
           ];
 
           final enabledSelected = books
@@ -185,9 +306,10 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
                 title:
                     '${l10n.worldBookTitle} ($enabledSelected/${books.length})',
                 onBack: () => Navigator.of(ctx).maybePop(),
+                onManage: _showManageGroups,
               ),
               Expanded(
-                child: books.isEmpty && groups.isEmpty
+                child: books.isEmpty
                     ? _EmptyBody(message: l10n.worldBookEmptyMessage)
                     : ListView(
                         controller: controller,
@@ -212,10 +334,11 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
                                 child: _bookCard(ctx, book, activeIds),
                               )
                           else
+                            // 空分组不占位置（跟世界书页主列表一致）；要清理空组
+                            // 点右上角「…」进「管理分组」。
                             for (final entry in orderedGroups)
-                              if (entry.$1 != null ||
-                                  (byGroup[null] ?? const <WorldBook>[])
-                                      .isNotEmpty)
+                              if ((byGroup[entry.$1] ?? const <WorldBook>[])
+                                  .isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _groupSection(
@@ -722,11 +845,29 @@ class _EmptyBody extends StatelessWidget {
   }
 }
 
+Widget _sheetDivider(BuildContext context) {
+  final cs = Theme.of(context).colorScheme;
+  return Divider(
+    height: 1,
+    thickness: 0.6,
+    indent: 48,
+    endIndent: 12,
+    color: cs.outlineVariant.withValues(alpha: 0.18),
+  );
+}
+
 class _SheetTopBar extends StatelessWidget {
-  const _SheetTopBar({required this.title, required this.onBack});
+  const _SheetTopBar({
+    required this.title,
+    required this.onBack,
+    this.onManage,
+  });
 
   final String title;
   final VoidCallback onBack;
+
+  /// 右上角「…」：进「管理分组」。空分组在主列表里不占位置，只能从那里清理。
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -752,7 +893,10 @@ class _SheetTopBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 40),
+            if (onManage == null)
+              const SizedBox(width: 40)
+            else
+              _NavIconButton(icon: Lucide.Ellipsis, onTap: onManage!),
           ],
         ),
       ),

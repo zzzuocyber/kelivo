@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/world_book.dart';
+import '../../../core/models/world_book_grouping_rules.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -26,7 +27,12 @@ Iterable<Widget> worldBookSelectionRows({
     final groupId = provider.groupIdForBook(book.id);
     (booksByGroup[groupId] ??= []).add(book);
   }
-  for (final id in [...names.keys, null]) {
+  // 分组顺序跟世界书页一致：「未分组」永远排第一，其余按名字升序
+  // （忽略大小写与首尾空格）。以前这里是分组表的插入顺序（新建的排最前），
+  // 和手机 / 设置里的顺序对不上。
+  final orderedIds = names.entries.toList()
+    ..sort((a, b) => compareWorldBookGroups(a.value, b.value));
+  for (final id in <String?>[null, ...orderedIds.map((entry) => entry.key)]) {
     final books = booksByGroup[id];
     if (books == null) continue;
     yield _WorldBookSelectionGroup(
