@@ -615,15 +615,18 @@ class ChatActions {
     final base = _messageWithCurrentReasoning(
       index < 0 ? state.ctx.assistantMessage : _messages[index],
     );
+    final totalUsage = state.totalUsage;
+    final finishUsage = state.usage;
     return base.copyWith(
       parts: _assistantPartsForState(state),
       totalTokens: state.totalTokens,
-      promptTokens: state.totalUsage?.promptTokens,
-      completionTokens: state.totalUsage?.completionTokens,
-      cachedTokens: state.totalUsage?.cachedTokens,
-      reasoningTokens: state.totalUsage?.reasoningTokens,
-      cacheWriteTokens: state.totalUsage?.cacheWriteTokens,
-      finishUsage: state.usage,
+      promptTokens: totalUsage?.promptTokens,
+      completionTokens: totalUsage?.completionTokens,
+      cachedTokens: totalUsage?.cachedTokens,
+      reasoningTokens: totalUsage?.reasoningTokens,
+      cacheWriteTokens: totalUsage?.cacheWriteTokens,
+      finishUsage: finishUsage,
+      clearFinishUsage: state.requestDispatched && finishUsage == null,
       requestCount: state.requestCount,
       durationMs: state.durationMs,
       firstResponseMs: state.firstResponseMs,
@@ -3179,13 +3182,17 @@ class ChatActions {
         conversationId: conversationId,
         ocrActive: ctx.ocrActive,
         parseMarkdownImageLinks: ctx.settings.sendMarkdownImageLinksAsImages,
-        onRequestDispatched: state.recordRequestDispatch,
+        onRequestDispatched: () {
+          state.recordRequestDispatch();
+          _scheduleStreamingCheckpoint(state);
+        },
       );
 
       if (!ctx.streamOutput) {
         // HTTP JSON responses still emit tool rounds. Consume them as they
         // arrive so a paused tool has a durable transcript before it resumes.
         await for (final chunk in stream) {
+          state.recordStreamArrival(chunk);
           await _handleStreamChunk(chunk, state);
           if (state.stopRequested) return;
         }
@@ -3235,7 +3242,7 @@ class ChatActions {
     if (chunk is Usage) {
       _historyContexts[state.messageId]?.recordUsage(chunk.usage);
     }
-    state.handleChunk(chunk);
+    if (chunk is! Usage) state.handleChunk(chunk);
     switch (chunk) {
       case RetryPending() || RetryAttemptStart():
         break;
@@ -3284,7 +3291,6 @@ class ChatActions {
         await _handleToolResultsChunk(chunk, state);
         _scheduleStreamingCheckpoint(state);
       case Usage():
-        _applyUsage(state);
         _scheduleStreamingCheckpoint(state);
       case ProviderArtifact():
         await _persistProviderArtifact(state, chunk);
@@ -3323,11 +3329,6 @@ class ChatActions {
       _ => artifact.payload,
     },
   );
-
-  void _applyUsage(stream_ctrl.StreamingState state) {
-    state.usage = state.partsHandler.usage;
-    state.totalTokens = state.totalUsage?.totalTokens ?? 0;
-  }
 
   /// Handle reasoning chunk from stream.
   Future<void> _handleReasoningChunk(
