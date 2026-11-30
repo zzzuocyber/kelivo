@@ -27,11 +27,21 @@ enum ConversationColorMode {
 
   bool get isFollow => this == ConversationColorMode.follow;
 
-  static ConversationColorMode fromExtras(Map<String, dynamic>? extras) {
-    if (extras == null) return ConversationColorMode.follow;
-    final raw = extras[extrasKey];
-    if (raw is! String) return ConversationColorMode.follow;
-    switch (raw.trim().toLowerCase()) {
+  /// 全局设置里存的字符串形态（Preferences 用），"follow" 也要能存。
+  String get prefValue {
+    switch (this) {
+      case ConversationColorMode.light:
+        return _valueLight;
+      case ConversationColorMode.dark:
+        return _valueDark;
+      case ConversationColorMode.follow:
+        return 'follow';
+    }
+  }
+
+  /// 解析全局设置里的字符串；认不出来就当跟随。
+  static ConversationColorMode parse(String? raw) {
+    switch ((raw ?? '').trim().toLowerCase()) {
       case 'light':
         return ConversationColorMode.light;
       case 'dark':
@@ -39,6 +49,30 @@ enum ConversationColorMode {
       default:
         return ConversationColorMode.follow;
     }
+  }
+
+  /// 新建对话时要预置的扩展字段。
+  ///
+  /// 「跟随」不给键（保持和老对话一样的形态），浅色/深色直接写死这个键—
+  /// 之后就是这个对话自己的值，改全局默认不会再动它。
+  static Map<String, dynamic> extrasForNewConversation(
+    ConversationColorMode mode,
+  ) {
+    switch (mode) {
+      case ConversationColorMode.light:
+        return const {extrasKey: _valueLight};
+      case ConversationColorMode.dark:
+        return const {extrasKey: _valueDark};
+      case ConversationColorMode.follow:
+        return const {};
+    }
+  }
+
+  static ConversationColorMode fromExtras(Map<String, dynamic>? extras) {
+    if (extras == null) return ConversationColorMode.follow;
+    final raw = extras[extrasKey];
+    if (raw is! String) return ConversationColorMode.follow;
+    return parse(raw);
   }
 
   static ConversationColorMode of(Conversation? conversation) =>

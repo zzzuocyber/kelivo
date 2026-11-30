@@ -462,25 +462,31 @@ Future<void> _showExtensionTranslateInputSheet(BuildContext context) {
 
 /// 对话颜色模式：浅色 / 深色 / 跟随 Kelivo。
 ///
-/// 只决定「这个对话页本身」用亮还是暗；从这一页点开的任何浮层依旧跟
-/// Kelivo 全局。每个对话各存一份，存在对话扩展字段里，没设过就是跟随。
+/// 一页两段，各管一段范围：
+/// - 「这个对话」写进这个对话的扩展字段，点完立刻生效；
+/// - 「以后新建的对话」是全局默认值，只在新建那一刻写进新对话，
+///   **改它不动已有对话**。
 Future<void> _showConversationColorModeSheet(
   BuildContext context,
   String conversationId,
 ) {
   return _showGroupChatSheet<void>(context, (ctx) {
     final chat = ctx.watch<ChatService>();
+    final settings = ctx.watch<SettingsProvider>();
     final cs = Theme.of(ctx).colorScheme;
     final current = ConversationColorMode.fromExtras(
       chat.getConversation(conversationId)?.extras,
+    );
+    final defaultForNew = ConversationColorMode.parse(
+      settings.newConversationColorMode,
     );
 
     Widget option({
       required IconData icon,
       required String label,
-      required ConversationColorMode mode,
+      required bool selected,
+      required VoidCallback onTap,
     }) {
-      final selected = current == mode;
       return ToolsSheetRow(
         icon: icon,
         label: label,
@@ -488,8 +494,41 @@ Future<void> _showConversationColorModeSheet(
         trailing: selected
             ? Icon(Lucide.Check, size: 18, color: cs.primary)
             : const SizedBox(width: 18),
-        onTap: () =>
-            unawaited(ConversationColorMode.set(chat, conversationId, mode)),
+        onTap: onTap,
+      );
+    }
+
+    List<Widget> modeRows({
+      required ConversationColorMode selectedMode,
+      required ValueChanged<ConversationColorMode> onPick,
+    }) {
+      Widget row(IconData icon, String label, ConversationColorMode mode) =>
+          option(
+            icon: icon,
+            label: label,
+            selected: selectedMode == mode,
+            onTap: () => onPick(mode),
+          );
+      return [
+        row(Lucide.Sun, '浅色', ConversationColorMode.light),
+        const SizedBox(height: 8),
+        row(Lucide.Moon, '深色', ConversationColorMode.dark),
+        const SizedBox(height: 8),
+        row(Lucide.Smartphone, '跟随 Kelivo', ConversationColorMode.follow),
+      ];
+    }
+
+    Widget sectionTitle(String text) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: AppFontWeights.emphasis,
+            color: cs.onSurface.withValues(alpha: 0.5),
+          ),
+        ),
       );
     }
 
@@ -504,23 +543,28 @@ Future<void> _showConversationColorModeSheet(
             const Center(child: _SheetHandle()),
             const SizedBox(height: 14),
             const _SheetHeader(icon: Lucide.SunMoon, title: '对话颜色模式'),
-            const SizedBox(height: 10),
-            option(
-              icon: Lucide.Sun,
-              label: '浅色',
-              mode: ConversationColorMode.light,
+            const SizedBox(height: 12),
+            sectionTitle('这个对话'),
+            ...modeRows(
+              selectedMode: current,
+              onPick: (mode) => unawaited(
+                ConversationColorMode.set(chat, conversationId, mode),
+              ),
             ),
-            const SizedBox(height: 8),
-            option(
-              icon: Lucide.Moon,
-              label: '深色',
-              mode: ConversationColorMode.dark,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: cs.onSurface.withValues(alpha: 0.08),
+              ),
             ),
-            const SizedBox(height: 8),
-            option(
-              icon: Lucide.Smartphone,
-              label: '跟随 Kelivo',
-              mode: ConversationColorMode.follow,
+            sectionTitle('以后新建的对话'),
+            ...modeRows(
+              selectedMode: defaultForNew,
+              onPick: (mode) => unawaited(
+                settings.setNewConversationColorMode(mode.prefValue),
+              ),
             ),
             const SizedBox(height: 16),
           ],
@@ -529,7 +573,6 @@ Future<void> _showConversationColorModeSheet(
     );
   });
 }
-
 
 // ============================================================================
 // 以下是撤下的群聊设置（1xx 废案）：入口已换占位符，代码保留待重启。

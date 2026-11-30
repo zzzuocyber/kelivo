@@ -333,6 +333,9 @@ class SettingsProvider extends ChangeNotifier {
       'display_enter_to_send_on_mobile_v1';
   // 「」 key in the composer: what a single tap inserts.
   static const String _composerQuickSymbolKey = 'composer_quick_symbol_v1';
+  // 对话颜色模式的「以后新建的对话」默认值：light / dark / follow。
+  static const String _newConversationColorModeKey =
+      'new_conversation_color_mode_v1';
   // 镜像布局输入框：整条输入区左右翻转，文字方向不变（左手单手用）。
   static const String _composerMirrorLayoutKey = 'composer_mirror_layout_v1';
   // 翻译输入框文本：开关 + 发送时是否带原文（译文在上、原文在下）。
@@ -1332,6 +1335,9 @@ class SettingsProvider extends ChangeNotifier {
       _enterToSendOnMobile = enterToSendPref;
     }
     _composerMirrorLayout = prefs.getBool(_composerMirrorLayoutKey) ?? false;
+    // 99x：新建对话的颜色模式默认值，出厂深色（只有这道设置决定，改它不动老对话）。
+    _newConversationColorMode =
+        prefs.getString(_newConversationColorModeKey) ?? 'dark';
     _composerTranslateInput =
         prefs.getBool(_composerTranslateInputKey) ?? false;
     _composerTranslateIncludeOriginal =
@@ -6107,6 +6113,19 @@ Requirements:
     notifyListeners();
     final prefs = _preferences;
     await prefs.setBool(_composerMirrorLayoutKey, value);
+  }
+
+  /// 新建对话的颜色模式默认值，存 'light' / 'dark' / 'follow'。
+  /// 只决定「新建那一刻写进对话扩展字段的值」，已有对话不受影响。
+  String _newConversationColorMode = 'dark';
+  String get newConversationColorMode => _newConversationColorMode;
+  Future<void> setNewConversationColorMode(String value) async {
+    final v = value.trim().toLowerCase();
+    if (v != 'light' && v != 'dark' && v != 'follow') return;
+    if (_newConversationColorMode == v) return;
+    _newConversationColorMode = v;
+    notifyListeners();
+    await _preferences.setString(_newConversationColorModeKey, v);
   }
 
   bool _composerTranslateInput = false;

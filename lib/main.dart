@@ -37,6 +37,7 @@ import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'core/providers/user_provider.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/services/chat/conversation_color_mode.dart';
 import 'core/providers/mcp_provider.dart';
 import 'core/providers/tts_provider.dart';
 import 'core/providers/asr_provider.dart';
@@ -143,6 +144,7 @@ void _wireWorkspaceServices(BuildContext ctx) {
     final chat = ctx.read<ChatService>();
     final workspaces = ctx.read<WorkspaceProvider>();
     final assistants = ctx.read<AssistantProvider>();
+    final settings = ctx.read<SettingsProvider>();
     Future<Directory>? storageSkills;
     BrowserWorkspaceResources.instance.bindingForSession = (sessionId) {
       final conversation = chat.getConversation(sessionId);
@@ -206,13 +208,20 @@ void _wireWorkspaceServices(BuildContext ctx) {
           return AppDirectories.sessionDir(sessionId);
         };
     chat.newConversationExtras = (assistantId) {
-      if (assistantId == null) {
-        return const <String, dynamic>{};
-      }
-      return workspaceExtrasForNewConversation(
-        assistant: assistants.getById(assistantId),
-        workspaceById: workspaces.byId,
+      // 99x：新对话预置颜色模式（默认深色，可在扩展 → 对话颜色模式 里改）。
+      final colorExtras = ConversationColorMode.extrasForNewConversation(
+        ConversationColorMode.parse(settings.newConversationColorMode),
       );
+      if (assistantId == null) {
+        return colorExtras;
+      }
+      return {
+        ...workspaceExtrasForNewConversation(
+          assistant: assistants.getById(assistantId),
+          workspaceById: workspaces.byId,
+        ),
+        ...colorExtras,
+      };
     };
     WorkspaceNavigation.onOpenEnvironmentPage = openEnvironmentPage;
     WorkspaceNavigation.onOpenTerminal = (navContext, {command}) {
