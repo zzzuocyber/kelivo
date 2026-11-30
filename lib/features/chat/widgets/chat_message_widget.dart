@@ -3475,13 +3475,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       alignEnd: false,
     );
 
-    final body = ChatSurfaceTheme(
-      palette: fg,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: assistantMessageHorizontalPadding,
-          vertical: 12,
-        ),
+    const contentInsets = EdgeInsets.symmetric(
+      horizontal: assistantMessageHorizontalPadding,
+    );
+    Widget buildMessageContent() {
+      return Padding(
+        padding: contentInsets,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -4044,6 +4043,19 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                     ? null
                     : widget.onRetryWithoutImages,
               ),
+          ],
+        ),
+      );
+    }
+
+    final body = ChatSurfaceTheme(
+      palette: fg,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            buildMessageContent(),
             // Action buttons (hidden while generating)
             AnimatedSwitcher(
               // Completion previously remounted the row at its final height.
@@ -4063,6 +4075,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                       key: const ValueKey('assistant-actions'),
                       padding: const EdgeInsets.only(top: 8),
                       child: MessageTokenFooter(
+                        horizontalInset: assistantMessageHorizontalPadding,
                         placement: footerPlacement,
                         actions: Wrap(
                           spacing: 6,
@@ -4263,9 +4276,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 widget.suggestions.isNotEmpty &&
                 widget.onSuggestionTap != null) ...[
               const SizedBox(height: 8),
-              ChatSuggestionBubbles(
-                suggestions: widget.suggestions,
-                onTap: widget.onSuggestionTap!,
+              Padding(
+                padding: contentInsets,
+                child: ChatSuggestionBubbles(
+                  suggestions: widget.suggestions,
+                  onTap: widget.onSuggestionTap!,
+                ),
               ),
             ],
           ],
