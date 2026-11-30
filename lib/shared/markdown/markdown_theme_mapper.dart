@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:markstream/markstream.dart';
@@ -68,6 +70,10 @@ MarkstreamTheme mapMarkdownTheme(
 
   /// 用给定配色算一套完整的 Markdown 主题（含旧版样式开关）。
   MarkstreamTheme assemble(ColorScheme raw) {
+    // 旧版渲染器在只有行内代码的那一段留的是一行空正文，行高 1.15。
+    final legacyCodeSpacing =
+        (MediaQuery.textScalerOf(context).scale(body.fontSize!) * 1.15)
+            .roundToDouble();
     var resolved = raw;
     if (backdrop != MarkstreamBackdrop.plain && customBackground != null) {
       // Fixed syntax colors need a near-dark or near-light block surface, even
@@ -104,6 +110,7 @@ MarkstreamTheme mapMarkdownTheme(
         code: _legacyCodeBlockTheme(
           theme,
           resolved,
+          adjacentSpacing: legacyCodeSpacing,
           customSurface: customBackground != null,
           exporting: exporting,
         ),
@@ -119,7 +126,11 @@ MarkstreamTheme mapMarkdownTheme(
       );
     }
     if (settings.useLegacyInlineCodeStyle) {
-      theme = _applyLegacyInlineCode(theme);
+      theme = _applyLegacyInlineCode(
+        theme,
+        bubbleFill: surface?.backgroundColor,
+        paragraphSpacing: legacyCodeSpacing,
+      );
     }
     return theme;
   }
@@ -194,32 +205,94 @@ ColorScheme _lightSchemeFor(SettingsProvider settings) {
   return scheme;
 }
 
-MarkstreamTheme _applyLegacyInlineCode(MarkstreamTheme theme) {
+MarkstreamTheme _applyLegacyInlineCode(
+  MarkstreamTheme theme, {
+  required Color? bubbleFill,
+  required double paragraphSpacing,
+}) {
   final translucent =
       theme.backdrop == MarkstreamBackdrop.wallpaper ||
       theme.backdrop == MarkstreamBackdrop.frostedBubble;
+  // 001：气泡上是背景图或毛玻璃时用主题的块底色，纯色气泡沿用原来的白 12 / 灰。
+  final inlineFill = translucent
+      ? theme.colors.fillBlock
+      : theme.brightness == Brightness.dark
+      ? Colors.white12
+      : const Color(0x66F1F3F5);
   return theme.copyWith(
     inlineCode: theme.inlineCode.copyWith(
       text: theme.inlineCode.text.copyWith(
+        fontSize: 13,
         height: 1.4,
+        leadingDistribution: TextLeadingDistribution.proportional,
         color: theme.colors.ink,
       ),
-      // Keep short code within the paragraph's line height while giving
-      // wrapped code room between lines.
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      backgroundColor: translucent
-          ? theme.colors.fillBlock
-          : theme.brightness == Brightness.dark
-          ? Colors.white12
-          : const Color(0x66F1F3F5),
+      // 上游：按对比度判断行内代码该不该继承正文色，浅底深字时更稳。
+      inheritBodyColor: _legacyInlineUsesBodyColor(theme, inlineFill, bubbleFill),
+      alignToLineMiddle: true,
+      paragraphSpacing: paragraphSpacing,
+      // The old Container inset the content by the 1 dp border too.
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      backgroundColor: inlineFill,
+      // 001：描边跟主题走，夜间浅色气泡上也看得见。
       borderColor: theme.colors.border,
     ),
   );
 }
 
+bool _legacyInlineUsesBodyColor(
+  MarkstreamTheme theme,
+  Color inlineFill,
+  Color? bubbleFill,
+) {
+  final bodyInk = theme.body.color;
+  final blockInk = theme.colors.ink;
+  if (bodyInk == null || bodyInk == blockInk) return false;
+  final overWallpaper =
+      theme.backdrop == MarkstreamBackdrop.wallpaper ||
+      theme.backdrop == MarkstreamBackdrop.frostedBubble;
+  // A plain export may omit the wallpaper its body text color was chosen for.
+  if (!overWallpaper && (bubbleFill == null || bubbleFill.a == 0)) return false;
+
+  final fill = Color.alphaBlend(inlineFill, bubbleFill ?? Colors.transparent);
+  final darkest = Color.alphaBlend(fill, Colors.black);
+  final lightest = fill.a < 1 ? Color.alphaBlend(fill, Colors.white) : darkest;
+  final low = darkest.computeLuminance() + .05;
+  final high = lightest.computeLuminance() + .05;
+  double ratio(double a, double b) => a >= b ? a / b : b / a;
+
+  ({double minimum, double bestEndpoint}) contrast(Color ink) {
+    final inkLow = Color.alphaBlend(ink, darkest).computeLuminance() + .05;
+    final inkHigh = ink.a == 1 || lightest == darkest
+        ? inkLow
+        : Color.alphaBlend(ink, lightest).computeLuminance() + .05;
+    // Overlapping ink and surface luminance ranges can have contrast 1:1.
+    final minimum = math.max(1.0, math.max(inkLow / high, low / inkHigh));
+    return (
+      minimum: minimum,
+      bestEndpoint: math.max(ratio(inkLow, low), ratio(inkHigh, high)),
+    );
+  }
+
+  const readable = 4.5;
+  final body = contrast(bodyInk);
+  if (body.minimum >= readable) return true;
+  final block = contrast(blockInk);
+  if (block.minimum >= readable) return false;
+  // Plain Markdown can sit on a card with its own canvas. Keep the existing
+  // theme ink when a translucent bubble cannot establish a readable body ink.
+  if (!overWallpaper && fill.a < 1) return false;
+  // If neither ink covers the entire wallpaper range, prefer the user's
+  // color when it can work against the wallpaper they chose.
+  if (body.bestEndpoint >= readable) return true;
+  if (block.bestEndpoint >= readable) return false;
+  return body.minimum >= block.minimum;
+}
+
 CodeBlockTheme _legacyCodeBlockTheme(
   MarkstreamTheme theme,
   ColorScheme scheme, {
+  required double adjacentSpacing,
   required bool customSurface,
   required bool exporting,
 }) {
@@ -238,6 +311,7 @@ CodeBlockTheme _legacyCodeBlockTheme(
   return theme.code.copyWith(
     text: theme.code.text.copyWith(fontSize: 13, height: 1.5),
     margin: const EdgeInsets.symmetric(vertical: 6),
+    adjacentSpacing: adjacentSpacing,
     bodyPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     titlePadding: EdgeInsets.zero,
     actionSpacing: 16,
