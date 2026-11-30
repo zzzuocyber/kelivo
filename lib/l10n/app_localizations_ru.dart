@@ -17901,6 +17901,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storageAttachmentImageDeleted => 'Изображение удалено';
 
   @override
+  String get storageAttachmentChecking => 'Проверка использования вложений…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      'Не удалось проверить использование вложений. Обновите, чтобы повторить попытку.';
+
+  @override
   String get storageAttachmentImagesCleanupHint =>
       'Нажмите на название чата под изображением, чтобы открыть исходное сообщение или удалить локальное изображение. «Очистить неиспользуемые» удаляет изображения, которые больше не используются.';
 

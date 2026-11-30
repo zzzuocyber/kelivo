@@ -17713,6 +17713,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get storageAttachmentImageDeleted => 'Görsel silindi';
 
   @override
+  String get storageAttachmentChecking => 'Ek kullanımı kontrol ediliyor…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      'Ek kullanımı kontrol edilemedi. Yeniden denemek için yenileyin.';
+
+  @override
   String get storageAttachmentImagesCleanupHint =>
       'Orijinal mesajı görüntülemek veya yerel görseli silmek için bir görselin sohbet adlarına dokunun. Kullanılmayanları temizle, artık kullanılmayan görselleri kaldırır.';
 

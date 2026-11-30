@@ -16671,6 +16671,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageAttachmentImageDeleted => '图片已删除';
 
   @override
+  String get storageAttachmentChecking => '正在检查附件使用情况…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      '无法检查附件使用情况，请刷新后重试。';
+
+  @override
+  String get storageAttachmentChecking => '正在检查附件使用情况…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      '无法检查附件使用情况，请刷新后重试。';
+
+  @override
+  String get storageAttachmentChecking => '正在檢查附件使用情況…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      '無法檢查附件使用情況，請重新整理後再試。';
+
+  @override
   String get storageAttachmentImagesCleanupHint =>
       '点图片下方的对话名，可以查看原消息或删除本地图片。「清理未使用」会删除闲置图片。';
 

@@ -17607,6 +17607,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageAttachmentImageDeleted => 'Image deleted';
 
   @override
+  String get storageAttachmentChecking => 'Checking attachment usage…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      'Could not check attachment usage. Refresh to try again.';
+
+  @override
   String get storageAttachmentImagesCleanupHint =>
       'Tap an image’s chat names to view the original message or delete the local image. Clean unused removes images no longer in use.';
 

@@ -17078,6 +17078,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageAttachmentImageDeleted => '이미지가 삭제됨';
 
   @override
+  String get storageAttachmentChecking => '첨부 파일 사용량 확인 중…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      '첨부 파일 사용량을 확인할 수 없습니다. 새로 고쳐 다시 시도하세요.';
+
+  @override
   String get storageAttachmentImagesCleanupHint =>
       '이미지의 채팅 이름을 탭하면 원본 메시지를 보거나 로컬 이미지를 삭제할 수 있습니다. 사용하지 않는 항목 정리는 더 이상 사용되지 않는 이미지를 삭제합니다.';
 
