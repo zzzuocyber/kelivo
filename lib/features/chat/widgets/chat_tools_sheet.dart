@@ -24,7 +24,8 @@ import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 import 'tools_sheet_row.dart';
-import 'tools_sheet_row.dart';
+import 'local_path_picker.dart';
+import 'workspace_path_picker.dart';
 
 /// Everything the model can call in this chat: device-local tools, the
 /// workspace binding and the local path pickers. MCP servers moved into the

@@ -6360,6 +6360,8 @@
   "storageAttachmentDeleteLocalImageConfirm": "从此设备删除这张图片？下列对话会保留聊天记录，图片将无法再查看或发送。",
   "storageAttachmentImageRetained": "已保留图片。它的使用情况已变化，或仍有其他功能需要它。",
   "storageAttachmentImageDeleted": "图片已删除",
+  "storageAttachmentChecking": "正在检查附件使用情况…",
+  "storageAttachmentCheckFailed": "无法检查附件使用情况，请刷新后重试。",
   "storageAttachmentImagesCleanupHint": "点图片下方的对话名，可以查看原消息或删除本地图片。「清理未使用」会删除闲置图片。",
   "storageAttachmentImageCopiesPending": "图片已删除，Kelivo 稍后会重试清理会话副本。",
   "storageAttachmentImageFrozen": "压缩后的对话可能继续发送已保存的图片副本，因此这张图片受到保护。",

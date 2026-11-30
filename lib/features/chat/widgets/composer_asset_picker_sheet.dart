@@ -191,7 +191,7 @@ class _AssetPickerSheetState extends State<_AssetPickerSheet> {
     for (final title in item.conversations.values) {
       if (title.trim().isNotEmpty) return title.trim();
     }
-    return item.isInUse ? '对话已删除' : '未使用';
+    return item.isInUse == true ? '对话已删除' : '未使用';
   }
 
   void _switchTab(_AssetKind kind) {

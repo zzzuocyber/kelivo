@@ -5112,6 +5112,8 @@
   "storageAttachmentDeleteLocalImageConfirm": "Bu görsel bu cihazdan silinsin mi? Aşağıda listelenen sohbetler mesajlarını koruyacak, ancak görsel artık görüntülenemeyecek veya gönderilemeyecek.",
   "storageAttachmentImageRetained": "Görsel korundu. Kullanımı değişti veya başka bir özellik tarafından hâlâ gerekli.",
   "storageAttachmentImageDeleted": "Görsel silindi",
+  "storageAttachmentChecking": "Ek kullanımı kontrol ediliyor…",
+  "storageAttachmentCheckFailed": "Ek kullanımı kontrol edilemedi. Yeniden denemek için yenileyin.",
   "storageAttachmentImagesCleanupHint": "Orijinal mesajı görüntülemek veya yerel görseli silmek için bir görselin sohbet adlarına dokunun. Kullanılmayanları temizle, artık kullanılmayan görselleri kaldırır.",
   "storageAttachmentImageCopiesPending": "Görsel silindi. Kelivo sohbet kopyalarını temizlemeyi yeniden deneyecek.",
   "storageAttachmentImageFrozen": "Sıkıştırılmış sohbet bağlamı kaydedilmiş bir kopyayı hâlâ gönderebileceği için bu görsel korunuyor.",

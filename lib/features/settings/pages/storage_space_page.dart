@@ -2501,7 +2501,10 @@ class _UploadManagerState extends State<_UploadManager> {
   _StorageImageFilter _imageFilter = _StorageImageFilter.all;
   _StorageEntrySort _sort = _StorageEntrySort.newest;
 
-  bool get _selectMode => _selected.isNotEmpty;
+  // 附件引用扫描完成前使用状态是「未知」（null），依赖它的判断都要等一等。
+  bool get _usageReady => _entries.isNotEmpty && _entries.first.isInUse != null;
+
+  bool get _selectMode => _usageReady && _selected.isNotEmpty;
 
   @override
   void initState() {
@@ -2906,7 +2909,7 @@ class _UploadManagerState extends State<_UploadManager> {
         IosTileButton(
           label: l10n.storageAttachmentCleanUnused,
           icon: Lucide.Trash2,
-          enabled: !_loading && !_deleting && entries.any((e) => !e.isInUse),
+          enabled: !_loading && !_deleting && entries.any((e) => e.canDelete),
           onTap: () {
             _selectAll(entries);
             _deleteSelected();
@@ -3307,7 +3310,7 @@ class _ImageTile extends StatelessWidget {
                     );
                   },
                 ),
-                if (!entry.isInUse || entry.conversations.isNotEmpty)
+                if (entry.canDelete || entry.conversations.isNotEmpty)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -3323,7 +3326,7 @@ class _ImageTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (entry.isInUse)
+                if (entry.isInUse == true)
                   const Positioned(
                     top: 6,
                     left: 6,
@@ -3365,7 +3368,7 @@ class _AttachmentStatus extends StatelessWidget {
         ? l10n.storageAttachmentConversations(
             entry.conversations.values.join(', '),
           )
-        : entry.isInUse
+        : entry.isInUse == true
         ? l10n.storageSpaceImageInUse
         : pending != null
         ? l10n.storageAttachmentPending(
@@ -3484,7 +3487,7 @@ class _FileRow extends StatelessWidget {
               onChanged: (_) => onToggle(),
               enableHaptics: false,
             ),
-            if (entry.isInUse) ...[
+            if (entry.isInUse == true) ...[
               const SizedBox(width: 8),
               const _StorageInUseLabel(),
             ],
@@ -3518,7 +3521,7 @@ class _FileRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (!entry.isInUse || entry.conversations.isNotEmpty)
+                  if (entry.canDelete || entry.conversations.isNotEmpty)
                     _AttachmentStatus(entry: entry),
                 ],
               ),

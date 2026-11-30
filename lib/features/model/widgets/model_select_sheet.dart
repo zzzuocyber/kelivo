@@ -973,6 +973,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
                             color: cs.onSurface.withValues(
                               alpha: _isLoading ? 0.35 : 0.6,
                             ),
+                          ),
                             // 右侧两个小图标：跟随助手、收藏。都只留图形，
                             // 不再占一整行——「跟随助手」原来是钉在搜索框下方
                             // 的整行按钮，太占地方。
@@ -1054,7 +1055,19 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
                               minWidth: 40,
                               minHeight: 40,
                             ),
-                          ),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            filled: true,
+                            fillColor: context.appColors.surfaceFill,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: cs.outlineVariant.withValues(alpha: 0.4),
+                              ),
+                            ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide(
