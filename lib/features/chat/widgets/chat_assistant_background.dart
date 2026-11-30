@@ -95,9 +95,13 @@ class ChatAssistantBackground extends StatelessWidget {
           final innerPx = feather * cornerRadius;
           var outerPx = size * cornerRadius;
           if (outerPx <= innerPx + 0.01) outerPx = innerPx + 0.01;
-          // RadialGradient.radius is in units of half the shortest side.
-          final halfShort = math.min(w, h) / 2.0;
-          final outerFraction = (outerPx / halfShort).clamp(0.01, 100.0);
+          // RadialGradient.radius is a multiple of the *shortest side* — Flutter
+          // does `radius * rect.shortestSide` when building the shader, not
+          // half of it. Dividing by the half-short side here doubled the real
+          // radius, pushing the vignette's dark ring outside the screen, so the
+          // mask looked like it had disappeared (only linear stayed visible).
+          final shortestSide = math.min(w, h);
+          final outerFraction = (outerPx / shortestSide).clamp(0.01, 100.0);
           final innerStop = (innerPx / outerPx).clamp(0.0, 1.0);
           final alpha = strength.clamp(0.0, 1.0);
           return DecoratedBox(
