@@ -18407,6 +18407,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Also available in Settings › Preferences › Sidebar.';
 
   @override
+  String get sidebarCenterSearchContent => 'Center the icon and hint text';
+
+  @override
   String get sidebarHideSingleAssistant =>
       'Hide the switcher when there is only one assistant';
 

@@ -17277,6 +17277,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sidebarShowCustomizeInMoreHint => '也可从「设置 › 偏好设置 › 侧边栏」进入。';
 
   @override
+  String get sidebarCenterSearchContent => '居中显示图标和提示文字';
+
+  @override
   String get sidebarHideSingleAssistant => '仅有一个助手时隐藏切换入口';
 
   @override
@@ -35927,6 +35930,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sidebarShowCustomizeInMoreHint => '也可从「设置 › 偏好设置 › 侧边栏」进入。';
+
+  @override
+  String get sidebarCenterSearchContent => '居中显示图标和提示文字';
 
   @override
   String get sidebarHideSingleAssistant => '仅有一个助手时隐藏切换入口';
@@ -54770,6 +54776,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sidebarShowCustomizeInMoreHint => '也可從「設定 › 偏好設定 › 側邊欄」進入。';
+
+  @override
+  String get sidebarCenterSearchContent => '將圖示與提示文字置中';
 
   @override
   String get sidebarHideSingleAssistant => '僅有一個助手時隱藏切換入口';
