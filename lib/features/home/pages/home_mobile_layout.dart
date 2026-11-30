@@ -14,9 +14,12 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/services/chat/conversation_color_mode.dart';
 import '../../../core/services/haptics.dart';
 import '../../../shared/animations/widgets.dart';
 import '../../../shared/widgets/ios_tactile.dart';
+import '../../../theme/app_theme_restore.dart';
+import '../../../theme/app_theme_scope.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../widgets/assistant_avatar.dart';
@@ -50,6 +53,7 @@ class HomeMobileScaffold extends StatelessWidget {
     this.appBarOverride,
     this.onOpenCreation,
     this.creationSelected = false,
+    this.colorMode = ConversationColorMode.follow,
     required this.body,
   });
 
@@ -81,9 +85,43 @@ class HomeMobileScaffold extends StatelessWidget {
   final bool creationSelected;
   final Widget body;
 
+  /// 这个对话页用亮还是暗（097 自加）。跟随 Kelivo 时不覆盖主题。
+  final ConversationColorMode colorMode;
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final conversationTheme = AppThemeScope.resolve(context, colorMode);
+
+    // 对话页本体：磨砂底 + Scaffold（顶栏与内容）。主题只在有覆盖时加一层，
+    // 「跟随 Kelivo」时这层完全不存在，跟改造前一样。
+    Widget page = Builder(
+      builder: (innerContext) {
+        final innerCs = Theme.of(innerContext).colorScheme;
+        return ChatFrostedBackdrop(
+          backdrop: const MobileBackgroundLayer(),
+          child: Scaffold(
+            key: scaffoldKey,
+            resizeToAvoidBottomInset: true,
+            extendBodyBehindAppBar: true,
+            backgroundColor: Colors.transparent,
+            appBar: creationSelected
+                ? null
+                : appBarOverride ?? _buildAppBar(innerContext, innerCs),
+            body: body,
+          ),
+        );
+      },
+    );
+    if (conversationTheme != null) {
+      // AppThemeRestore 只在这一页生效时保持透明；后代弹出浮层时，
+      // Flutter 会把主题快照带过去，它负责把浮层换回 Kelivo 全局主题。
+      page = Theme(
+        data: conversationTheme,
+        child: AppThemeRestore(data: theme, child: page),
+      );
+    }
 
     return InteractiveDrawer(
       controller: drawerController,
@@ -114,19 +152,7 @@ class HomeMobileScaffold extends StatelessWidget {
           if (closeDrawer) drawerController.close();
         },
       ),
-      child: ChatFrostedBackdrop(
-        backdrop: const MobileBackgroundLayer(),
-        child: Scaffold(
-          key: scaffoldKey,
-          resizeToAvoidBottomInset: true,
-          extendBodyBehindAppBar: true,
-          backgroundColor: Colors.transparent,
-          appBar: creationSelected
-              ? null
-              : appBarOverride ?? _buildAppBar(context, cs),
-          body: body,
-        ),
-      ),
+      child: page,
     );
   }
 

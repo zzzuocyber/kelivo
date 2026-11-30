@@ -18,11 +18,13 @@ import '../chat/widgets/reasoning_level_sheet.dart';
 import '../model/widgets/model_select_sheet.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/chat/conversation_color_mode.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
+import '../../../theme/app_theme_restore.dart';
 import '../../../utils/app_directories.dart';
 import '../assistant/pages/avatar_crop_page.dart';
 import '../chat/widgets/tools_sheet_row.dart';
@@ -150,17 +152,23 @@ Future<void> showGroupChatSettingsSheet(
   BuildContext context, {
   required String? conversationId,
 }) {
-  if (conversationId == null || conversationId.isEmpty) {
+  final id = conversationId;
+  if (id == null || id.isEmpty) {
     return Future.value();
   }
   return _showGroupChatSheet<void>(
     context,
-    (_) => const _ExtensionEntrySheet(),
+    (_) => _ExtensionEntrySheet(conversationId: id),
   );
 }
 
 /// 群聊相关弹层统一走这里：同样的圆角、同样的底色。
+///
+/// 对话页可以单独切深浅（097），但这里弹出来的一切都必须是 Kelivo 全局
+/// 样子：底色走 [overlaySurface]（它会跳过对话局部主题），内容再用
+/// [AppThemeRestore] 记下的全局主题显式包一层，双保险。
 Future<T?> _showGroupChatSheet<T>(BuildContext context, WidgetBuilder builder) {
+  final globalTheme = AppThemeRestore.peek(context);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -168,7 +176,11 @@ Future<T?> _showGroupChatSheet<T>(BuildContext context, WidgetBuilder builder) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (ctx) => _keyboardSafeSheet(ctx, builder(ctx)),
+    builder: (ctx) {
+      final content = _keyboardSafeSheet(ctx, builder(ctx));
+      if (globalTheme == null) return content;
+      return Theme(data: globalTheme, child: content);
+    },
   );
 }
 
@@ -287,7 +299,9 @@ Widget _sheetFieldLabel(String text) => Padding(
 // ============================================================================
 
 class _ExtensionEntrySheet extends StatelessWidget {
-  const _ExtensionEntrySheet();
+  const _ExtensionEntrySheet({required this.conversationId});
+
+  final String conversationId;
 
   @override
   Widget build(BuildContext context) {
@@ -330,6 +344,15 @@ class _ExtensionEntrySheet extends StatelessWidget {
               label: '翻译输入框文本',
               trailing: ToolsSheetRow.chevron(context),
               onTap: () => _showExtensionTranslateInputSheet(context),
+            ),
+            const SizedBox(height: 4),
+            ToolsSheetRow(
+              key: const ValueKey('extension-conversation-color-mode-entry'),
+              icon: Lucide.SunMoon,
+              label: '对话颜色模式',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () =>
+                  _showConversationColorModeSheet(context, conversationId),
             ),
             const SizedBox(height: 4),
           ],
@@ -428,6 +451,76 @@ Future<void> _showExtensionTranslateInputSheet(BuildContext context) {
                 onChanged: (v) =>
                     unawaited(settings.setComposerTranslateIncludeOriginal(v)),
               ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  });
+}
+
+/// 对话颜色模式：浅色 / 深色 / 跟随 Kelivo。
+///
+/// 只决定「这个对话页本身」用亮还是暗；从这一页点开的任何浮层依旧跟
+/// Kelivo 全局。每个对话各存一份，存在对话扩展字段里，没设过就是跟随。
+Future<void> _showConversationColorModeSheet(
+  BuildContext context,
+  String conversationId,
+) {
+  return _showGroupChatSheet<void>(context, (ctx) {
+    final chat = ctx.watch<ChatService>();
+    final cs = Theme.of(ctx).colorScheme;
+    final current = ConversationColorMode.fromExtras(
+      chat.getConversation(conversationId)?.extras,
+    );
+
+    Widget option({
+      required IconData icon,
+      required String label,
+      required ConversationColorMode mode,
+    }) {
+      final selected = current == mode;
+      return ToolsSheetRow(
+        icon: icon,
+        label: label,
+        selected: selected,
+        trailing: selected
+            ? Icon(Lucide.Check, size: 18, color: cs.primary)
+            : const SizedBox(width: 18),
+        onTap: () =>
+            unawaited(ConversationColorMode.set(chat, conversationId, mode)),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: _SheetHandle()),
+            const SizedBox(height: 14),
+            const _SheetHeader(icon: Lucide.SunMoon, title: '对话颜色模式'),
+            const SizedBox(height: 10),
+            option(
+              icon: Lucide.Sun,
+              label: '浅色',
+              mode: ConversationColorMode.light,
+            ),
+            const SizedBox(height: 8),
+            option(
+              icon: Lucide.Moon,
+              label: '深色',
+              mode: ConversationColorMode.dark,
+            ),
+            const SizedBox(height: 8),
+            option(
+              icon: Lucide.Smartphone,
+              label: '跟随 Kelivo',
+              mode: ConversationColorMode.follow,
             ),
             const SizedBox(height: 16),
           ],

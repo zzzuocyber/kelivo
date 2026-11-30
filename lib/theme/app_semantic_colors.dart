@@ -1,5 +1,6 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:Kelivo/theme/app_theme_restore.dart';
 import 'package:Kelivo/theme/surface_ladder.dart';
 
 /// Semantic colors that have no dedicated role in [ColorScheme].
@@ -224,6 +225,20 @@ extension AppSemanticColorsX on BuildContext {
 
   /// Dialog / sheet / menu panel. See [AppSemanticColors.overlaySurface].
   /// Callers may resolve this before opening a route, from inside a pane.
-  Color get overlaySurface =>
-      _themeColors.overlaySurface(Theme.of(this).colorScheme);
+  ///
+  /// 对话页可以单独切深浅（097），但浮层底色永远跟 Kelivo 全局：一旦当前
+  /// 子树处在对话局部主题里，这里改用 [AppThemeRestore] 记下的全局主题求值，
+  /// 免得出现「深色底 + 浅色内容」的错配。
+  Color get overlaySurface {
+    final global = AppThemeRestore.peek(this);
+    if (global != null) {
+      final colors =
+          global.extension<AppSemanticColors>() ??
+          (global.brightness == Brightness.dark
+              ? AppSemanticColors.dark(global.colorScheme)
+              : AppSemanticColors.light(global.colorScheme));
+      return colors.overlaySurface(global.colorScheme);
+    }
+    return _themeColors.overlaySurface(Theme.of(this).colorScheme);
+  }
 }

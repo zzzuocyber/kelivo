@@ -25,6 +25,7 @@ import '../../chat/controllers/quote_editing_controller.dart';
 import '../../chat/widgets/quote_interaction_scope.dart';
 import '../../../core/models/quote_ref.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/chat/conversation_color_mode.dart';
 import '../../../core/services/chat/conversation_suggestion_settings.dart';
 import 'dart:async';
 import '../../../desktop/hotkeys/chat_action_bus.dart';
@@ -1163,6 +1164,14 @@ class _HomePageState extends State<HomePage>
     final allSelected = _controller.allSelectableMessagesSelected;
 
     final creation = _surface == HomeSurface.creation;
+    // 只让聊天面跟对话主题走；创作页保持 Kelivo 全局样子。
+    final colorMode = creation
+        ? ConversationColorMode.follow
+        : context.select<ChatService, ConversationColorMode>((chat) {
+            final id = _controller.currentConversation?.id;
+            if (id == null) return ConversationColorMode.follow;
+            return ConversationColorMode.of(chat.getConversation(id));
+          });
     return PopScope(
       canPop: !creation,
       onPopInvokedWithResult: (didPop, _) {
@@ -1180,6 +1189,7 @@ class _HomePageState extends State<HomePage>
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
         conversationId: _controller.currentConversation?.id,
+        colorMode: colorMode,
         providerName: providerName,
         modelDisplay: modelDisplay,
         onToggleDrawer: () => _drawerController.toggle(),

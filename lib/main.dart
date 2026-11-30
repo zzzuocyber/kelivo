@@ -32,6 +32,7 @@ import 'shared/text_input/android_ime_selection.dart';
 import 'theme/theme_factory.dart';
 import 'theme/palettes.dart';
 import 'theme/custom_theme.dart';
+import 'theme/app_theme_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'core/providers/user_provider.dart';
@@ -1457,14 +1458,18 @@ class MyApp extends StatelessWidget {
                     ),
                   );
                   // Enforce app font as a default across the tree for Texts without explicit family
-                  return AnnotatedRegion<SystemUiOverlayStyle>(
-                    value: overlay,
-                    child: effectiveAppFont == null
-                        ? appWithOverlays
-                        : DefaultTextStyle.merge(
-                            style: TextStyle(fontFamily: effectiveAppFont),
-                            child: appWithOverlays,
-                          ),
+                  return AppThemeScope(
+                    light: themedLight,
+                    dark: themedDark,
+                    child: AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: overlay,
+                      child: effectiveAppFont == null
+                          ? appWithOverlays
+                          : DefaultTextStyle.merge(
+                              style: TextStyle(fontFamily: effectiveAppFont),
+                              child: appWithOverlays,
+                            ),
+                    ),
                   );
                 },
               );
