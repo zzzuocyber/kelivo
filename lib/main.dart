@@ -1,5 +1,3 @@
-import 'features/update/pages/update_details.dart';
-import 'features/update/widgets/update_restart_overlay.dart';
 import 'core/services/media/media_file_store.dart';
 import 'core/services/media/media_generation_runner.dart';
 import 'features/media/providers/media_creation_controller.dart';
@@ -44,7 +42,6 @@ import 'core/providers/asr_provider.dart';
 import 'core/providers/assistant_provider.dart';
 import 'features/search/controllers/conversation_search_controller.dart';
 import 'core/providers/tag_provider.dart';
-import 'core/providers/update_provider.dart';
 import 'core/providers/quick_phrase_provider.dart';
 import 'core/providers/instruction_injection_provider.dart';
 import 'core/providers/instruction_injection_group_provider.dart';
@@ -137,7 +134,6 @@ import 'core/services/conversation_tool_permissions.dart';
 
 final RouteObserver<ModalRoute<dynamic>> routeObserver =
     RouteObserver<ModalRoute<dynamic>>();
-bool _didCheckUpdates = false; // one-time update check flag
 bool _didEnsureAssistants = false; // ensure defaults after l10n ready
 bool _didWireWorkspace = false;
 
@@ -1010,7 +1006,6 @@ class MyApp extends StatelessWidget {
           create: (ctx) =>
               AsrProvider(settingsProvider: ctx.read<SettingsProvider>()),
         ),
-        ChangeNotifierProvider(create: (_) => UpdateProvider()),
         ChangeNotifierProvider(
           create: (_) => QuickPhraseProvider(preferences: businessPreferences),
         ),
@@ -1219,46 +1214,6 @@ class MyApp extends StatelessWidget {
               }
             } catch (_) {}
           });
-          if (!_didCheckUpdates) {
-            _didCheckUpdates = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
-              await settings.loaded;
-              if (!context.mounted) return;
-              final updates = context.read<UpdateProvider>();
-              try {
-                await updates.initialize();
-                final ctx = rootNavigatorKey.currentState?.overlay?.context;
-                if (ctx != null && ctx.mounted && updates.installed != null) {
-                  final l = AppLocalizations.of(ctx)!;
-                  showAppSnackBar(
-                    ctx,
-                    message: l.appUpdateInstalled(updates.installed!.version),
-                    type: NotificationType.success,
-                    duration: const Duration(seconds: 6),
-                    actionLabel: l.appUpdateWhatsNew,
-                    onAction: () {
-                      final current =
-                          rootNavigatorKey.currentState?.overlay?.context;
-                      if (current != null) {
-                        showUpdateDetails(current, whatsNew: true);
-                      }
-                    },
-                  );
-                }
-                if (settings.autoCheckAppUpdates) {
-                  await updates.checkForUpdates(
-                    country: WidgetsBinding
-                        .instance
-                        .platformDispatcher
-                        .locale
-                        .countryCode,
-                  );
-                }
-              } catch (e) {
-                debugPrint('Update initialization: $e');
-              }
-            });
-          }
           return DynamicColorBuilder(
             builder: (lightDynamic, darkDynamic) {
               // if (lightDynamic != null) {
@@ -1495,10 +1450,8 @@ class MyApp extends StatelessWidget {
                   final appWithOverlays = FloatingIpadPadding(
                     child: LocalSnapshotScheduler(
                       child: ExternalBackupAutoScheduler(
-                        child: UpdateRestartOverlay(
-                          child: AppOverlays(
-                            child: child ?? const SizedBox.shrink(),
-                          ),
+                        child: AppOverlays(
+                          child: child ?? const SizedBox.shrink(),
                         ),
                       ),
                     ),

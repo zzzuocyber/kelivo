@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show SemanticsAction;
 import 'package:Kelivo/core/providers/settings_provider.dart';
-import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:Kelivo/desktop/desktop_settings_page.dart';
 import 'package:Kelivo/features/settings/pages/settings_search_page.dart';
@@ -52,7 +51,6 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: settings),
-          ChangeNotifierProvider(create: (_) => UpdateProvider()),
         ],
         child: Consumer<SettingsProvider>(
           builder: (context, settings, _) => MaterialApp(

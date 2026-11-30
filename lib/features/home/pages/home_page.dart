@@ -1,4 +1,3 @@
-import '../../../core/providers/update_provider.dart';
 import '../../media/pages/media_creation_page.dart';
 import '../../media/providers/media_creation_controller.dart';
 import '../services/composer_document_route.dart';
@@ -208,9 +207,6 @@ class _HomePageState extends State<HomePage>
   // ============================================================================
 
   late HomePageController _controller;
-  UpdateProvider? _updates;
-  int _activeUpdateReplies() =>
-      _controller.chatController.loadingConversationIds.length;
   late final QuoteInteractionController _quoteInteractions;
   bool _quoteSyncScheduled = false;
   (String?, int)? _quoteSourceVersion;
@@ -545,8 +541,6 @@ class _HomePageState extends State<HomePage>
       scrollController: _scrollController,
     );
 
-    _updates = context.read<UpdateProvider?>();
-    _updates?.activeReplyCount = _activeUpdateReplies;
     _find = ConversationFindController(
       search: _searchConversation,
       onReveal: _revealFind,
@@ -638,9 +632,6 @@ class _HomePageState extends State<HomePage>
     _findFocus.dispose();
     _findField.dispose();
     _chatFocus.dispose();
-    if (_updates?.activeReplyCount == _activeUpdateReplies) {
-      _updates?.activeReplyCount = null;
-    }
     _controller.removeListener(_onControllerChanged);
     _drawerController.removeListener(_onDrawerValueChanged);
     _controller.dispose();

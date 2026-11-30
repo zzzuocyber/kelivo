@@ -19,7 +19,6 @@ import 'package:Kelivo/core/providers/mcp_provider.dart';
 import 'package:Kelivo/core/providers/quick_phrase_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/tag_provider.dart';
-import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/world_book_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
@@ -213,7 +212,6 @@ void main() {
               ChangeNotifierProvider(
                 create: (_) => TagProvider(preferences: harness.preferences),
               ),
-              ChangeNotifierProvider(create: (_) => UpdateProvider()),
               ChangeNotifierProvider(
                 create: (_) => McpProvider(preferences: harness.preferences),
               ),

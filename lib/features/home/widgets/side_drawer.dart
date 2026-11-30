@@ -22,7 +22,6 @@ import '../../../core/providers/user_provider.dart';
 import '../../backup/pages/backup_page.dart';
 import 'sidebar_tools_sheet.dart';
 import '../../../core/providers/assistant_provider.dart';
-import '../../update/widgets/update_card.dart';
 import '../../../core/models/assistant.dart';
 import '../../chat/pages/chat_history_page.dart';
 import '../../../desktop/chat_history_dialog.dart';
@@ -1567,7 +1566,6 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                   ),
                 ),
                 Expanded(child: list),
-                if (!widget.desktopTopicsOnly) const UpdateCard(desktop: true),
                 footer,
               ],
             )
@@ -1607,7 +1605,6 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 if (userBar != null) SidebarBlock.user: userBar,
               },
               conversations: list,
-              updateCard: const UpdateCard(desktop: false),
               footer: _selectionMode ? footer : null,
               fade: !_selectionMode && !widget.embedded
                   ? IgnorePointer(

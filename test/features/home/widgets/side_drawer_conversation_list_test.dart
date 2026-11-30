@@ -5,7 +5,6 @@ import "../../../support/business_test_harness.dart";
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
-import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
 import 'package:Kelivo/core/providers/tag_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
@@ -279,7 +278,6 @@ void main() {
           ChangeNotifierProvider(
             create: (_) => TagProvider(preferences: tagPrefs),
           ),
-          ChangeNotifierProvider(create: (_) => UpdateProvider()),
           ChangeNotifierProvider(
             create: (context) => ConversationSearchController(
               chatService: context.read<ChatService>(),

@@ -12,7 +12,6 @@ class MobileSidebarLayout extends StatelessWidget {
     required this.conversations,
     this.header,
     this.footer,
-    this.updateCard,
     this.fade,
   });
 
@@ -21,7 +20,6 @@ class MobileSidebarLayout extends StatelessWidget {
   final Widget conversations;
   final Widget? header;
   final Widget? footer;
-  final Widget? updateCard;
   final Widget? fade;
 
   @override
@@ -41,7 +39,6 @@ class MobileSidebarLayout extends StatelessWidget {
     }
     if (footer != null) bottom.add(footer!);
     final fadeBottom = bottom.isNotEmpty;
-    if (updateCard != null) bottom.insert(0, updateCard!);
 
     return CustomMultiChildLayout(
       delegate: _SidebarRegions(hasTopBlocks),

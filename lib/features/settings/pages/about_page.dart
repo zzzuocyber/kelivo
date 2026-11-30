@@ -1,4 +1,3 @@
-import '../../update/widgets/update_settings_section.dart';
 import 'dart:io';
 import 'package:Kelivo/theme/app_font_weights.dart';
 
@@ -490,9 +489,6 @@ class _AboutPageState extends State<AboutPage> {
             ],
           ),
 
-          const SizedBox(height: 12),
-
-          const UpdateSettingsSection(),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),

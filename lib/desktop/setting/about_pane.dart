@@ -1,4 +1,3 @@
-import '../../features/update/widgets/update_settings_section.dart';
 import '../../shared/widgets/section_card.dart';
 import 'dart:io';
 
@@ -185,8 +184,6 @@ class _DesktopAboutPaneState extends State<DesktopAboutPane> {
 
               const SizedBox(height: 16),
 
-              const UpdateSettingsSection(),
-              const SizedBox(height: 16),
               // Info and links
               _DeskCard(
                 title: l10n.appUpdateOther,
