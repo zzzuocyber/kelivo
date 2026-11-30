@@ -17020,6 +17020,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translationLanguageManagerAdd => 'Add language';
 
   @override
+  String get translationLanguageManagerEdit => 'Edit language';
+
+  @override
+  String get translationLanguageManagerDelete => 'Delete language';
+
+  @override
   String get translationLanguageManagerName => 'Language name';
 
   @override

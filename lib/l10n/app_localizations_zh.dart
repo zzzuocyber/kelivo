@@ -16115,6 +16115,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translationLanguageManagerAdd => '添加语言';
 
   @override
+  String get translationLanguageManagerEdit => '编辑语言';
+
+  @override
+  String get translationLanguageManagerDelete => '删除语言';
+
+  @override
   String get translationLanguageManagerName => '语言名称';
 
   @override
@@ -34761,6 +34767,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get translationLanguageManagerAdd => '添加语言';
 
   @override
+  String get translationLanguageManagerEdit => '编辑语言';
+
+  @override
+  String get translationLanguageManagerDelete => '删除语言';
+
+  @override
   String get translationLanguageManagerName => '语言名称';
 
   @override
@@ -53401,6 +53413,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get translationLanguageManagerAdd => '新增語言';
+
+  @override
+  String get translationLanguageManagerEdit => '編輯語言';
+
+  @override
+  String get translationLanguageManagerDelete => '刪除語言';
 
   @override
   String get translationLanguageManagerName => '語言名稱';
