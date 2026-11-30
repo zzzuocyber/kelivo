@@ -120,6 +120,7 @@ Widget buildSharedChatSurface(
         isUser: target == ChatBubbleStyleTarget.user,
         child: MarkdownSurfaceScope(
           kind: surfaceKind,
+          backgroundColor: resolved.background,
           customBackground: customBackground,
           child: content,
         ),
@@ -137,6 +138,7 @@ Widget buildSharedChatSurface(
         ),
         child: MarkdownSurfaceScope(
           kind: surfaceKind,
+          backgroundColor: resolved.background,
           customBackground: customBackground,
           child: content,
         ),
@@ -152,6 +154,7 @@ Widget buildSharedChatSurface(
         ),
         child: MarkdownSurfaceScope(
           kind: MarkdownSurfaceKind.tinted,
+          backgroundColor: defaultColor,
           child: content,
         ),
       );
