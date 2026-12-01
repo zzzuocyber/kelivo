@@ -19484,4 +19484,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sidebarEntryMomentLabel => 'Mini phone';
+
+  @override
+  String tokenDetailCompletionTokensWithReasoning(int count, int reasoning) {
+    return '$count tokens ($reasoning)';
+  }
+
+  @override
+  String tokenDetailCacheHitRate(int percent) {
+    return '$percent%';
+  }
 }

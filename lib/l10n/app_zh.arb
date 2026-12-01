@@ -7115,5 +7115,7 @@
   "displaySettingsGroupSidebarList": "侧栏与列表",
   "displaySettingsGroupInputAttachments": "输入与附件",
   "displaySettingsGroupInterfaceDevice": "界面与设备",
-  "sidebarEntryMomentLabel": "小手机"
+  "sidebarEntryMomentLabel": "小手机",
+  "tokenDetailCompletionTokensWithReasoning": "{count} tokens（{reasoning}）",
+  "tokenDetailCacheHitRate": "{percent}%"
 }

@@ -18798,6 +18798,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sidebarEntryMomentLabel => '小手机';
+
+  @override
+  String tokenDetailCompletionTokensWithReasoning(int count, int reasoning) {
+    return '$count tokens（$reasoning）';
+  }
+
+  @override
+  String tokenDetailCacheHitRate(int percent) {
+    return '$percent%';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37566,6 +37576,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sidebarEntryMomentLabel => '小手机';
+
+  @override
+  String tokenDetailCompletionTokensWithReasoning(int count, int reasoning) {
+    return '$count tokens ($reasoning)';
+  }
+
+  @override
+  String tokenDetailCacheHitRate(int percent) {
+    return '$percent%';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56547,4 +56567,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sidebarEntryMomentLabel => '小手機';
+
+  @override
+  String tokenDetailCompletionTokensWithReasoning(int count, int reasoning) {
+    return '$count tokens ($reasoning)';
+  }
+
+  @override
+  String tokenDetailCacheHitRate(int percent) {
+    return '$percent%';
+  }
 }

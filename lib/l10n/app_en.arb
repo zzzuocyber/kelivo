@@ -26079,5 +26079,26 @@
   "sidebarEntryMomentLabel": "Mini phone",
   "@sidebarEntryMomentLabel": {
     "description": "Sidebar entry label for the moment mini-phone (moment phone shell) page."
+  },
+  "tokenDetailCompletionTokensWithReasoning": "{count} tokens ({reasoning})",
+  "@tokenDetailCompletionTokensWithReasoning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reasoning": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy output token row showing the total with the reasoning portion in parentheses, without a label; {count} total, {reasoning} reasoning."
+  },
+  "tokenDetailCacheHitRate": "{percent}%",
+  "@tokenDetailCacheHitRate": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, as a whole percent."
   }
 }

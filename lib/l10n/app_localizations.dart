@@ -34803,6 +34803,14 @@ abstract class AppLocalizations {
   /// **'Mini phone'**
   String get sidebarEntryMomentLabel;
 
+  /// In en, this message translates to:
+  /// **'{count} tokens ({reasoning})'**
+  String tokenDetailCompletionTokensWithReasoning(int count, int reasoning);
+
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String tokenDetailCacheHitRate(int percent);
+
 }
 
 class _AppLocalizationsDelegate

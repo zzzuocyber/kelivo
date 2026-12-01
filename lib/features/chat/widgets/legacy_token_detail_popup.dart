@@ -43,13 +43,22 @@ class LegacyTokenDetailPopup extends StatelessWidget {
       );
     }
     if (u.completionTokens > 0) {
-      add(Lucide.ArrowDown, l.tokenDetailCompletionTokens(u.completionTokens));
+      // Reasoning rides along in the output row: it is output the model wrote
+      // before the answer, so a separate row repeated the same unit.
+      add(
+        Lucide.ArrowDown,
+        reasoningTokens > 0
+            ? l.tokenDetailCompletionTokensWithReasoning(
+                u.completionTokens,
+                reasoningTokens,
+              )
+            : l.tokenDetailCompletionTokens(u.completionTokens),
+      );
     }
-    if (reasoningTokens > 0) {
-      add(Lucide.Brain, l.tokenDetailReasoningTokens(reasoningTokens));
-    }
-    if (u.cacheWriteTokens > 0) {
-      add(Lucide.Database, l.tokenDetailCacheWriteTokens(u.cacheWriteTokens));
+    if (u.promptTokens > 0 && u.cachedTokens > 0) {
+      // Share of the prompt served from cache, in whole percent.
+      final hitRate = (u.cachedTokens * 100 / u.promptTokens).round();
+      add(Lucide.Database, l.tokenDetailCacheHitRate(hitRate));
     }
     if (data.speed case final speed?) {
       add(Lucide.Zap, l.tokenDetailSpeed(speed.toStringAsFixed(1)));
