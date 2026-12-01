@@ -26051,5 +26051,9 @@
   },
   "@displaySettingsGroupInterfaceDevice": {
     "description": "Group title for message navigation and device switches."
+  },
+  "sidebarEntryMomentLabel": "Mini phone",
+  "@sidebarEntryMomentLabel": {
+    "description": "Sidebar entry label for the moment mini-phone (moment phone shell) page."
   }
 }

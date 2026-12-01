@@ -9,6 +9,7 @@ extension SidebarEntryLabels on SidebarEntry {
     SidebarEntry.media => l10n.creationTitle,
     SidebarEntry.history => l10n.sideDrawerHistory,
     SidebarEntry.translate => l10n.desktopNavTranslateTooltip,
+    SidebarEntry.moment => l10n.sidebarEntryMomentLabel,
     SidebarEntry.storage => l10n.desktopNavStorageTooltip,
   };
 
@@ -16,7 +17,8 @@ extension SidebarEntryLabels on SidebarEntry {
     SidebarEntry.search => Lucide.Search,
     SidebarEntry.media => Lucide.Palette,
     SidebarEntry.history => Lucide.History,
-    SidebarEntry.translate => Lucide.Wrench,
+    SidebarEntry.translate => Lucide.Languages,
+    SidebarEntry.moment => Lucide.Compass,
     SidebarEntry.storage => Lucide.Folder,
   };
 }

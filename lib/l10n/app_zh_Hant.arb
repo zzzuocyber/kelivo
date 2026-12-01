@@ -5792,5 +5792,6 @@
   "displaySettingsGroupConversationStartup": "對話與啟動",
   "displaySettingsGroupSidebarList": "側欄與列表",
   "displaySettingsGroupInputAttachments": "輸入與附件",
-  "displaySettingsGroupInterfaceDevice": "介面與裝置"
+  "displaySettingsGroupInterfaceDevice": "介面與裝置",
+  "sidebarEntryMomentLabel": "小手機"
 }

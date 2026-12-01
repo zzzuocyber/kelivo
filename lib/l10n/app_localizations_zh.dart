@@ -18784,6 +18784,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displaySettingsGroupInterfaceDevice => '界面与设备';
+
+  @override
+  String get sidebarEntryMomentLabel => '小手机';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37524,6 +37527,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get displaySettingsGroupInterfaceDevice => '界面与设备';
+
+  @override
+  String get sidebarEntryMomentLabel => '小手机';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56466,4 +56472,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get displaySettingsGroupInterfaceDevice => '介面與裝置';
+
+  @override
+  String get sidebarEntryMomentLabel => '小手機';
 }

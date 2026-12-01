@@ -20,7 +20,8 @@ import '../../../core/providers/backup_reminder_provider.dart';
 import '../../../core/models/chat_item.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../backup/pages/backup_page.dart';
-import 'sidebar_tools_sheet.dart';
+import '../../translate/pages/translate_page.dart';
+import '../../moment/moment_phone_page.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../chat/pages/chat_history_page.dart';
@@ -1877,7 +1878,11 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       case SidebarEntry.history:
         unawaited(_openHistory(desktop: false));
       case SidebarEntry.translate:
-        showSidebarToolsSheet(context);
+        Navigator.of(
+          context,
+        ).push<void>(MaterialPageRoute(builder: (_) => const TranslatePage()));
+      case SidebarEntry.moment:
+        unawaited(openMomentPhone(context));
       case SidebarEntry.search:
         unawaited(_openSearch());
       case SidebarEntry.storage:

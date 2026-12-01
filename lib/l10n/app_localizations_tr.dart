@@ -20156,4 +20156,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get displaySettingsGroupInterfaceDevice => 'Interface & device';
+
+  @override
+  String get sidebarEntryMomentLabel => 'Mini phone';
 }

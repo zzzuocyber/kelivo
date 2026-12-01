@@ -44,7 +44,7 @@ class DesktopNavRail extends StatelessWidget {
     SidebarEntry.media => activeTab == DesktopTab.media,
     SidebarEntry.translate => activeTab == DesktopTab.translate,
     SidebarEntry.storage => activeTab == DesktopTab.storage,
-    SidebarEntry.search || SidebarEntry.history => false,
+    SidebarEntry.search || SidebarEntry.history || SidebarEntry.moment => false,
   };
 
   @override

@@ -34769,6 +34769,10 @@ abstract class AppLocalizations {
   /// **'Interface & device'**
   String get displaySettingsGroupInterfaceDevice;
 
+  /// In en, this message translates to:
+  /// **'Mini phone'**
+  String get sidebarEntryMomentLabel;
+
 }
 
 class _AppLocalizationsDelegate
