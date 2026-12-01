@@ -20,10 +20,10 @@ import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/logging/log_redactor.dart';
 import '../../../core/services/media/media_generation_runner.dart';
 import '../../../core/services/native_file_save.dart';
+import '../../../core/services/storage/attachment_file_lock.dart';
 import '../../../core/services/storage/storage_usage_service.dart';
 import '../../../core/services/storage/storage_attachment_usage.dart';
 import '../../../core/models/media_creation.dart';
-import '../../../core/database/app_database.dart';
 import '../../media/providers/media_creation_controller.dart';
 import '../../media/widgets/creation_lightbox.dart';
 import '../../../icons/lucide_adapter.dart';
@@ -75,6 +75,8 @@ class StorageSpacePage extends StatefulWidget {
 
 class _StorageSpacePageState extends State<StorageSpacePage> {
   StorageUsageReport? _report;
+  late final StorageUploadSession _uploads;
+  int _reportRequest = 0;
   bool _loading = false;
   bool _clearing = false;
   StorageUsageCategoryKey _selected = StorageUsageCategoryKey.images;
@@ -82,16 +84,43 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
   @override
   void initState() {
     super.initState();
-    _refreshReport();
+    _uploads = StorageUploadSession(
+      readVersion: context
+          .read<BusinessRepository?>()
+          ?.readStorageChangeVersion,
+    );
+    if (widget.active) _refreshReport();
+  }
+
+  @override
+  void didUpdateWidget(covariant StorageSpacePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) {
+      _reportRequest++;
+      _loading = false;
+      _report = null;
+      _uploads.reset(const StorageUploadFiles());
+      if (widget.active) _refreshReport();
+    }
+  }
+
+  @override
+  void dispose() {
+    _uploads.reset(const StorageUploadFiles());
+    super.dispose();
   }
 
   Future<StorageUsageReport?> _refreshReport() async {
     if (_loading) return _report;
+    final request = ++_reportRequest;
     setState(() => _loading = true);
     try {
-      final rep = await StorageUsageService.computeReport();
-      if (!mounted) return rep;
+      final rep = await StorageUsageService.computeReport(
+        includeUploadFiles: true,
+      );
+      if (!mounted || request != _reportRequest) return null;
       setState(() {
+        _uploads.reset(rep.uploads);
         _report = rep;
         _loading = false;
         final keys = rep.categories.map((c) => c.key).toSet();
@@ -101,7 +130,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       });
       return rep;
     } catch (_) {
-      if (!mounted) return null;
+      if (!mounted || request != _reportRequest) return null;
       setState(() => _loading = false);
       return null;
     }
@@ -588,6 +617,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       actionLabel: l10n.storageSpaceClearButton,
     );
     if (!ok || !mounted) return;
+
     setState(() => _clearing = true);
     try {
       await StorageUsageService.clearOrphanSessionFiles(
@@ -613,6 +643,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (mounted) setState(() => _clearing = false);
     }
   }
+
   Future<void> _openCategoryDetail(StorageUsageCategoryKey key) async {
     final report = _report;
     if (report == null) return;
@@ -621,6 +652,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _StorageCategoryPage(
+          uploads: _uploads,
           title: title,
           categoryKey: key,
           initialReport: report,
@@ -634,6 +666,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.active) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final isDesktop = PlatformUtils.isDesktopTarget;
@@ -800,6 +833,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                     ),
                     Expanded(
                       child: _CategoryDetail(
+                        uploads: _uploads,
                         category: selectedCat,
                         title: _titleFor(selectedCat.key, l10n),
                         fmtBytes: _fmtBytes,
@@ -826,6 +860,9 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                         onClearLocalModels: _clearing
                             ? null
                             : _doClearLocalModels,
+                        onCleanOrphanSessionFiles: _clearing
+                            ? null
+                            : _doCleanOrphanSessionFiles,
                         refreshReport: _refreshReport,
                       ),
                     ),
@@ -934,6 +971,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
 
 class _StorageCategoryPage extends StatefulWidget {
   const _StorageCategoryPage({
+    required this.uploads,
     required this.title,
     required this.categoryKey,
     required this.initialReport,
@@ -943,6 +981,7 @@ class _StorageCategoryPage extends StatefulWidget {
   });
 
   final String title;
+  final StorageUploadSession uploads;
   final StorageUsageCategoryKey categoryKey;
   final StorageUsageReport initialReport;
   final String Function(int) fmtBytes;
@@ -1303,6 +1342,49 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
     }
   }
 
+  Future<void> _clearOrphanSessionFiles() async {
+    if (_clearing) return;
+    final l10n = AppLocalizations.of(context)!;
+    final conversationIds = _conversationIdsOrNull(context);
+    final reclaimable = await StorageUsageService.measureOrphanSessionFiles(
+      conversationIds: conversationIds,
+    );
+    if (!mounted) return;
+    final ok = await _confirmAction(
+      title: l10n.storageSpaceClearConfirmTitle,
+      message: l10n.storageSessionFilesCleanOrphansHint(
+        widget.fmtBytes(reclaimable.bytes),
+      ),
+      actionLabel: l10n.storageSpaceClearButton,
+    );
+    if (!ok || !mounted) return;
+
+    setState(() => _clearing = true);
+    try {
+      await StorageUsageService.clearOrphanSessionFiles(
+        conversationIds: conversationIds,
+      );
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        message: l10n.storageSpaceClearDone(
+          l10n.storageSpaceCategorySessionFiles,
+        ),
+        type: NotificationType.success,
+      );
+      await _refresh();
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        message: l10n.storageSpaceClearFailed(e.toString()),
+        type: NotificationType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1334,6 +1416,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: _CategoryDetail(
+          uploads: widget.uploads,
           category: category,
           title: widget.title,
           fmtBytes: widget.fmtBytes,
@@ -1368,6 +1451,10 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
               : null,
           onClearLocalModels: (category.key == StorageUsageCategoryKey.other)
               ? _clearLocalModels
+              : null,
+          onCleanOrphanSessionFiles:
+              (category.key == StorageUsageCategoryKey.sessionFiles)
+              ? _clearOrphanSessionFiles
               : null,
           refreshReport: _refresh,
         ),
@@ -1907,6 +1994,7 @@ class _CreationUploadManagerState extends State<_CreationUploadManager> {
 
 class _CategoryDetail extends StatelessWidget {
   const _CategoryDetail({
+    required this.uploads,
     required this.category,
     required this.title,
     required this.fmtBytes,
@@ -1921,10 +2009,12 @@ class _CategoryDetail extends StatelessWidget {
     required this.onClearDisplacedDatabases,
     required this.onClearFonts,
     required this.onClearLocalModels,
+    required this.onCleanOrphanSessionFiles,
     required this.refreshReport,
   });
 
   final StorageUsageCategory category;
+  final StorageUploadSession uploads;
   final String title;
   final String Function(int) fmtBytes;
   final String Function(String) subTitleFor;
@@ -1938,6 +2028,7 @@ class _CategoryDetail extends StatelessWidget {
   final Future<void> Function()? onClearDisplacedDatabases;
   final Future<void> Function()? onClearFonts;
   final Future<void> Function()? onClearLocalModels;
+  final Future<void> Function()? onCleanOrphanSessionFiles;
   final Future<void> Function() refreshReport;
 
   @override
@@ -2082,12 +2173,21 @@ class _CategoryDetail extends StatelessWidget {
         enabled: !clearing,
         onTap: () => openManager(const SkillsPage()),
       );
+    } else if (category.key == StorageUsageCategoryKey.sessionFiles) {
+      actions = IosTileButton(
+        label: l10n.storageSessionFilesCleanOrphans,
+        icon: Lucide.Trash2,
+        backgroundColor: cs.primary,
+        enabled: !clearing && onCleanOrphanSessionFiles != null,
+        onTap: () => onCleanOrphanSessionFiles?.call(),
+      );
     }
 
     if (category.key == StorageUsageCategoryKey.images ||
         category.key == StorageUsageCategoryKey.files) {
       return _UploadManager(
         key: ValueKey(category.key),
+        uploads: uploads,
         images: category.key == StorageUsageCategoryKey.images,
         category: category,
         title: title,
@@ -2338,6 +2438,7 @@ class _CategoryDetail extends StatelessWidget {
   }
 }
 
+
 /// Session-file page: the user ticks the directories they want gone and the
 /// delete button removes exactly those. Nothing here asks whether a directory
 /// is still referenced, in use or has a surviving conversation: the old
@@ -2458,10 +2559,10 @@ class _SessionFilesCategoryState extends State<_SessionFilesCategory> {
     );
   }
 }
-
 class _UploadManager extends StatefulWidget {
   const _UploadManager({
     super.key,
+    required this.uploads,
     required this.images,
     required this.category,
     required this.title,
@@ -2470,6 +2571,7 @@ class _UploadManager extends StatefulWidget {
   });
 
   final bool images;
+  final StorageUploadSession uploads;
   final StorageUsageCategory category;
   final String title;
   final Future<void> Function() refreshReport;
@@ -2491,66 +2593,194 @@ enum _StorageImageFilter {
 enum _StorageEntrySort { newest, oldest, largest, smallest }
 
 class _UploadManagerState extends State<_UploadManager> {
-  bool _loading = false;
-  ({String summary, String details})? _loadFailure;
+  ({String summary, String details, bool imageTypes})? _loadFailure;
   bool _deleting = false;
   List<StorageFileEntry> _entries = const <StorageFileEntry>[];
   List<StorageFileEntry> _visibleEntries = const <StorageFileEntry>[];
-  final Set<String> _selected = <String>{};
+  final _selected = <String, StorageFileEntry>{};
+  bool _showImageUsage = false;
+  bool _imageTypesReady = false;
+  bool get _filterPending =>
+      widget.images &&
+      _imageFilter != _StorageImageFilter.all &&
+      !_imageTypesReady &&
+      _loadFailure == null;
+  bool get _checkReferences => !widget.images || _showImageUsage;
   _StorageImageFilter _imageFilter = _StorageImageFilter.all;
   _StorageEntrySort _sort = _StorageEntrySort.newest;
 
-  // 附件引用扫描完成前使用状态是「未知」（null），依赖它的判断都要等一等。
-  bool get _usageReady => _entries.isNotEmpty && _entries.first.isInUse != null;
+  bool get _selectMode =>
+      (widget.images || _usageReady) && _selected.isNotEmpty;
 
-  bool get _selectMode => _usageReady && _selected.isNotEmpty;
+  // "In use" does not block selection here: this gallery force-deletes the
+  // files the user explicitly picked, the same way the creation manager does.
+  bool _canSelect(StorageFileEntry entry) => !_deleting;
+
+  bool get _usageReady => _entries.isNotEmpty && _entries.first.isInUse != null;
+  int _request = 0;
+  Timer? _changeTimer;
+  StreamSubscription<void>? _databaseChanges;
+  StreamSubscription<void>? _transientChanges;
 
   @override
   void initState() {
     super.initState();
+    _watchReferences();
     _load();
+  }
+
+  void _watchReferences() {
+    _databaseChanges?.cancel();
+    _transientChanges?.cancel();
+    if (!_checkReferences) return;
+    _databaseChanges = context
+        .read<BusinessRepository?>()
+        ?.attachmentChanges
+        .listen(
+          (_) => _referencesChanged(),
+          onError: (Object error) {
+            if (_loadFailure == null) _referencesChanged();
+          },
+        );
+    _transientChanges = AttachmentFileLock.transientChanges.listen(
+      (_) => _referencesChanged(),
+    );
+  }
+
+  void _toggleUsage(bool value) {
+    if (_deleting || value == _showImageUsage) return;
+    setState(() {
+      _showImageUsage = value;
+      _watchReferences();
+      _load(clearSelection: false);
+    });
   }
 
   @override
   void didUpdateWidget(covariant _UploadManager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.images != widget.images) {
-      // When switching between Images <-> Files on desktop, ensure we reload with the new filter.
-      setState(() {
-        _selected.clear();
-        _entries = const <StorageFileEntry>[];
-        _visibleEntries = const <StorageFileEntry>[];
-        _loading = false;
-        _imageFilter = _StorageImageFilter.all;
-        _sort = _StorageEntrySort.newest;
-      });
-      _load();
-    } else if (oldWidget.category != widget.category) {
-      _load();
+    if (widget.category != oldWidget.category ||
+        widget.uploads != oldWidget.uploads) {
+      _load(clearSelection: widget.uploads != oldWidget.uploads);
     }
   }
 
-  Future<void> _load() async {
-    if (_loading) return;
-    setState(() => _loading = true);
-    try {
-      final list = await StorageUsageService.listUploadEntries(
-        images: widget.images,
-        generationActive:
-            context.read<ChatService?>()?.hasTransientGeneration ?? false,
-        additionalReferences:
-            context.read<ChatService?>()?.transientAttachmentReferences ??
-            const {},
-      );
-      if (!mounted) return;
-      setState(() {
-        _entries = list;
-        _visibleEntries = _buildVisibleEntries();
-        _loadFailure = null;
-        final paths = _visibleEntries.map((e) => e.path).toSet();
-        _selected.removeWhere((p) => !paths.contains(p));
+  @override
+  void dispose() {
+    _changeTimer?.cancel();
+    // Changes during the gap between detail routes have no subscriber. A
+    // still-running directory walk must not become the next route's inventory.
+    widget.uploads.invalidateDirectory();
+    _databaseChanges?.cancel();
+    _transientChanges?.cancel();
+    super.dispose();
+  }
+
+  // Keep the last classified gallery usable while a fresh snapshot is read.
+  // Selection is revalidated against the actual files when deleting.
+  void _showDirectory(StorageUploadFiles files) {
+    if (!_showImageUsage || !_usageReady || files.images.isEmpty) {
+      _showFiles(files);
+    }
+  }
+
+  void _showFiles(StorageUploadFiles files, {bool imageTypesReady = false}) {
+    _imageTypesReady = imageTypesReady;
+    _entries = widget.images ? files.images : files.files;
+    _visibleEntries = _buildVisibleEntries();
+    if (_selected.isNotEmpty) {
+      final current = {
+        for (final e in _entries)
+          if (_selected.containsKey(e.path)) e.path: e,
+      };
+      _selected.removeWhere((path, selected) {
+        final file = current[path];
+        return file == null || !file.isSameFile(selected);
       });
+    }
+  }
+
+  void _referencesChanged() {
+    if (!mounted) return;
+    widget.uploads.invalidateDirectory();
+    _request++;
+    if (_usageReady || _loadFailure != null) {
+      setState(() {
+        _loadFailure = null;
+        _showDirectory(widget.uploads.directory);
+      });
+    }
+    _changeTimer?.cancel();
+    // Streaming changes can arrive in bursts. Refresh once they settle.
+    _changeTimer = Timer(const Duration(milliseconds: 300), () {
+      _changeTimer = null;
+      if (mounted) _checkUsage(_request);
+    });
+  }
+
+  void _load({bool clearSelection = true}) {
+    _changeTimer?.cancel();
+    _changeTimer = null;
+    final request = ++_request;
+    if (clearSelection) _selected.clear();
+    _loadFailure = null;
+    _showDirectory(widget.uploads.directory);
+    // Paint the inventory already gathered by the overview before gathering
+    // any live chat references or starting the SQLite worker.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _request == request) _checkUsage(request);
+    });
+  }
+
+  Future<void> _checkUsage(int request, {bool refreshDirectory = true}) async {
+    var readingTypes = false;
+    bool current() =>
+        mounted &&
+        _request == request &&
+        (!readingTypes || _imageFilter != _StorageImageFilter.all);
+    try {
+      final session = widget.uploads;
+      final files = refreshDirectory
+          ? await session.refreshDirectory()
+          : session.directory;
+      if (!mounted || _request != request) return;
+      if (files == null) {
+        _referencesChanged();
+        return;
+      }
+      if (refreshDirectory &&
+          !identical(_entries, widget.images ? files.images : files.files)) {
+        setState(() => _showDirectory(files));
+      }
+      if (_entries.isEmpty) return;
+      final checkingUsage = _checkReferences;
+      if (!checkingUsage && _imageFilter == _StorageImageFilter.all) return;
+      readingTypes = !checkingUsage;
+      final checked = checkingUsage
+          ? await session.inspect()
+          : await session.classifyImages();
+      if (current()) {
+        setState(() {
+          _loadFailure = null;
+          _showFiles(
+            checked,
+            imageTypesReady: !identical(checked, session.directory),
+          );
+          if (_selected.isNotEmpty && !_filterPending) {
+            final selectable = _visibleEntries
+                .where(_canSelect)
+                .map((e) => e.path)
+                .toSet();
+            _selected.removeWhere((path, _) => !selectable.contains(path));
+          }
+        });
+        if (_entries.isNotEmpty &&
+            (checkingUsage ? !_usageReady : _filterPending)) {
+          _referencesChanged();
+        }
+      }
     } catch (error, stack) {
+      if (!current()) return;
       // A FormatException's source can contain the private message payload.
       final message = error is FormatException
           ? error.message
@@ -2560,14 +2790,15 @@ class _UploadManagerState extends State<_UploadManager> {
       final summary = reason.startsWith(type) ? reason : '$type: $reason';
       final details = '$summary\n$stack';
       FlutterLogger.log(details, tag: 'StorageAttachments');
-      if (mounted) {
-        setState(() {
-          _loadFailure = (summary: summary, details: details);
-          _selected.clear();
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      setState(() {
+        _loadFailure = (
+          summary: summary,
+          details: details,
+          imageTypes: readingTypes,
+        );
+        _selected.clear();
+        _showFiles(widget.uploads.directory);
+      });
     }
   }
 
@@ -2591,9 +2822,14 @@ class _UploadManagerState extends State<_UploadManager> {
 
   List<StorageFileEntry> _buildVisibleEntries() {
     if (!widget.images) return _entries;
+    final filter = _imageFilter;
+    if (filter == _StorageImageFilter.all &&
+        _sort == _StorageEntrySort.newest) {
+      return _entries;
+    }
 
     final entries = _entries.where((entry) {
-      return switch (_imageFilter) {
+      return switch (filter) {
         _StorageImageFilter.all => true,
         _StorageImageFilter.chat => entry.imageKind == StorageImageKind.chat,
         _StorageImageFilter.tool => entry.imageKind == StorageImageKind.tool,
@@ -2618,12 +2854,16 @@ class _UploadManagerState extends State<_UploadManager> {
   }
 
   void _setImageFilter(_StorageImageFilter filter) {
-    if (_imageFilter == filter) return;
+    if (_deleting || _imageFilter == filter) return;
     setState(() {
+      if (_loadFailure?.imageTypes == true) _loadFailure = null;
       _imageFilter = filter;
       _visibleEntries = _buildVisibleEntries();
       _selected.clear();
     });
+    if (!_showImageUsage && filter != _StorageImageFilter.all) {
+      unawaited(_checkUsage(_request, refreshDirectory: false));
+    }
   }
 
   void _setSort(_StorageEntrySort sort) {
@@ -2634,15 +2874,15 @@ class _UploadManagerState extends State<_UploadManager> {
     });
   }
 
-  void _toggleSelect(String path) {
-    if (_loading || !_visibleEntries.any((e) => e.path == path)) {
+  void _toggleSelect(StorageFileEntry entry) {
+    if (widget.images && _deleting || !_canSelect(entry)) {
       return;
     }
     setState(() {
-      if (_selected.contains(path)) {
-        _selected.remove(path);
+      if (_selected.containsKey(entry.path)) {
+        _selected.remove(entry.path);
       } else {
-        _selected.add(path);
+        _selected[entry.path] = entry;
       }
     });
   }
@@ -2651,7 +2891,7 @@ class _UploadManagerState extends State<_UploadManager> {
     setState(() {
       _selected
         ..clear()
-        ..addAll(entries.map((e) => e.path));
+        ..addEntries(entries.where(_canSelect).map((e) => MapEntry(e.path, e)));
     });
   }
 
@@ -2659,22 +2899,17 @@ class _UploadManagerState extends State<_UploadManager> {
     setState(() => _selected.clear());
   }
 
-  Future<void> _deleteSelected({StorageFileEntry? chatImage}) async {
-    if (_deleting) return;
-    if (chatImage == null && _selected.isEmpty) return;
-    if (chatImage != null && !_usageReady) return;
+  Future<bool> _confirmDeletion({
+    required String message,
+    StorageFileEntry? chatImage,
+    String? detail,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
-    // Back can clear or replace the selection while deletion awaits file I/O.
-    // Keep the targets shown in this confirmation independent of that UI state.
-    final pathsToDelete = chatImage == null
-        ? _selected.toList(growable: false)
-        : [chatImage.path];
-    final count = pathsToDelete.length;
     OpenConversationMessage? source;
     final ok = await showAppDialog<bool>(
       context,
       maxWidth: 420,
-      waitForExit: chatImage != null,
+      waitForExit: true,
       child: Builder(
         builder: (ctx) => Padding(
           padding: const EdgeInsets.all(20),
@@ -2682,12 +2917,11 @@ class _UploadManagerState extends State<_UploadManager> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (chatImage == null) ...[
-                Text(l10n.storageAttachmentDeleteConfirm(count)),
-                const SizedBox(height: 8),
-                Text(
-                  '标着「使用中」的图片也会一起删掉。删掉后，聊天记录里对应的图片会显示图片破损，头像与背景会变回默认样式。',
-                  style: Theme.of(ctx).textTheme.bodySmall,
-                ),
+                Text(message),
+                if (detail != null) ...[
+                  const SizedBox(height: 8),
+                  Text(detail, style: Theme.of(ctx).textTheme.bodySmall),
+                ],
               ] else ...[
                 Text(
                   l10n.storageAttachmentDetailsTitle,
@@ -2734,7 +2968,7 @@ class _UploadManagerState extends State<_UploadManager> {
         ),
       ),
     );
-    if (!mounted) return;
+    if (!mounted) return false;
     if (source case final target?) {
       final chat = context.read<ChatService?>();
       if (ModalRoute.of(context)?.isCurrent != false &&
@@ -2743,45 +2977,63 @@ class _UploadManagerState extends State<_UploadManager> {
           !chat.isTemporaryConversation(target.conversationId)) {
         ChatActionBus.instance.fireNavigation(target);
       }
-      return;
+      return false;
     }
-    if (ok != true) return;
-    setState(() => _deleting = true);
+    return ok == true;
+  }
 
+  Future<void> _deleteSelected({
+    StorageFileEntry? chatImage,
+    bool unusedOnly = false,
+  }) async {
+    if (_deleting) return;
+    final selected = chatImage != null
+        ? [chatImage]
+        : unusedOnly
+        ? _visibleEntries.where((entry) => entry.canDelete).toList()
+        : _selected.values.toList();
+    if (selected.isEmpty) return;
+    final count = selected.length;
+    final l10n = AppLocalizations.of(context)!;
+    final chat = context.read<ChatService?>();
+    final category = widget.category.key;
+    bool current() =>
+        mounted &&
+        widget.category.key == category &&
+        ModalRoute.of(context)?.isCurrent != false;
+    setState(() => _deleting = true);
     try {
       final int deleted;
       String? notice;
-      if (chatImage == null) {
-        deleted = await StorageUsageService.deleteUploadFiles(
-          pathsToDelete,
-          images: widget.images,
-          force: true,
-          generationActive:
-              context.read<ChatService?>()?.hasTransientGeneration ?? false,
-          protectedPaths:
-              context
-                  .read<ChatService?>()
-                  ?.transientAttachmentReferences
-                  .keys
-                  .toSet() ??
-              const {},
-        );
-      } else {
-        final chat = context.read<ChatService?>();
-        await chat?.composerDrafts?.flush();
-        final result = await StorageUsageService.removeChatImage(
-          chatImage,
-          deletedLabel: l10n.storageAttachmentImageDeleted,
-        );
-        await chat?.refreshRemovedChatImage(
-          chatImage.conversations.keys,
-          result.changedRevisions,
-        );
-        deleted = result.deleted ? 1 : 0;
-        if (result.copiesPending) {
-          notice = l10n.storageAttachmentImageCopiesPending;
+      if (!await _confirmDeletion(
+            message: l10n.storageAttachmentDeleteConfirm(count),
+            chatImage: chatImage,
+            detail: widget.images
+                ? '标着「使用中」的图片也会一起删掉。删掉后，聊天记录里对应的图片会显示图片破损，头像与背景会变回默认样式。'
+                : null,
+          ) ||
+          !current()) {
+        return;
+      }
+      deleted = await StorageUsageService.deleteUploadFiles(
+        selected.map((e) => e.path),
+        images: widget.images,
+        force: true,
+        generationActive: chat?.hasTransientGeneration ?? false,
+        protectedPaths:
+            chat?.transientAttachmentReferences.keys.toSet() ?? const {},
+      );
+      if (mounted && deleted > 0) {
+        final removed = selected.map((e) => e.path).toSet();
+        if (widget.images) {
+          widget.uploads.removeImages(removed);
+        } else {
+          widget.uploads.invalidateDirectory();
         }
-        if (result.frozen) notice = l10n.storageAttachmentImageFrozen;
+        setState(() {
+          _entries = _entries.where((e) => !removed.contains(e.path)).toList();
+          _visibleEntries = _buildVisibleEntries();
+        });
       }
       if (!mounted) return;
       _clearSelection();
@@ -2789,15 +3041,13 @@ class _UploadManagerState extends State<_UploadManager> {
         context,
         message:
             notice ??
-            (chatImage != null && deleted == 0
-                ? l10n.storageAttachmentImageRetained
-                : deleted < count
+            (deleted < count
                 ? l10n.storageSpaceDeletedUploadsPartial(
                     deleted,
                     count - deleted,
                   )
                 : l10n.storageSpaceDeletedUploadsDone(deleted)),
-        type: notice != null || deleted == 0 && chatImage != null
+        type: notice != null || deleted < count
             ? NotificationType.warning
             : NotificationType.success,
       );
@@ -2808,9 +3058,10 @@ class _UploadManagerState extends State<_UploadManager> {
         message: l10n.storageSpaceClearFailed(error.toString()),
         type: NotificationType.error,
       );
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
-    if (mounted) setState(() => _deleting = false);
-    await widget.refreshReport();
+    if (mounted) await widget.refreshReport();
   }
 
   Future<void> _openImageViewer(
@@ -2867,67 +3118,55 @@ class _UploadManagerState extends State<_UploadManager> {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
-    if (_loading && _entries.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_loadFailure case final failure?) {
-      return Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.storageSpaceLoadFailed, textAlign: TextAlign.center),
-              const SizedBox(height: 6),
-              Text(
-                failure.summary,
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 12),
-              IosTileButton(
-                icon: Lucide.Copy,
-                label: l10n.storageSpaceCopyErrorDetails,
-                onTap: () => _copyLoadFailure(failure.details),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     final entries = _visibleEntries;
     final actions = Wrap(
       spacing: 10,
       runSpacing: 10,
       children: [
-        IosTileButton(
-          label: l10n.storageAttachmentCleanUnused,
-          icon: Lucide.Trash2,
-          enabled: !_loading && !_deleting && entries.any((e) => e.canDelete),
-          onTap: () {
-            _selectAll(entries);
-            _deleteSelected();
-          },
-        ),
-        IosTileButton(
-          label: _selectMode
-              ? l10n.storageSpaceClearSelection
-              : l10n.storageSpaceSelectAll,
-          icon: _selectMode ? Lucide.XCircle : Lucide.CheckSquare,
-          backgroundColor: cs.primary,
-          enabled: !_loading && !_deleting && entries.isNotEmpty,
-          onTap: _selectMode ? _clearSelection : () => _selectAll(entries),
-        ),
-        IosTileButton(
-          label: l10n.homePageDelete,
-          icon: Lucide.Trash2,
-          backgroundColor: cs.error,
-          enabled: !_loading && !_deleting && _selected.isNotEmpty,
-          onTap: _deleteSelected,
-        ),
+        if (widget.images)
+          Semantics(
+            button: true,
+            toggled: _showImageUsage,
+            enabled: !_deleting,
+            child: IosTileButton(
+              label: l10n.storageImagesShowUsage,
+              icon: _showImageUsage ? Lucide.Eye : Lucide.EyeOff,
+              backgroundColor: _showImageUsage ? cs.primary : null,
+              enabled: !_deleting,
+              onTap: () => _toggleUsage(!_showImageUsage),
+            ),
+          ),
+        if (entries.isNotEmpty && _loadFailure == null) ...[
+          if (_checkReferences)
+            IosTileButton(
+              label: l10n.storageAttachmentCleanUnused,
+              icon: Lucide.Trash2,
+              enabled:
+                  _usageReady && !_deleting && entries.any((e) => e.canDelete),
+              onTap: () => _deleteSelected(unusedOnly: true),
+            ),
+          IosTileButton(
+            label: _selectMode && !widget.images
+                ? l10n.storageSpaceClearSelection
+                : l10n.storageSpaceSelectAll,
+            icon: _selectMode && !widget.images
+                ? Lucide.XCircle
+                : Lucide.CheckSquare,
+            backgroundColor: cs.primary,
+            enabled: !_deleting && !_filterPending && entries.any(_canSelect),
+            onTap: _selectMode && !widget.images
+                ? _clearSelection
+                : () => _selectAll(entries),
+          ),
+          if (!widget.images)
+            IosTileButton(
+              label: l10n.homePageDelete,
+              icon: Lucide.Trash2,
+              backgroundColor: cs.error,
+              enabled: !_deleting && _selectMode,
+              onTap: _deleteSelected,
+            ),
+        ],
       ],
     );
 
@@ -2958,7 +3197,7 @@ class _UploadManagerState extends State<_UploadManager> {
               const SizedBox(height: 8),
               if (_loadFailure case final failure?) ...[
                 Text(
-                  _entries.isEmpty
+                  _entries.isEmpty || failure.imageTypes
                       ? l10n.storageSpaceLoadFailed
                       : l10n.storageAttachmentCheckFailed,
                 ),
@@ -2975,9 +3214,11 @@ class _UploadManagerState extends State<_UploadManager> {
                   label: l10n.storageSpaceCopyErrorDetails,
                   onTap: () => _copyLoadFailure(failure.details),
                 ),
-              ] else if (_entries.isNotEmpty)
+              ] else if (_entries.isNotEmpty && (_checkReferences || _deleting))
                 Text(
-                  _usageReady
+                  _deleting
+                      ? l10n.storageAttachmentChecking
+                      : _usageReady
                       ? widget.images
                             ? '标着「使用中」的图片也能勾选、也能删除；删掉后聊天里会显示图片破损。'
                             : l10n.storageAttachmentProtectedHint
@@ -2992,12 +3233,16 @@ class _UploadManagerState extends State<_UploadManager> {
                 _StorageImageOrganizer(
                   imageFilter: _imageFilter,
                   sort: _sort,
-                  onImageChanged: _setImageFilter,
+                  onImageChanged: _deleting ? null : _setImageFilter,
                   onSortChanged: _setSort,
                 ),
                 const SizedBox(height: 12),
               ],
-              if (entries.isNotEmpty) ...[actions, const SizedBox(height: 12)],
+              if (widget.images ||
+                  (entries.isNotEmpty && _loadFailure == null)) ...[
+                actions,
+                const SizedBox(height: 12),
+              ],
             ],
           ),
         ),
@@ -3005,7 +3250,7 @@ class _UploadManagerState extends State<_UploadManager> {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              _selectMode
+              _selectMode && !widget.images
                   ? l10n.storageSpaceSelectedCount(_selected.length)
                   : l10n.storageSpaceUploadsCount(entries.length),
               style: TextStyle(
@@ -3019,10 +3264,17 @@ class _UploadManagerState extends State<_UploadManager> {
           SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
-              child: Text(
-                l10n.storageSpaceNoUploads,
-                style: TextStyle(color: cs.onSurface.withValues(alpha: 0.7)),
-              ),
+              child: _filterPending && _entries.isNotEmpty
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      l10n.storageSpaceNoUploads,
+                      style: TextStyle(
+                        color: cs.onSurface.withValues(alpha: 0.7),
+                      ),
+                    ),
             ),
           )
         else if (widget.images)
@@ -3037,23 +3289,24 @@ class _UploadManagerState extends State<_UploadManager> {
               ),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final e = entries[index];
-                final selected = _selected.contains(e.path);
+                final selected = _selectMode && _selected.containsKey(e.path);
                 return _ImageTile(
                   key: ValueKey('storage-image-${e.path}'),
                   entry: e,
                   selected: selected,
+                  selectable: _canSelect(e),
                   onShowDetails: e.conversations.isNotEmpty && !_deleting
                       ? () => _deleteSelected(chatImage: e)
                       : null,
-                  onToggle: () => _toggleSelect(e.path),
+                  onToggle: () => _toggleSelect(e),
                   onTap: () {
-                    if (_selectMode) {
-                      _toggleSelect(e.path);
+                    if (_selectMode && _canSelect(e)) {
+                      _toggleSelect(e);
                     } else {
                       _openImageViewer(entries, index);
                     }
                   },
-                  onLongPress: () => _toggleSelect(e.path),
+                  onLongPress: () => _toggleSelect(e),
                 );
               }, childCount: entries.length),
             ),
@@ -3062,7 +3315,7 @@ class _UploadManagerState extends State<_UploadManager> {
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
               final e = entries[index];
-              final selected = _selected.contains(e.path);
+              final selected = _selectMode && _selected.containsKey(e.path);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _FileRow(
@@ -3070,14 +3323,14 @@ class _UploadManagerState extends State<_UploadManager> {
                   selected: selected,
                   fmtBytes: widget.fmtBytes,
                   onTap: () {
-                    if (_selectMode) {
-                      _toggleSelect(e.path);
+                    if (_selectMode && e.canDelete) {
+                      _toggleSelect(e);
                     } else {
                       _openFile(e.path);
                     }
                   },
-                  onLongPress: () => _toggleSelect(e.path),
-                  onToggle: () => _toggleSelect(e.path),
+                  onLongPress: () => _toggleSelect(e),
+                  onToggle: () => _toggleSelect(e),
                 ),
               );
             }, childCount: entries.length),
@@ -3087,7 +3340,52 @@ class _UploadManagerState extends State<_UploadManager> {
     return SelectionBackScope(
       selecting: _selectMode,
       onCancel: _clearSelection,
-      child: content,
+      child: !widget.images
+          ? content
+          : Column(
+              children: [
+                Expanded(child: content),
+                if (_selectMode)
+                  ColoredBox(
+                    color: cs.surface,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          children: [
+                            IosIconButton(
+                              icon: Lucide.X,
+                              size: 18,
+                              minSize: 40,
+                              semanticLabel: l10n.storageSpaceClearSelection,
+                              onTap: _clearSelection,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                l10n.storageSpaceSelectedCount(
+                                  _selected.length,
+                                ),
+                              ),
+                            ),
+                            IosTileButton(
+                              label: l10n.homePageDelete,
+                              icon: Lucide.Trash2,
+                              backgroundColor: cs.error,
+                              enabled: !_deleting && !_filterPending,
+                              onTap: _deleteSelected,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }
@@ -3102,7 +3400,7 @@ class _StorageImageOrganizer extends StatelessWidget {
 
   final _StorageImageFilter imageFilter;
   final _StorageEntrySort sort;
-  final ValueChanged<_StorageImageFilter> onImageChanged;
+  final ValueChanged<_StorageImageFilter>? onImageChanged;
   final ValueChanged<_StorageEntrySort> onSortChanged;
 
   @override
@@ -3151,7 +3449,7 @@ class _StorageChoiceRow<T> extends StatelessWidget {
   final String label;
   final T value;
   final List<(T, String)> options;
-  final ValueChanged<T> onChanged;
+  final ValueChanged<T>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -3192,9 +3490,12 @@ class _StorageChoiceRow<T> extends StatelessWidget {
                     for (int index = 0; index < options.length; index++) ...[
                       Semantics(
                         button: true,
+                        enabled: onChanged != null,
                         selected: options[index].$1 == value,
                         child: IosCardPress(
-                          onTap: () => onChanged(options[index].$1),
+                          onTap: onChanged == null
+                              ? null
+                              : () => onChanged!(options[index].$1),
                           haptics: false,
                           pressedScale: 1.0,
                           borderRadius: BorderRadius.circular(8),
@@ -3236,6 +3537,7 @@ class _ImageTile extends StatelessWidget {
     super.key,
     required this.entry,
     required this.selected,
+    required this.selectable,
     required this.onToggle,
     required this.onTap,
     required this.onLongPress,
@@ -3247,6 +3549,7 @@ class _ImageTile extends StatelessWidget {
 
   final StorageFileEntry entry;
   final bool selected;
+  final bool selectable;
   final VoidCallback onToggle;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -3322,25 +3625,23 @@ class _ImageTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (entry.isInUse == true)
-                  const Positioned(
-                    top: 6,
-                    left: 6,
-                    child: _StorageInUseLabel(),
-                  ),
                 Positioned(
                   top: 6,
                   right: 6,
-                  child: IosCheckbox(
-                    value: selected,
-                    size: 20,
-                    hitTestSize: 22,
-                    borderWidth: 1.6,
-                    activeColor: cs.primary,
-                    borderColor: cs.primary.withValues(alpha: 0.55),
-                    onChanged: (_) => onToggle(),
-                    enableHaptics: false,
-                  ),
+                  child: !selectable
+                      ? const _StorageInUseLabel()
+                      : IosCheckbox(
+                          value: selected,
+                          size: 20,
+                          semanticLabel: entry.name,
+                          hitTestSize: 40,
+                          visualAlignment: Alignment.topRight,
+                          borderWidth: 1.6,
+                          activeColor: cs.primary,
+                          borderColor: cs.primary.withValues(alpha: 0.55),
+                          onChanged: (_) => onToggle(),
+                          enableHaptics: false,
+                        ),
                 ),
               ],
             ),
@@ -3473,20 +3774,19 @@ class _FileRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            IosCheckbox(
-              value: selected,
-              size: 20,
-              hitTestSize: 22,
-              borderWidth: 1.6,
-              activeColor: cs.primary,
-              borderColor: cs.primary.withValues(alpha: 0.55),
-              onChanged: (_) => onToggle(),
-              enableHaptics: false,
-            ),
-            if (entry.isInUse == true) ...[
-              const SizedBox(width: 8),
-              const _StorageInUseLabel(),
-            ],
+            if (entry.isInUse == true)
+              const _StorageInUseLabel()
+            else if (entry.canDelete)
+              IosCheckbox(
+                value: selected,
+                size: 20,
+                hitTestSize: 22,
+                borderWidth: 1.6,
+                activeColor: cs.primary,
+                borderColor: cs.primary.withValues(alpha: 0.55),
+                onChanged: (_) => onToggle(),
+                enableHaptics: false,
+              ),
             const SizedBox(width: 10),
             Icon(
               Lucide.Paperclip,
