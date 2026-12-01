@@ -192,4 +192,3 @@ String _formatAmount(double amount) {
   }
   return '$sign$text';
 }
-Formatted 1 file (0 changed) in 0.01 seconds.

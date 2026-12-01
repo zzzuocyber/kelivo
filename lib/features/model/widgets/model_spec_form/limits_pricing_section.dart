@@ -287,4 +287,3 @@ class _DualPriceRow extends StatelessWidget {
     );
   }
 }
-Formatted 1 file (0 changed) in 0.01 seconds.

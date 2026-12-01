@@ -95,7 +95,7 @@ class MarkdownColorOverrides {
     }
     return dark
         ? MarkdownColorOverrides(light: light, dark: next)
-        : MarkdownColorOverrides(light: next, dark: dark);
+        : MarkdownColorOverrides(light: next, dark: this.dark);
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
