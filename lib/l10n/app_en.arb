@@ -26011,5 +26011,25 @@
   "tokenUsagePreviewDesktop": "Move it outside the loop so all three retries share the same key and the server can detect duplicates.",
   "@tokenUsagePreviewDesktop": {
     "description": "Example assistant response above the desktop token footer settings preview."
+  },
+  "displaySettingsGroupMyMessages": "My messages",
+  "displaySettingsGroupAssistantMessages": "Assistant messages",
+  "displaySettingsGroupTokenUsage": "Token usage",
+  "displaySettingsGroupThinkingTools": "Thinking & tools",
+  "displaySettingsGroupImagesFiles": "Images & files",
+  "@displaySettingsGroupMyMessages": {
+    "description": "Group title for the user-message display switches."
+  },
+  "@displaySettingsGroupAssistantMessages": {
+    "description": "Group title for the assistant-message display switches."
+  },
+  "@displaySettingsGroupTokenUsage": {
+    "description": "Group title for token usage display switches."
+  },
+  "@displaySettingsGroupThinkingTools": {
+    "description": "Group title for thinking and tool card switches."
+  },
+  "@displaySettingsGroupImagesFiles": {
+    "description": "Group title for image and produced-file switches."
   }
 }

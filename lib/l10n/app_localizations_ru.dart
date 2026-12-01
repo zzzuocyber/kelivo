@@ -20366,4 +20366,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
+
+  @override
+  String get displaySettingsGroupMyMessages => 'My messages';
+
+  @override
+  String get displaySettingsGroupAssistantMessages => 'Assistant messages';
+
+  @override
+  String get displaySettingsGroupTokenUsage => 'Token usage';
+
+  @override
+  String get displaySettingsGroupThinkingTools => 'Thinking & tools';
+
+  @override
+  String get displaySettingsGroupImagesFiles => 'Images & files';
 }

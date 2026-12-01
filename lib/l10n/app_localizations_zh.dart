@@ -18754,6 +18754,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tokenUsageStyleLegacyHint => '只显示总用量，点开是图标明细列表。下方的位置与显示项目在旧版样式下不生效。';
+
+  @override
+  String get displaySettingsGroupMyMessages => '我的消息';
+
+  @override
+  String get displaySettingsGroupAssistantMessages => '助手消息';
+
+  @override
+  String get displaySettingsGroupTokenUsage => 'Token 与用量';
+
+  @override
+  String get displaySettingsGroupThinkingTools => '思考与工具';
+
+  @override
+  String get displaySettingsGroupImagesFiles => '图片与文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37464,6 +37479,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
+
+  @override
+  String get displaySettingsGroupMyMessages => '我的消息';
+
+  @override
+  String get displaySettingsGroupAssistantMessages => '助手消息';
+
+  @override
+  String get displaySettingsGroupTokenUsage => 'Token 与用量';
+
+  @override
+  String get displaySettingsGroupThinkingTools => '思考与工具';
+
+  @override
+  String get displaySettingsGroupImagesFiles => '图片与文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56376,4 +56406,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
+
+  @override
+  String get displaySettingsGroupMyMessages => '我的訊息';
+
+  @override
+  String get displaySettingsGroupAssistantMessages => '助手訊息';
+
+  @override
+  String get displaySettingsGroupTokenUsage => 'Token 與用量';
+
+  @override
+  String get displaySettingsGroupThinkingTools => '思考與工具';
+
+  @override
+  String get displaySettingsGroupImagesFiles => '圖片與檔案';
 }

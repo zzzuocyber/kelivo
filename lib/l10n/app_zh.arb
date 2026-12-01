@@ -7100,5 +7100,10 @@
   "tokenUsageMultiRequest": "多次请求的回复",
   "tokenUsageShowWholeTurn": "显示整轮累计",
   "tokenUsagePreviewMobile": "服务端就能识别并去重。",
-  "tokenUsagePreviewDesktop": "把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。"
+  "tokenUsagePreviewDesktop": "把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。",
+  "displaySettingsGroupMyMessages": "我的消息",
+  "displaySettingsGroupAssistantMessages": "助手消息",
+  "displaySettingsGroupTokenUsage": "Token 与用量",
+  "displaySettingsGroupThinkingTools": "思考与工具",
+  "displaySettingsGroupImagesFiles": "图片与文件"
 }

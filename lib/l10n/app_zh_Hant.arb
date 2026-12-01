@@ -5782,5 +5782,10 @@
   "tokenUsageMultiRequest": "多次請求的回覆",
   "tokenUsageShowWholeTurn": "顯示整輪累計",
   "tokenUsagePreviewMobile": "伺服器就能識別並去重。",
-  "tokenUsagePreviewDesktop": "把它提到迴圈外，三次重試共用同一個鍵，伺服器就能識別並去重。"
+  "tokenUsagePreviewDesktop": "把它提到迴圈外，三次重試共用同一個鍵，伺服器就能識別並去重。",
+  "displaySettingsGroupMyMessages": "我的訊息",
+  "displaySettingsGroupAssistantMessages": "助手訊息",
+  "displaySettingsGroupTokenUsage": "Token 與用量",
+  "displaySettingsGroupThinkingTools": "思考與工具",
+  "displaySettingsGroupImagesFiles": "圖片與檔案"
 }

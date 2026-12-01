@@ -34729,6 +34729,26 @@ abstract class AppLocalizations {
   /// **'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.'**
   String tokenUsageStyleLegacyHint;
 
+  /// In en, this message translates to:
+  /// **'My messages'**
+  String get displaySettingsGroupMyMessages;
+
+  /// In en, this message translates to:
+  /// **'Assistant messages'**
+  String get displaySettingsGroupAssistantMessages;
+
+  /// In en, this message translates to:
+  /// **'Token usage'**
+  String get displaySettingsGroupTokenUsage;
+
+  /// In en, this message translates to:
+  /// **'Thinking & tools'**
+  String get displaySettingsGroupThinkingTools;
+
+  /// In en, this message translates to:
+  /// **'Images & files'**
+  String get displaySettingsGroupImagesFiles;
+
 }
 
 class _AppLocalizationsDelegate

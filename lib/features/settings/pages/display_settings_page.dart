@@ -1347,6 +1347,7 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
+          _header(context, l10n.displaySettingsGroupMyMessages, first: true),
           SectionCard(
             children: [
               _iosSwitchRow(
@@ -1385,7 +1386,12 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                     .read<SettingsProvider>()
                     .setShowUserMessageActions(v),
               ),
-              _iosDivider(context),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _header(context, l10n.displaySettingsGroupAssistantMessages),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Bot,
@@ -1432,7 +1438,12 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                     .read<SettingsProvider>()
                     .setShowProviderInChatMessage(v),
               ),
-              _iosDivider(context),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _header(context, l10n.displaySettingsGroupTokenUsage),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Type,
@@ -1452,7 +1463,12 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
-              _iosDivider(context),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _header(context, l10n.displaySettingsGroupThinkingTools),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Sparkles,
@@ -1473,6 +1489,22 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                     context.read<SettingsProvider>().setShowToolCards(v),
               ),
               _iosDivider(context),
+              _iosSwitchRow(
+                context,
+                icon: Lucide.Lightbulb,
+                label: l10n.displaySettingsShowReasoningLevelBadge,
+                tip: l10n.displaySettingsShowReasoningLevelBadgeSubtitle,
+                value: sp.showReasoningLevelBadge,
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setShowReasoningLevelBadge(v),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _header(context, l10n.displaySettingsGroupImagesFiles),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Image,
@@ -1505,17 +1537,6 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                 value: sp.showProducedFiles,
                 onChanged: (v) =>
                     context.read<SettingsProvider>().setShowProducedFiles(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Lightbulb,
-                label: l10n.displaySettingsShowReasoningLevelBadge,
-                tip: l10n.displaySettingsShowReasoningLevelBadgeSubtitle,
-                value: sp.showReasoningLevelBadge,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setShowReasoningLevelBadge(v),
               ),
             ],
           ),
