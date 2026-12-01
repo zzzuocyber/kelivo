@@ -552,7 +552,19 @@ Iterable<String> _paths(String uri, String root) sync* {
       : uri.toLowerCase().startsWith('file:')
       ? SandboxPathResolver.tryDecodeLocalFileUri(uri)
       : uri;
-  if (path == null || !p.isAbsolute(path) || path.contains('\x00')) return;
+  if (path == null || path.contains('\x00')) return;
+  if (!p.isAbsolute(path)) {
+    // Older records — group-chat role libraries, early moment imports — kept a
+    // bare file name instead of a path or a kelivo-file URI. Resolve such a
+    // name against the three image folders so those pictures are still counted
+    // as referenced instead of showing up as unused.
+    if (!_bareImageName.hasMatch(path)) return;
+    for (final dir in const ['avatars', 'images', 'upload']) {
+      final candidate = p.join(root, dir, path);
+      if (File(candidate).existsSync()) yield p.normalize(candidate);
+    }
+    return;
+  }
   yield p.normalize(path);
   try {
     yield p.normalize(File(path).resolveSymbolicLinksSync());
@@ -569,7 +581,9 @@ void _collectImagePaths(Object? value, Set<String> out) {
   if (value is String) {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return;
-    if (p.isAbsolute(trimmed) || _attachmentUriStart.hasMatch(trimmed)) {
+    if (p.isAbsolute(trimmed) ||
+        _attachmentUriStart.hasMatch(trimmed) ||
+        _bareImageName.hasMatch(trimmed)) {
       out.add(trimmed);
     }
     return;
@@ -590,6 +604,13 @@ void _collectImagePaths(Object? value, Set<String> out) {
 const _attachmentUriPrefix =
     r'(?:kelivo-file:///|file://(?:localhost)?/|kelivo://)';
 final _attachmentUriStart = RegExp(_attachmentUriPrefix, caseSensitive: false);
+
+/// A bare image file name, no directory part: `model_<uuid>.png`,
+/// `background_<uuid>.jpg`. Older extras payloads stored references this way.
+final _bareImageName = RegExp(
+  r'^[^/\\\s]+\.(?:png|jpe?g|gif|webp|heic|heif|bmp|ico)$',
+  caseSensitive: false,
+);
 final _attachmentUriEnd = RegExp(
   r'''[\s<>"`]|'''
   '$_attachmentUriPrefix',
