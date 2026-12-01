@@ -7442,6 +7442,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => 'Rendering settings';
+  @override
+  String get renderingGroupMath => 'Math';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown rendering';
+
+  @override
+  String get renderingGroupCode => 'Code blocks';
+
+  @override
+  String get renderingGroupInterface => 'Interface elements';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => 'Behavior & startup';
@@ -18238,7 +18249,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantEditBubbleSchemeNone => 'None (follow global)';
-
 
   @override
   String get messageStyleSetupCustomBubble => 'Set up custom bubble';

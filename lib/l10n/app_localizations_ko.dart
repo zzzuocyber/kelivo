@@ -7244,6 +7244,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => '렌더링 설정';
+  @override
+  String get renderingGroupMath => 'Math';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown rendering';
+
+  @override
+  String get renderingGroupCode => 'Code blocks';
+
+  @override
+  String get renderingGroupInterface => 'Interface elements';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => '동작 및 시작';
@@ -17686,7 +17697,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assistantEditBubbleSchemeNone => '未选择（跟随全局）';
-
 
   @override
   String get messageStyleSetupCustomBubble => '设置自定义气泡';

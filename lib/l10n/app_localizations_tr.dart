@@ -7510,6 +7510,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => 'İşleme ayarları';
+  @override
+  String get renderingGroupMath => 'Math';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown rendering';
+
+  @override
+  String get renderingGroupCode => 'Code blocks';
+
+  @override
+  String get renderingGroupInterface => 'Interface elements';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => 'Davranış ve başlangıç';
@@ -18342,7 +18353,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get assistantEditBubbleSchemeNone => '未选择（跟随全局）';
-
 
   @override
   String get messageStyleSetupCustomBubble => '设置自定义气泡';

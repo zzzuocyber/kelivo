@@ -7123,6 +7123,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => '渲染设置';
+  @override
+  String get renderingGroupMath => '数学公式';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown 渲染';
+
+  @override
+  String get renderingGroupCode => '代码块';
+
+  @override
+  String get renderingGroupInterface => '界面元素';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => '行为与启动';
@@ -25942,6 +25953,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => '渲染设置';
+  @override
+  String get renderingGroupMath => '数学公式';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown 渲染';
+
+  @override
+  String get renderingGroupCode => '代码块';
+
+  @override
+  String get renderingGroupInterface => '界面元素';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => '行为与启动';
@@ -44765,6 +44787,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get displaySettingsPageRenderingSettingsTitle => '渲染設定';
+  @override
+  String get renderingGroupMath => '數學公式';
+
+  @override
+  String get renderingGroupMarkdown => 'Markdown 渲染';
+
+  @override
+  String get renderingGroupCode => '程式碼區塊';
+
+  @override
+  String get renderingGroupInterface => '介面元素';
 
   @override
   String get displaySettingsPageBehaviorStartupTitle => '行為與啟動';
@@ -54907,7 +54940,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get assistantEditBubbleSchemeNone => '未选择（跟随全局）';
-
 
   @override
   String get messageStyleSetupCustomBubble => '设置自定义气泡';

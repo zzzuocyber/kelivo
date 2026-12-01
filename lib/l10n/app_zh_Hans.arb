@@ -7108,5 +7108,9 @@
   "modelSpecFormPeakPricingHint": "开启后输入与输出分别按峰时、谷时定价。",
   "modelSpecFormOffPeakWindow": "谷时段",
   "modelSpecFormPeakPrice": "峰",
-  "modelSpecFormOffPeakPrice": "谷"
+  "modelSpecFormOffPeakPrice": "谷",
+  "renderingGroupMath": "数学公式",
+  "renderingGroupMarkdown": "Markdown 渲染",
+  "renderingGroupCode": "代码块",
+  "renderingGroupInterface": "界面元素"
 }

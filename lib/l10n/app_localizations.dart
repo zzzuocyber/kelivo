@@ -13429,6 +13429,14 @@ abstract class AppLocalizations {
   /// **'Rendering settings'**
   String get displaySettingsPageRenderingSettingsTitle;
 
+  String get renderingGroupMath;
+
+  String get renderingGroupMarkdown;
+
+  String get renderingGroupCode;
+
+  String get renderingGroupInterface;
+
   /// Section title in display settings grouping behavior and startup options; opens a subpage on mobile.
   ///
   /// In en, this message translates to:
@@ -31872,7 +31880,6 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:/n  /// **'Environment & Tools'**
   String get settingsPageGroupEnvironmentTools;
-
 
   /// Tooltip for a group-related action menu in World Book settings. A group header shows actions for its folder, and the main menu shows actions across folders.
   ///

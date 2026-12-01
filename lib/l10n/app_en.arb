@@ -26144,5 +26144,21 @@
   "modelSpecFormOffPeakPrice": "Off",
   "@modelSpecFormOffPeakPrice": {
     "description": "Placeholder inside the off-peak price field."
+  },
+  "renderingGroupMath": "Math",
+  "@renderingGroupMath": {
+    "description": "Header of the math group on the rendering settings page."
+  },
+  "renderingGroupMarkdown": "Markdown rendering",
+  "@renderingGroupMarkdown": {
+    "description": "Header of the Markdown group on the rendering settings page."
+  },
+  "renderingGroupCode": "Code blocks",
+  "@renderingGroupCode": {
+    "description": "Header of the code group on the rendering settings page."
+  },
+  "renderingGroupInterface": "Interface elements",
+  "@renderingGroupInterface": {
+    "description": "Header of the interface group on the rendering settings page."
   }
 }

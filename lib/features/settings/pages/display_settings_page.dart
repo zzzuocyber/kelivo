@@ -938,6 +938,23 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
 
 // --- iOS-style helpers ---
 
+/// Same section header the main settings page uses: 13px semibold, softly
+/// tinted, no background — it labels the card underneath it.
+Widget _sectionHeader(BuildContext context, String text) {
+  final cs = Theme.of(context).colorScheme;
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: AppFontWeights.semibold,
+        color: cs.onSurface.withValues(alpha: 0.8),
+      ),
+    ),
+  );
+}
+
 Widget _iosDivider(BuildContext context) {
   final cs = Theme.of(context).colorScheme;
   return Divider(
@@ -1559,6 +1576,7 @@ class RenderingSettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
+          _sectionHeader(context, l10n.renderingGroupMath),
           SectionCard(
             children: [
               _iosSwitchRow(
@@ -1606,7 +1624,46 @@ class RenderingSettingsPage extends StatelessWidget {
                   }
                 },
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _sectionHeader(context, l10n.renderingGroupMarkdown),
+          SectionCard(
+            children: [
+              _iosSwitchRow(
+                context,
+                icon: Lucide.TextSelect,
+                label: l10n.displaySettingsPageEnableUserMarkdownTitle,
+                value: sp.enableUserMarkdown,
+                onChanged: (v) =>
+                    context.read<SettingsProvider>().setEnableUserMarkdown(v),
+              ),
               _iosDivider(context),
+              _iosSwitchRow(
+                context,
+                icon: Lucide.Brain,
+                label: l10n.displaySettingsPageEnableReasoningMarkdownTitle,
+                value: sp.enableReasoningMarkdown,
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setEnableReasoningMarkdown(v),
+              ),
+              _iosDivider(context),
+              _iosSwitchRow(
+                context,
+                icon: Lucide.MessageSquare,
+                label: l10n.displaySettingsPageEnableAssistantMarkdownTitle,
+                value: sp.enableAssistantMarkdown,
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setEnableAssistantMarkdown(v),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _sectionHeader(context, l10n.renderingGroupCode),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Code,
@@ -1638,45 +1695,6 @@ class RenderingSettingsPage extends StatelessWidget {
                 onChanged: (value) => context
                     .read<SettingsProvider>()
                     .setUseLegacyDetailsBlockStyle(value),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.TextSelect,
-                label: l10n.displaySettingsPageEnableUserMarkdownTitle,
-                value: sp.enableUserMarkdown,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setEnableUserMarkdown(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Brain,
-                label: l10n.displaySettingsPageEnableReasoningMarkdownTitle,
-                value: sp.enableReasoningMarkdown,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setEnableReasoningMarkdown(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.MessageSquare,
-                label: l10n.displaySettingsPageEnableAssistantMarkdownTitle,
-                value: sp.enableAssistantMarkdown,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setEnableAssistantMarkdown(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.AppWindow,
-                label: l10n.displaySettingsShowGenUiHeader,
-                tip: l10n.displaySettingsShowGenUiHeaderSubtitle,
-                value: sp.showGenUiHeader,
-                onChanged: (value) =>
-                    context.read<SettingsProvider>().setShowGenUiHeader(value),
               ),
               _iosDivider(context),
               _iosSwitchRow(
@@ -1716,6 +1734,21 @@ class RenderingSettingsPage extends StatelessWidget {
                       .setMobileCodeBlockWrap(v),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          _sectionHeader(context, l10n.renderingGroupInterface),
+          SectionCard(
+            children: [
+              _iosSwitchRow(
+                context,
+                icon: Lucide.AppWindow,
+                label: l10n.displaySettingsShowGenUiHeader,
+                tip: l10n.displaySettingsShowGenUiHeaderSubtitle,
+                value: sp.showGenUiHeader,
+                onChanged: (value) =>
+                    context.read<SettingsProvider>().setShowGenUiHeader(value),
+              ),
             ],
           ),
         ],
