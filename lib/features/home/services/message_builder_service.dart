@@ -2371,6 +2371,12 @@ class MessageBuilderService {
         .read<SettingsProvider>()
         .compressionDefaults;
     try {
+      final scopedSettings =
+          conversationScoped && conversation != null
+          ? ConversationPromptSettings.fromExtras(
+              conversation.extras,
+            )
+          : const ConversationPromptSettings();
       List<WorldBook> books = const <WorldBook>[];
       try {
         final wb = contextProvider.read<WorldBookProvider>();
@@ -2378,9 +2384,7 @@ class MessageBuilderService {
         books = wb.activeBooksFor(
           assistantId,
           bookIds: conversationScoped
-              ? ConversationPromptSettings.fromExtras(
-                  conversation?.extras ?? const {},
-                ).worldBookIds
+              ? scopedSettings.worldBookIds
               : null,
         );
       } catch (_) {}
@@ -2397,10 +2401,12 @@ class MessageBuilderService {
               message.content.trim().isNotEmpty ||
               message.parts.any((part) => part is! TextPart));
       var historyMessages = sourceMessages?.where(isChatMessage).toList();
+      bool entryEnabled(WorldBookEntry entry) =>
+          scopedSettings.worldBookEntryStates[entry.id] ?? entry.enabled;
       final usesTiming = books.any(
         (book) => book.entries.any(
           (entry) =>
-              entry.enabled &&
+              entryEnabled(entry) &&
               (entry.sticky > 0 || entry.cooldown > 0 || entry.delay > 0),
         ),
       );
@@ -2489,6 +2495,7 @@ class MessageBuilderService {
                   },
               ],
         previous: previous,
+        entryStates: scopedSettings.worldBookEntryStates,
       );
       if (persistActivation &&
           conversation != null &&

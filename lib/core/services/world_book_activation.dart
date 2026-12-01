@@ -14,6 +14,7 @@ class WorldBookActivation {
     required List<Map<String, dynamic>> scanMessages,
     required List<Map<String, dynamic>> history,
     Map<String, dynamic> previous = const {},
+    Map<String, bool> entryStates = const {},
   }) {
     String fingerprint(Object value) =>
         sha256.convert(utf8.encode(jsonEncode(value))).toString();
@@ -50,7 +51,10 @@ class WorldBookActivation {
       if (!book.enabled) continue;
       for (final entry in book.entries) {
         final order = seq++;
-        if (!entry.enabled || entry.content.trim().isEmpty) continue;
+        // A conversation may switch an entry off (or force one on that the
+        // world book page disabled); anything untouched follows its own switch.
+        final enabled = entryStates[entry.id] ?? entry.enabled;
+        if (!enabled || entry.content.trim().isEmpty) continue;
         final key = jsonEncode([book.id, entry.id]);
         final signature = entry.sticky > 0 || entry.cooldown > 0
             ? fingerprint(entry.toJson())
@@ -71,7 +75,11 @@ class WorldBookActivation {
         }
         if (!active) {
           if (count < entry.delay) continue;
-          active = matches(entry, contextFor(entry.scanDepth.clamp(1, 200)));
+          active = matches(
+            entry,
+            contextFor(entry.scanDepth.clamp(1, 200)),
+            ignoreEnabled: true,
+          );
           if (active && (entry.sticky > 0 || entry.cooldown > 0)) {
             effects[key] = {'signature': signature, 'activatedAt': count};
           }
@@ -93,8 +101,15 @@ class WorldBookActivation {
     );
   }
 
-  static bool matches(WorldBookEntry entry, String context) {
-    if (!entry.enabled) return false;
+  /// Whether [entry]'s keywords hit [context]. [ignoreEnabled] lets the caller
+  /// apply its own enable decision first, which is how a conversation forces a
+  /// globally disabled entry on without touching the world book page.
+  static bool matches(
+    WorldBookEntry entry,
+    String context, {
+    bool ignoreEnabled = false,
+  }) {
+    if (!entry.enabled && !ignoreEnabled) return false;
     if (entry.constantActive) return true;
     for (final raw in entry.keywords) {
       final keyword = raw.trim();

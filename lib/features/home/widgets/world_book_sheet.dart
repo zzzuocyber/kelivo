@@ -52,6 +52,23 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
     });
   }
 
+  /// 条目开关只作用于本对话：写进 conversation.extras，世界书页那边不动。
+  Future<void> _toggleEntry(String entryId, bool enabled) async {
+    final conversationId = widget.conversationId;
+    if (conversationId == null) return;
+    Haptics.light();
+    try {
+      await setConversationWorldBookEntryState(
+        context,
+        conversationId,
+        entryId: entryId,
+        enabled: enabled,
+      );
+    } catch (_) {
+      _showSaveError();
+    }
+  }
+
   void _showSaveError() {
     if (!mounted) return;
     showAppSnackBar(
@@ -271,6 +288,13 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
             conversationId: widget.conversationId,
           ).toSet();
           final groups = provider.groups;
+          // 条目级开关只有对话里有；没有对话（助手级面板）就沿用世界书页的只读样式。
+          final entryStates = widget.conversationId == null
+              ? const <String, bool>{}
+              : conversationWorldBookEntryStates(
+                  ctx,
+                  widget.conversationId!,
+                );
 
           // 一本书归哪个组，跟世界书页同一套归属表。
           final byGroup = <String?, List<WorldBook>>{};
@@ -323,7 +347,7 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
                             for (final book in books)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
-                                child: _bookCard(ctx, book, activeIds),
+                                child: _bookCard(ctx, book, activeIds, entryStates),
                               )
                           else
                             // 空分组不占位置（跟世界书页主列表一致）；要清理空组
@@ -341,6 +365,7 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
                                         byGroup[entry.$1] ??
                                         const <WorldBook>[],
                                     activeIds: activeIds,
+                                    entryStates: entryStates,
                                   ),
                                 ),
                         ],
@@ -359,6 +384,7 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
     required String name,
     required List<WorldBook> books,
     required Set<String> activeIds,
+    required Map<String, bool> entryStates,
   }) {
     final l10n = AppLocalizations.of(ctx)!;
     final cs = Theme.of(ctx).colorScheme;
@@ -426,28 +452,44 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
         for (final book in books)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _bookCard(ctx, book, activeIds),
+            child: _bookCard(ctx, book, activeIds, entryStates),
           ),
       ],
     );
   }
 
-  Widget _bookCard(BuildContext ctx, WorldBook book, Set<String> activeIds) {
+  Widget _bookCard(
+    BuildContext ctx,
+    WorldBook book,
+    Set<String> activeIds,
+    Map<String, bool> entryStates,
+  ) {
     final l10n = AppLocalizations.of(ctx)!;
     final selected = activeIds.contains(book.id);
     final disabled = !book.enabled;
+    // 对话里改过条目开关时，副标题跟着显示本对话实际会注入几条。
+    final enabledCount = book.entries
+        .where((entry) => entryStates[entry.id] ?? entry.enabled)
+        .length;
     return _BookCard(
       title: book.name.trim().isEmpty
           ? l10n.worldBookUnnamed
           : book.name.trim(),
       subtitle: [
-        l10n.worldBookEnabledCount(book.enabledEntryCount, book.entries.length),
+        l10n.worldBookEnabledCount(enabledCount, book.entries.length),
         if (book.description.trim().isNotEmpty) book.description.trim(),
       ].join(' · '),
       selected: selected,
       disabled: disabled,
       expanded: _expandedBooks.contains(book.id),
       entries: book.entries,
+      entryStates: entryStates,
+      onToggleEntry: widget.conversationId == null
+          ? null
+          : (entry) => _toggleEntry(
+              entry.id,
+              !(entryStates[entry.id] ?? entry.enabled),
+            ),
       onToggleExpanded: () => _toggleBookExpanded(book.id),
       onTap: disabled && !selected
           ? null
@@ -466,6 +508,90 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
         desktop: false,
         onPressed: () => moveWorldBookToGroup(ctx, book.id, desktop: false),
       ),
+    );
+  }
+}
+
+/// 面板里的四层色阶：浮层底 → 分组容器 → 书卡 → 书卡标题带。
+///
+/// 跟世界书页（114）同一套算法，只是基准换成了浮层底色 [overlaySurface]：
+/// 分组只当「容器」，书卡是唯一白面，标题带再压一层主色，靠明度差把
+/// 分组 / 书卡 / 标题带 / 条目区分开，不再是四块相近的灰。
+class _SheetSurfaces {
+  const _SheetSurfaces({
+    required this.groupCollapsed,
+    required this.groupExpanded,
+    required this.card,
+    required this.cardBorder,
+    required this.groupBorder,
+    required this.headerBand,
+    required this.divider,
+    required this.cardShadow,
+  });
+
+  final Color groupCollapsed;
+  final Color groupExpanded;
+  final Color card;
+  final Color cardBorder;
+  final Color groupBorder;
+  final Color headerBand;
+  final Color divider;
+  final List<BoxShadow>? cardShadow;
+
+  factory _SheetSurfaces.of(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final page = context.overlaySurface;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Color overPage(Color c, double a) =>
+        Color.alphaBlend(c.withValues(alpha: a), page);
+
+    if (dark) {
+      // 深色：容器借主色抬亮（叠中性灰会发脏），书卡再叠白跳一级。
+      final collapsed = overPage(cs.primary, 0.09);
+      final expanded = overPage(cs.primary, 0.14);
+      final card = Color.alphaBlend(
+        Colors.white.withValues(alpha: 0.12),
+        expanded,
+      );
+      return _SheetSurfaces(
+        groupCollapsed: collapsed,
+        groupExpanded: expanded,
+        card: card,
+        cardBorder: Colors.white.withValues(alpha: 0.13),
+        groupBorder: Colors.white.withValues(alpha: 0.075),
+        headerBand: Color.alphaBlend(
+          Colors.white.withValues(alpha: 0.06),
+          card,
+        ),
+        divider: Colors.white.withValues(alpha: 0.10),
+        cardShadow: null,
+      );
+    }
+
+    // 浅色：先压一点黑再叠主色，容器才有重量；书卡保持近乎纯白并配描边，
+    // 卡才真的浮在容器上。标题带用主色而不是中性灰，跟容器灰彻底分开。
+    Color sunken(double neutral, double tint) => Color.alphaBlend(
+      cs.primary.withValues(alpha: tint),
+      Color.alphaBlend(Colors.black.withValues(alpha: neutral), page),
+    );
+    final collapsed = sunken(0.05, 0.04);
+    final expanded = sunken(0.085, 0.075);
+    final card = Color.alphaBlend(Colors.white.withValues(alpha: 0.92), page);
+    return _SheetSurfaces(
+      groupCollapsed: collapsed,
+      groupExpanded: expanded,
+      card: card,
+      cardBorder: Colors.black.withValues(alpha: 0.07),
+      groupBorder: Colors.black.withValues(alpha: 0.055),
+      headerBand: Color.alphaBlend(cs.primary.withValues(alpha: 0.075), card),
+      divider: Colors.black.withValues(alpha: 0.08),
+      cardShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
+        ),
+      ],
     );
   }
 }
@@ -493,22 +619,10 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color tint;
-    if (isDark) {
-      tint = Color.lerp(
-        cs.surface,
-        colors.surfaceCard,
-        collapsed ? 0.28 : 0.55,
-      )!;
-    } else {
-      tint = Color.alphaBlend(
-        Colors.black.withValues(alpha: collapsed ? 0.06 : 0.10),
-        cs.surface,
-      );
-    }
+    final surfaces = _SheetSurfaces.of(context);
+    final tint = collapsed
+        ? surfaces.groupCollapsed
+        : surfaces.groupExpanded;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
@@ -516,7 +630,7 @@ class _GroupCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.hairline, width: 0.6),
+        border: Border.all(color: surfaces.groupBorder, width: 0.6),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -592,7 +706,8 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-/// 一本书一张卡：浅色标题条（展开箭头 / 书名 / 勾选 / 移到分组）+ 条目只读列表。
+/// 一本书一张卡：浅色标题条（展开箭头 / 书名 / 勾选 / 移到分组）+ 条目列表
+/// （对话里每一条都能勾）。
 ///
 /// 点书名那片是「勾选」，点左边小箭头才是「展开看条目」——面板里勾选是主
 /// 动作，不能让它被展开抢走。
@@ -604,6 +719,8 @@ class _BookCard extends StatelessWidget {
     required this.disabled,
     required this.expanded,
     required this.entries,
+    required this.entryStates,
+    required this.onToggleEntry,
     required this.onToggleExpanded,
     required this.onTap,
     required this.groupButton,
@@ -615,6 +732,10 @@ class _BookCard extends StatelessWidget {
   final bool disabled;
   final bool expanded;
   final List<WorldBookEntry> entries;
+
+  /// 本对话的条目开关；没有这个键的条目按世界书页的开关走。
+  final Map<String, bool> entryStates;
+  final ValueChanged<WorldBookEntry>? onToggleEntry;
   final VoidCallback onToggleExpanded;
   final VoidCallback? onTap;
   final Widget groupButton;
@@ -623,11 +744,12 @@ class _BookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    final surfaces = _SheetSurfaces.of(context);
     final opacity = disabled ? 0.55 : 1.0;
     final onColor = selected ? cs.primary : cs.onSurface;
 
     final header = ColoredBox(
-      color: cs.onSurface.withValues(alpha: 0.045),
+      color: surfaces.headerBand,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
         child: Row(
@@ -712,6 +834,9 @@ class _BookCard extends StatelessWidget {
     );
 
     return SectionCard(
+      color: surfaces.card,
+      borderSide: BorderSide(color: surfaces.cardBorder, width: 0.6),
+      shadow: surfaces.cardShadow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -730,17 +855,25 @@ class _BookCard extends StatelessWidget {
                         thickness: 0.6,
                         indent: 12,
                         endIndent: 12,
-                        color: cs.outlineVariant.withValues(alpha: 0.18),
+                        color: surfaces.divider,
                       ),
                       for (var i = 0; i < entries.length; i++) ...[
-                        _EntryRow(entry: entries[i]),
+                        _EntryRow(
+                          entry: entries[i],
+                          selected:
+                              entryStates[entries[i].id] ??
+                              entries[i].enabled,
+                          onTap: onToggleEntry == null
+                              ? null
+                              : () => onToggleEntry!(entries[i]),
+                        ),
                         if (i != entries.length - 1)
                           Divider(
                             height: 1,
                             thickness: 0.6,
                             indent: 30,
                             endIndent: 12,
-                            color: cs.outlineVariant.withValues(alpha: 0.12),
+                            color: surfaces.divider.withValues(alpha: 0.7),
                           ),
                       ],
                     ],
@@ -752,22 +885,34 @@ class _BookCard extends StatelessWidget {
   }
 }
 
-/// 条目只读行：一个位置点 + 标题 + 右侧注入位置徽标。点不动、长按也不弹
-/// 菜单——要看能改去世界书页。
+/// 条目行：位置点 + 标题 + 本次对话的开关（未勾选画小 ×）+ 注入位置徽标。
+///
+/// 有对话时点整行切换，只影响这一条对话；助手级面板没有对话，保持只读。
+/// 条目内容本身仍要去世界书页改。
 class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
+  const _EntryRow({
+    required this.entry,
+    required this.selected,
+    this.onTap,
+  });
 
   final WorldBookEntry entry;
+
+  /// 本次对话里这一条会不会注入。默认跟世界书页的开关一致。
+  final bool selected;
+
+  /// 空 = 助手级面板，只读；有对话时点整行切换。
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    final opacity = entry.enabled ? 1.0 : 0.45;
+    final opacity = selected ? 1.0 : 0.45;
     final title = entry.name.trim().isEmpty
         ? l10n.worldBookUnnamedEntry
         : entry.name.trim();
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(30, 9, 12, 9),
       child: Row(
         children: [
@@ -791,14 +936,32 @@ class _EntryRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          // 勾选的条目不画勾，只给没勾的画一个小 ×。
+          SizedBox(
+            width: 16,
+            child: selected
+                ? null
+                : Icon(
+                    Lucide.X,
+                    size: 13,
+                    color: cs.error.withValues(alpha: 0.72),
+                  ),
+          ),
+          const SizedBox(width: 4),
           WorldBookPositionBadge(
             position: entry.position,
             depth: entry.injectDepth,
-            enabled: entry.enabled,
+            enabled: selected,
           ),
         ],
       ),
+    );
+    if (onTap == null) return row;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: row,
     );
   }
 }

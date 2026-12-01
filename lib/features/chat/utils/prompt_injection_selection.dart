@@ -126,6 +126,43 @@ Future<void> toggleWorldBookGroupSelection(
   );
 }
 
+/// Per-entry switches owned by one conversation. An entry missing from the map
+/// follows the switch on the world book page, so only touched rows are stored.
+Map<String, bool> conversationWorldBookEntryStates(
+  BuildContext context,
+  String conversationId, {
+  bool listen = true,
+}) {
+  Map<String, bool> select(ChatService chat) =>
+      ConversationPromptSettings.fromExtras(
+        chat.getConversation(conversationId)?.extras ?? const {},
+      ).worldBookEntryStates;
+  return listen
+      ? context.select<ChatService, Map<String, bool>>(select)
+      : select(context.read<ChatService>());
+}
+
+/// Flips a single entry for this conversation only; the world book page keeps
+/// its own switch untouched.
+Future<void> setConversationWorldBookEntryState(
+  BuildContext context,
+  String conversationId, {
+  required String entryId,
+  required bool enabled,
+}) {
+  return context.read<ChatService>().updateConversationExtras(conversationId, (
+    extras,
+  ) {
+    final settings = ConversationPromptSettings.fromExtras(extras);
+    final states = Map<String, bool>.from(settings.worldBookEntryStates)
+      ..[entryId] = enabled;
+    return {
+      ...extras,
+      ConversationPromptSettings.worldBookEntryStatesKey: states,
+    };
+  });
+}
+
 Future<void> _updateConversationSelection(
   BuildContext context,
   String conversationId,
