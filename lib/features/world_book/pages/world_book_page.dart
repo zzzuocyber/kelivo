@@ -908,6 +908,97 @@ class _WorldBookPageState extends State<WorldBookPage> {
   }
 }
 
+/// 世界书列表自己的四层色阶：页面 → 分组容器 → 书卡 → 书卡行头。
+///
+/// 主题给的 surfaceCard / hairline 只有一两级台阶，四层叠在一起时
+/// （浅色实测 255 / 240 / 229 / 245，深色 0 / 8 / 16 / 29）全部挤在同一块灰
+/// 里，看上去就是「糊成一团」。这里不复用那套 token，按层重新排：
+/// 容器带一点主题色当底、书卡再跳一大截、行头在书卡上轻微起势，
+/// 每层之间留出能数得出来的差值，浅色下用白卡压灰底，深色下用冷亮卡压暗底。
+class _WorldBookSurfaces {
+  const _WorldBookSurfaces({
+    required this.groupCollapsed,
+    required this.groupExpanded,
+    required this.card,
+    required this.cardBorder,
+    required this.groupBorder,
+    required this.headerBand,
+    required this.divider,
+    required this.isDark,
+  });
+
+  /// 收起的分组：只比页面高一档，作为「一条可点开的容器」。
+  final Color groupCollapsed;
+
+  /// 展开的分组：再压深/提亮一档，把里面的书卡托起来。
+  final Color groupExpanded;
+
+  /// 书卡：整页唯一的「白面」，靠它承载所有行。
+  final Color card;
+  final Color cardBorder;
+  final Color groupBorder;
+
+  /// 书卡顶部的标题带（书名 + 图标）。深色比卡亮、浅色比卡暗。
+  final Color headerBand;
+  final Color divider;
+  final bool isDark;
+
+  factory _WorldBookSurfaces.of(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final page = cs.surface;
+    Color overPage(Color c, double a) =>
+        Color.alphaBlend(c.withValues(alpha: a), page);
+
+    if (dark) {
+      // 深色：页面是纯黑，容器只借主色抬一点（黑底上加中性灰会发灰发脏），
+      // 书卡再叠白跳到 50 上下，跟容器的 25 拉开一整级，行头在卡上继续起势。
+      final collapsed = overPage(cs.primary, 0.09);
+      final expanded = overPage(cs.primary, 0.14);
+      final card = Color.alphaBlend(
+        Colors.white.withValues(alpha: 0.12),
+        expanded,
+      );
+      return _WorldBookSurfaces(
+        groupCollapsed: collapsed,
+        groupExpanded: expanded,
+        card: card,
+        cardBorder: Colors.white.withValues(alpha: 0.13),
+        groupBorder: Colors.white.withValues(alpha: 0.075),
+        headerBand: Color.alphaBlend(
+          Colors.white.withValues(alpha: 0.06),
+          card,
+        ),
+        divider: Colors.white.withValues(alpha: 0.10),
+        isDark: true,
+      );
+    }
+
+    // 浅色：页面是纯白，所以让容器去当 iOS 分组列表的那层蓝灰底，
+    // 书卡保持纯白并配描边，卡才真的「浮」在容器上，而不是又一坨灰。
+    //
+    // 只靠叠主色的话蓝通道一直是 255，看着偏亮、发飘；先用一点黑把面压下去，
+    // 再叠主色，才有「一块有重量的底色」。
+    Color sunken(double neutral, double tint) => Color.alphaBlend(
+      cs.primary.withValues(alpha: tint),
+      Color.alphaBlend(Colors.black.withValues(alpha: neutral), page),
+    );
+    final collapsed = sunken(0.05, 0.04);
+    final expanded = sunken(0.085, 0.075);
+    final card = Color.alphaBlend(Colors.white.withValues(alpha: 0.92), page);
+    return _WorldBookSurfaces(
+      groupCollapsed: collapsed,
+      groupExpanded: expanded,
+      card: card,
+      cardBorder: Colors.black.withValues(alpha: 0.07),
+      groupBorder: Colors.black.withValues(alpha: 0.055),
+      headerBand: Color.alphaBlend(cs.primary.withValues(alpha: 0.075), card),
+      divider: Colors.black.withValues(alpha: 0.08),
+      isDark: false,
+    );
+  }
+}
+
 /// 一组 = 一个容器：组头 + 这组的所有书。
 ///
 /// 展开的那组容器底色提亮一档、标题加深变重，跟旁边收起的组一眼分开；
@@ -932,32 +1023,15 @@ class _WorldBookGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // 容器要夹在「页面」和「书卡」之间，书卡才读得出是容器里的卡片；
-    // 展开那组再往书卡挪一截当高亮。深色页面到书卡只有十来个色阶，
-    // 用插值取中间偏下；浅色书卡接近白色，只能把页面压深。
-    final Color tint;
-    if (isDark) {
-      tint = Color.lerp(
-        cs.surface,
-        colors.surfaceCard,
-        collapsed ? 0.28 : 0.55,
-      )!;
-    } else {
-      tint = Color.alphaBlend(
-        Colors.black.withValues(alpha: collapsed ? 0.06 : 0.10),
-        cs.surface,
-      );
-    }
+    final surfaces = _WorldBookSurfaces.of(context);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       // 收起时也留着这圈细描边，跟展开时视觉统一。
       decoration: BoxDecoration(
-        color: tint,
+        color: collapsed ? surfaces.groupCollapsed : surfaces.groupExpanded,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.appColors.hairline, width: 0.6),
+        border: Border.all(color: surfaces.groupBorder, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -982,7 +1056,7 @@ class _WorldBookGroupCard extends StatelessWidget {
                           Lucide.ChevronRight,
                           size: 15,
                           color: cs.onSurface.withValues(
-                            alpha: collapsed ? 0.45 : 0.72,
+                            alpha: collapsed ? 0.58 : 0.8,
                           ),
                         ),
                       ),
@@ -1002,7 +1076,7 @@ class _WorldBookGroupCard extends StatelessWidget {
                             ? AppFontWeights.medium
                             : AppFontWeights.semibold,
                         color: cs.onSurface.withValues(
-                          alpha: collapsed ? 0.62 : 1.0,
+                          alpha: collapsed ? 0.78 : 1.0,
                         ),
                       ),
                     ),
@@ -1013,7 +1087,7 @@ class _WorldBookGroupCard extends StatelessWidget {
                         icon: Lucide.Ellipsis,
                         size: 15,
                         padding: const EdgeInsets.all(3),
-                        color: cs.onSurface.withValues(alpha: 0.45),
+                        color: cs.onSurface.withValues(alpha: 0.52),
                         tooltip: AppLocalizations.of(
                           context,
                         )!.worldBookGroupActions,
@@ -1110,6 +1184,7 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    final surfaces = _WorldBookSurfaces.of(context);
     final book = widget.book;
     final bookIndex = widget.bookIndex;
     final canReorderBooks = widget.canReorderBooks;
@@ -1303,7 +1378,7 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
     // Card header band: the book's own row sits on a faint tint so it reads as
     // a title bar above the entry rows, not one more row in the same pile.
     final header = ColoredBox(
-      color: cs.onSurface.withValues(alpha: 0.045),
+      color: surfaces.headerBand,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
         child: Row(
@@ -1468,7 +1543,7 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
           proxyDecorator: (child, index, animation) => ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: ColoredBox(
-              color: context.appColors.surfaceCard,
+              color: surfaces.card,
               child: TooltipVisibility(visible: false, child: child),
             ),
           ),
@@ -1494,7 +1569,7 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
                 entry: entry,
                 fontSize: 14,
                 color: Theme.of(context).colorScheme.onSurface.withValues(
-                  alpha: entry.enabled ? 0.75 : 0.45,
+                  alpha: entry.enabled ? 0.86 : 0.42,
                 ),
               ),
               trailing: _selecting
@@ -1554,7 +1629,8 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
               child: Column(
                 children: [
                   row,
-                  if (index != entries.length - 1) _iosDivider(context),
+                  if (index != entries.length - 1)
+                    _iosDivider(context, color: surfaces.divider),
                 ],
               ),
             );
@@ -1567,6 +1643,19 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
     // container is what makes the hierarchy readable — group label (outside),
     // book (card), entries (rows inside the card).
     final section = SectionCard(
+      color: surfaces.card,
+      borderSide: BorderSide(color: surfaces.cardBorder, width: 0.8),
+      // 浅色下容器本身就压深了，卡再给一点极轻的投影，边才「立」得住；
+      // 深色投影在近黑底上等于没有，直接省掉。
+      shadow: surfaces.isDark
+          ? null
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 6,
+                offset: const Offset(0, 1),
+              ),
+            ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1579,7 +1668,10 @@ class _WorldBookSectionState extends State<_WorldBookSection> {
                 ? const SizedBox(width: double.infinity, height: 0)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_iosDivider(context), ...children],
+                    children: [
+                      _iosDivider(context, color: surfaces.divider),
+                      ...children,
+                    ],
                   ),
           ),
         ],
@@ -1629,7 +1721,7 @@ class _IosEntryRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final opacity = enabled ? 1.0 : 0.55;
     // Entries sit one step below the book's title band in weight and tone.
-    final baseColor = cs.onSurface.withValues(alpha: 0.72 * opacity);
+    final baseColor = cs.onSurface.withValues(alpha: 0.86 * opacity);
     final interactive = onTap != null || onLongPress != null;
     final leading = leadingBuilder == null
         ? Icon(icon, size: 20, color: baseColor)
@@ -1675,7 +1767,7 @@ class _IosEntryRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
-                      color: cs.onSurface.withValues(alpha: 0.6 * opacity),
+                      color: cs.onSurface.withValues(alpha: 0.55 * opacity),
                     ),
                   ),
                 ),
@@ -1702,14 +1794,16 @@ class _IosSectionCard extends StatelessWidget {
   }
 }
 
-Widget _iosDivider(BuildContext context) {
+Widget _iosDivider(BuildContext context, {Color? color}) {
   final cs = Theme.of(context).colorScheme;
   return Divider(
     height: 1,
     thickness: 0.6,
+    // 世界书行会传入比主题默认更实的一道颜色：一行行分得开，整块卡才不会
+    // 糊成一片；其它地方（管理分组浮层）不传，保持原样。
     indent: 48,
     endIndent: 12,
-    color: cs.outlineVariant.withValues(alpha: 0.18),
+    color: color ?? cs.outlineVariant.withValues(alpha: 0.18),
   );
 }
 
@@ -1736,7 +1830,7 @@ class _HeaderIconButton extends StatelessWidget {
         size: 17,
         padding: const EdgeInsets.all(8),
         // Secondary by design: the row is the title, these are just actions.
-        color: color ?? cs.onSurface.withValues(alpha: 0.5),
+        color: color ?? cs.onSurface.withValues(alpha: 0.58),
         onTap: onTap,
       ),
     );

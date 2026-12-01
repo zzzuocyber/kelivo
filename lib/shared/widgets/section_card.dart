@@ -35,6 +35,7 @@ class SectionCard extends StatelessWidget {
     this.padding,
     this.radius,
     this.borderSide,
+    this.color,
     this.variant = SectionCardVariant.standard,
     this.shadow,
     this.dividers = false,
@@ -49,6 +50,11 @@ class SectionCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double? radius;
   final BorderSide? borderSide;
+
+  /// Fill override. Callers that need a card to stand out from the theme's
+  /// single card tone (e.g. a card nested inside another container) can pass
+  /// an explicit colour instead of mutating the semantic tokens.
+  final Color? color;
   final SectionCardVariant variant;
   final List<BoxShadow>? shadow;
   final bool dividers;
@@ -85,7 +91,7 @@ class SectionCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceCard,
+        color: color ?? colors.surfaceCard,
         borderRadius: BorderRadius.circular(resolvedRadius),
         border: Border.fromBorderSide(
           borderSide ?? BorderSide(color: borderColor, width: 0.6),

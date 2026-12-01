@@ -62,6 +62,9 @@ class WorldBookPositionBadge extends StatelessWidget {
     // "指定深度 · 12" 既挤书名又让右侧栏参差；深度留在长按提示里够用。
     final atDepth = position == WorldBookInjectionPosition.atDepth;
     final tooltip = atDepth && depth != null ? '$label · $depth' : label;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // 徽标要读成「一枚有颜色的标签」，不是一团淡色底：底色够深、再压一圈
+    // 同色描边，深色下也不会跟书卡糊在一起。
     return Tooltip(
       message: tooltip,
       child: Opacity(
@@ -69,8 +72,12 @@ class WorldBookPositionBadge extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
+            color: color.withValues(alpha: dark ? 0.20 : 0.13),
             borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: color.withValues(alpha: dark ? 0.34 : 0.24),
+              width: 0.6,
+            ),
           ),
           child: Text(
             label,
@@ -79,7 +86,8 @@ class WorldBookPositionBadge extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 11,
-              fontWeight: AppFontWeights.medium,
+              fontWeight: AppFontWeights.emphasis,
+              letterSpacing: 0.1,
             ),
           ),
         ),
