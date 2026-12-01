@@ -1112,12 +1112,13 @@ abstract final class StorageUsageService {
     // sendable to an isolate. Resolve them into plain maps here (on the main
     // isolate) before spawning, otherwise Isolate.run throws
     // "Illegal argument in isolate message: object is unsendable - _Future".
-    final transientReferences = transient.resolve();
+    final transientReferences =
+        transient?.resolve() ?? const <String, Map<String, String>>{};
     final effectiveGenerationActive =
-        generationActive || transient.generationActive;
+        generationActive || (transient?.generationActive ?? false);
+    // `transient` itself is not sendable; only this plain bool crosses over.
+    final hasTransient = transient != null;
     return Isolate.run(() {
-      // `transient` itself is not sendable; only this plain bool crosses over.
-      final hasTransient = transient != null;
       final usage = !hasTransient
           ? null
           : (StorageAttachmentUsage.readInWorker(databasePath, root)

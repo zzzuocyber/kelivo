@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../../../desktop/macos_window_drag_area.dart';
 import '../../../desktop/hotkeys/chat_action_bus.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/database/business_repository.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/haptics.dart';
