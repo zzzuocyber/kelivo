@@ -103,6 +103,16 @@ class StorageAttachmentUsage {
   final _conversations = <String, Map<String, String>>{};
   final _pending = <String, DateTime>{};
 
+  /// File names (not paths) of every appearance or phone reference. A picture
+  /// can be referenced through a path that no longer resolves — picked from the
+  /// gallery before the app copied it, or restored from a backup taken on
+  /// another install — while the copy under `avatars/` is the one actually on
+  /// screen. Comparing names keeps those copies out of the unused list.
+  late final Set<String> _referenceNames = {
+    for (final path in [..._appearance, ..._temporaryBackground, ..._phone])
+      p.basename(path),
+  };
+
   Set<String> _resolveSet(Set<String> uris) => {
     for (final uri in uris) ..._paths(uri, _root),
   };
@@ -185,11 +195,17 @@ class StorageAttachmentUsage {
     if (_references.hasActiveGenerations && p.isWithin(_root, normalized)) {
       return true;
     }
-    return _appearance.contains(normalized) ||
+    if (_appearance.contains(normalized) ||
         _temporaryBackground.contains(normalized) ||
         _phone.contains(normalized) ||
         _protected.contains(normalized) ||
-        _conversations.containsKey(normalized);
+        _conversations.containsKey(normalized)) {
+      return true;
+    }
+    // Fall back to the file name for references whose path no longer exists on
+    // this install. Only avatars/images/upload hold these names, so a false
+    // positive can only keep an orphan picture, never delete a live one.
+    return _referenceNames.contains(p.basename(normalized));
   }
 
   bool hasReferencesWithin(String directory) => {
