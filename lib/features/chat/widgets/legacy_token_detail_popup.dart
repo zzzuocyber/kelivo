@@ -18,6 +18,7 @@ class LegacyTokenDetailPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final l = AppLocalizations.of(context)!;
     // The old footer reported the final request's tokens, while speed and the
     // timing rows always described the whole reply.
@@ -74,7 +75,12 @@ class LegacyTokenDetailPopup extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 280),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: context.overlaySurface,
+          // Same guard as TokenDetailPopup: `overlaySurface` resolves through
+          // the global theme, so inside a dark conversation-local theme it can
+          // return a light fill and leave the white onSurface text unreadable.
+          color: dark && !context.appColors.layered
+              ? cs.surfaceContainer
+              : context.overlaySurface,
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
