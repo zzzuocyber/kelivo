@@ -4313,6 +4313,81 @@
     },
     "description": "Pluralized title on the ask-user card showing how many questions are being asked; {count} is the number."
   },
+  "tokenDetailPromptTokens": "{count} tokens",
+  "@tokenDetailPromptTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy token detail row showing the prompt token count; {count} is the number of tokens."
+  },
+  "tokenDetailPromptTokensWithCache": "{count} tokens ({cached} cached)",
+  "@tokenDetailPromptTokensWithCache": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cached": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy prompt token row showing the total with the cached portion in parentheses; {count} total, {cached} cached."
+  },
+  "tokenDetailCompletionTokens": "{count} tokens",
+  "@tokenDetailCompletionTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy token detail row showing the completion token count; {count} is the number of tokens."
+  },
+  "tokenDetailReasoningTokens": "{count} tokens",
+  "@tokenDetailReasoningTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy token detail row showing the reasoning token count; {count} is the number of tokens."
+  },
+  "tokenDetailCacheWriteTokens": "{count} cache write tokens",
+  "@tokenDetailCacheWriteTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Legacy token detail row showing the cache write token count; {count} is the number of tokens."
+  },
+  "tokenDetailFirstResponse": "{value}s (first response)",
+  "@tokenDetailFirstResponse": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Legacy token detail row showing seconds from request preparation to the first response event; {value} is the formatted duration in seconds."
+  },
+  "tokenDetailFirstOutput": "{value}s (first output)",
+  "@tokenDetailFirstOutput": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    },
+    "description": "Legacy token detail row showing seconds from request preparation to the first non-empty content; {value} is the formatted duration in seconds."
+  },
+  "tokenDetailCost": "{amount}",
+  "@tokenDetailCost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "description": "Legacy token detail row showing the monetary cost; {amount} is the preformatted cost string."
+  },
   "tokenDetailSpeed": "{value} tok/s",
   "@tokenDetailSpeed": {
     "placeholders": {
@@ -25780,6 +25855,26 @@
     "description": "Title of the mobile display settings subpage for configuring the token label on assistant replies."
   },
   "tokenUsageDetails": "Token usage details",
+  "tokenUsageStyle": "Style",
+  "tokenUsageStyleCurrent": "Current",
+  "tokenUsageStyleLegacy": "Legacy",
+  "tokenUsageStyleCurrentHint": "Pick the metrics to show; tapping opens the full breakdown panel.",
+  "tokenUsageStyleLegacyHint": "A single total that opens the original icon list. Placement and item options below do not apply in legacy style.",
+  "@tokenUsageStyle": {
+    "description": "Heading of the token footer style selector in the token usage display settings."
+  },
+  "@tokenUsageStyleCurrent": {
+    "description": "Style option keeping the current token footer with selectable metrics."
+  },
+  "@tokenUsageStyleLegacy": {
+    "description": "Style option restoring the previous single-total token footer."
+  },
+  "@tokenUsageStyleCurrentHint": {
+    "description": "Explanation shown when the current token footer style is selected."
+  },
+  "@tokenUsageStyleLegacyHint": {
+    "description": "Explanation shown when the legacy token footer style is selected, noting the options below do not apply."
+  },
   "@tokenUsageDetails": {
     "description": "Accessible name of the assistant reply footer button that opens its token usage breakdown."
   },

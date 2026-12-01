@@ -49,13 +49,26 @@ class DesktopTokenUsageSettings extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        const TokenUsagePreview(desktop: true),
+        TokenUsagePreview(desktop: true, legacy: s.useLegacyTokenFooter),
         const SizedBox(height: 16),
         SectionCard(
           radius: 14,
           borderSide: tokenSettingsBorder(context),
           padding: EdgeInsets.zero,
           children: [
+            _Row(
+              label: l.tokenUsageStyle,
+              hint: s.useLegacyTokenFooter
+                  ? l.tokenUsageStyleLegacyHint
+                  : l.tokenUsageStyleCurrentHint,
+              wide: true,
+              control: toggle(
+                l.tokenUsageStyle,
+                s.useLegacyTokenFooter,
+                s.setUseLegacyTokenFooter,
+              ),
+            ),
+            divider,
             _Row(
               label: l.displaySettingsPageShowTokenStatsTitle,
               control: toggle(

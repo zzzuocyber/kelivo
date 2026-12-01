@@ -19360,4 +19360,59 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get tokenUsagePreviewDesktop =>
       '반복문 밖으로 옮겨 세 번의 재시도가 같은 키를 공유하게 하면 서버에서 중복을 식별하고 제거할 수 있습니다.';
+
+  @override
+  String tokenDetailPromptTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailPromptTokensWithCache(int count, int cached) {
+    return '$count tokens ($cached cached)';
+  }
+
+  @override
+  String tokenDetailCompletionTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailReasoningTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailCacheWriteTokens(int count) {
+    return '$count cache write tokens';
+  }
+
+  @override
+  String tokenDetailFirstResponse(String value) {
+    return '$values (first response)';
+  }
+
+  @override
+  String tokenDetailFirstOutput(String value) {
+    return '$values (first output)';
+  }
+
+  @override
+  String tokenDetailCost(String amount) {
+    return '$amount';
+  }
+
+  @override
+  String get tokenUsageStyle => 'Style';
+
+  @override
+  String get tokenUsageStyleCurrent => 'Current';
+
+  @override
+  String get tokenUsageStyleLegacy => 'Legacy';
+
+  @override
+  String get tokenUsageStyleCurrentHint => 'Pick the metrics to show; tapping opens the full breakdown panel.';
+
+  @override
+  String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
 }

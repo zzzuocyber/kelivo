@@ -34677,6 +34677,58 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move it outside the loop so all three retries share the same key and the server can detect duplicates.'**
   String get tokenUsagePreviewDesktop;
+  /// In en, this message translates to:
+  /// **'{count} tokens'**
+  String tokenDetailPromptTokens(int count);
+
+  /// In en, this message translates to:
+  /// **'{count} tokens ({cached} cached)'**
+  String tokenDetailPromptTokensWithCache(int count, int cached);
+
+  /// In en, this message translates to:
+  /// **'{count} tokens'**
+  String tokenDetailCompletionTokens(int count);
+
+  /// In en, this message translates to:
+  /// **'{count} tokens'**
+  String tokenDetailReasoningTokens(int count);
+
+  /// In en, this message translates to:
+  /// **'{count} cache write tokens'**
+  String tokenDetailCacheWriteTokens(int count);
+
+  /// In en, this message translates to:
+  /// **'{value}s (first response)'**
+  String tokenDetailFirstResponse(String value);
+
+  /// In en, this message translates to:
+  /// **'{value}s (first output)'**
+  String tokenDetailFirstOutput(String value);
+
+  /// In en, this message translates to:
+  /// **'{amount}'**
+  String tokenDetailCost(String amount);
+
+  /// In en, this message translates to:
+  /// **'Style'**
+  String tokenUsageStyle;
+
+  /// In en, this message translates to:
+  /// **'Current'**
+  String tokenUsageStyleCurrent;
+
+  /// In en, this message translates to:
+  /// **'Legacy'**
+  String tokenUsageStyleLegacy;
+
+  /// In en, this message translates to:
+  /// **'Pick the metrics to show; tapping opens the full breakdown panel.'**
+  String tokenUsageStyleCurrentHint;
+
+  /// In en, this message translates to:
+  /// **'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.'**
+  String tokenUsageStyleLegacyHint;
+
 }
 
 class _AppLocalizationsDelegate

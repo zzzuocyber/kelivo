@@ -12,9 +12,14 @@ import '../../chat/widgets/message_token_footer.dart';
 import '../../chat/widgets/token_display_widget.dart';
 
 class TokenUsagePreview extends StatelessWidget {
-  const TokenUsagePreview({super.key, required this.desktop});
+  const TokenUsagePreview({
+    super.key,
+    required this.desktop,
+    this.legacy = false,
+  });
 
   final bool desktop;
+  final bool legacy;
   static const data = MessageTokenUsage(
     turn: TokenUsage(
       promptTokens: 12480,
@@ -99,16 +104,20 @@ class TokenUsagePreview extends StatelessWidget {
           const SizedBox(height: 8),
           MessageTokenFooter(
             horizontalInset: 16,
-            placement: s.tokenFooterPlacement,
+            placement: legacy
+                ? TokenFooterPlacement.corner
+                : s.tokenFooterPlacement,
             actions: ExcludeSemantics(child: actions),
-            usage: s.showTokenStats
-                ? TokenFooterLabel(
+            usage: !s.showTokenStats
+                ? null
+                : legacy
+                ? const LegacyTokenLabel(data: data)
+                : TokenFooterLabel(
                     data: data,
                     items: s.tokenFooterItems,
                     wholeTurn: s.showTotalTokens,
                     price: price,
-                  )
-                : null,
+                  ),
           ),
         ],
       ),

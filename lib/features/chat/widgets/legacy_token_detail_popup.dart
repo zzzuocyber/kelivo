@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/providers/settings_provider.dart';
+import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../theme/app_semantic_colors.dart';
+import '../models/message_token_usage.dart';
+
+/// The usage breakdown as it looked before the typography rework: a flat card
+/// that hugs its widest row, one icon + one line per metric.
+class LegacyTokenDetailPopup extends StatelessWidget {
+  const LegacyTokenDetailPopup({super.key, required this.data});
+
+  final MessageTokenUsage data;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    // The old footer reported the final request's tokens, while speed and the
+    // timing rows always described the whole reply.
+    final u = data.forScope(false);
+    final rows = <Widget>[];
+    void add(IconData icon, String text) =>
+        rows.add(_buildRow(icon: icon, text: text, cs: cs));
+
+    if (u.promptTokens > 0) {
+      add(
+        Lucide.ArrowUp,
+        u.cachedTokens > 0
+            ? l.tokenDetailPromptTokensWithCache(u.promptTokens, u.cachedTokens)
+            : l.tokenDetailPromptTokens(u.promptTokens),
+      );
+    }
+    if (u.completionTokens > 0) {
+      add(Lucide.ArrowDown, l.tokenDetailCompletionTokens(u.completionTokens));
+    }
+    if (u.reasoningTokens > 0) {
+      add(Lucide.Brain, l.tokenDetailReasoningTokens(u.reasoningTokens));
+    }
+    if (u.cacheWriteTokens > 0) {
+      add(Lucide.Database, l.tokenDetailCacheWriteTokens(u.cacheWriteTokens));
+    }
+    if (data.speed case final speed?) {
+      add(Lucide.Zap, l.tokenDetailSpeed(speed.toStringAsFixed(1)));
+    }
+    if (data.firstResponseMs case final ms? when ms >= 0) {
+      add(
+        Lucide.Activity,
+        l.tokenDetailFirstResponse((ms / 1000).toStringAsFixed(2)),
+      );
+    }
+    if (data.firstTokenMs case final ms? when ms >= 0) {
+      add(
+        Lucide.Timer,
+        l.tokenDetailFirstOutput((ms / 1000).toStringAsFixed(2)),
+      );
+    }
+    if (data.durationMs case final ms? when ms > 0) {
+      add(Lucide.clock, l.tokenDetailDuration((ms / 1000).toStringAsFixed(1)));
+    }
+    final price = context.select<SettingsProvider, UsagePrice?>(
+      (s) => data.resolveModel(s).price,
+    );
+    if (tokenCost(u, price) case final cost?) {
+      add(Lucide.Coins, l.tokenDetailCost(cost));
+    }
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 280),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.overlaySurface,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: cs.shadow.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+            BoxShadow(
+              color: cs.shadow.withValues(alpha: 0.06),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          primary: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 4),
+                  rows[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow({
+    required IconData icon,
+    required String text,
+    required ColorScheme cs,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: cs.onSurface.withValues(alpha: 0.5)),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: cs.onSurface.withValues(alpha: 0.8),
+            ),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -18699,6 +18699,61 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
+
+  @override
+  String tokenDetailPromptTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailPromptTokensWithCache(int count, int cached) {
+    return '$count tokens（缓存 $cached）';
+  }
+
+  @override
+  String tokenDetailCompletionTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailReasoningTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailCacheWriteTokens(int count) {
+    return '$count 缓存写入 tokens';
+  }
+
+  @override
+  String tokenDetailFirstResponse(String value) {
+    return '$values（首响应）';
+  }
+
+  @override
+  String tokenDetailFirstOutput(String value) {
+    return '$values（首输出）';
+  }
+
+  @override
+  String tokenDetailCost(String amount) {
+    return '$amount';
+  }
+
+  @override
+  String get tokenUsageStyle => '样式';
+
+  @override
+  String get tokenUsageStyleCurrent => '新版';
+
+  @override
+  String get tokenUsageStyleLegacy => '旧版';
+
+  @override
+  String get tokenUsageStyleCurrentHint => '可选择显示哪些项目，点开是完整明细面板。';
+
+  @override
+  String get tokenUsageStyleLegacyHint => '只显示总用量，点开是图标明细列表。下方的位置与显示项目在旧版样式下不生效。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37354,6 +37409,61 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
+
+  @override
+  String tokenDetailPromptTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailPromptTokensWithCache(int count, int cached) {
+    return '$count tokens ($cached cached)';
+  }
+
+  @override
+  String tokenDetailCompletionTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailReasoningTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailCacheWriteTokens(int count) {
+    return '$count cache write tokens';
+  }
+
+  @override
+  String tokenDetailFirstResponse(String value) {
+    return '$values (first response)';
+  }
+
+  @override
+  String tokenDetailFirstOutput(String value) {
+    return '$values (first output)';
+  }
+
+  @override
+  String tokenDetailCost(String amount) {
+    return '$amount';
+  }
+
+  @override
+  String get tokenUsageStyle => 'Style';
+
+  @override
+  String get tokenUsageStyleCurrent => 'Current';
+
+  @override
+  String get tokenUsageStyleLegacy => 'Legacy';
+
+  @override
+  String get tokenUsageStyleCurrentHint => 'Pick the metrics to show; tapping opens the full breakdown panel.';
+
+  @override
+  String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56211,4 +56321,59 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到迴圈外，三次重試共用同一個鍵，伺服器就能識別並去重。';
+
+  @override
+  String tokenDetailPromptTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailPromptTokensWithCache(int count, int cached) {
+    return '$count tokens ($cached cached)';
+  }
+
+  @override
+  String tokenDetailCompletionTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailReasoningTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tokenDetailCacheWriteTokens(int count) {
+    return '$count cache write tokens';
+  }
+
+  @override
+  String tokenDetailFirstResponse(String value) {
+    return '$values (first response)';
+  }
+
+  @override
+  String tokenDetailFirstOutput(String value) {
+    return '$values (first output)';
+  }
+
+  @override
+  String tokenDetailCost(String amount) {
+    return '$amount';
+  }
+
+  @override
+  String get tokenUsageStyle => 'Style';
+
+  @override
+  String get tokenUsageStyleCurrent => 'Current';
+
+  @override
+  String get tokenUsageStyleLegacy => 'Legacy';
+
+  @override
+  String get tokenUsageStyleCurrentHint => 'Pick the metrics to show; tapping opens the full breakdown panel.';
+
+  @override
+  String get tokenUsageStyleLegacyHint => 'A single total that opens the original icon list. Placement and item options below do not apply in legacy style.';
 }

@@ -253,6 +253,8 @@ class SettingsProvider extends ChangeNotifier {
       'display_show_total_tokens_v1';
   static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
   static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
+  static const _tokenFooterLegacyStyleKey =
+      'display_token_footer_legacy_style_v1';
   static const String _usageCurrencyKey = 'usage_display_currency_v1';
   static const String _usageCnyPerUsdKey = 'usage_cny_per_usd_v1';
   static const String _displayShowUserNameTimestampKey =
@@ -1203,6 +1205,8 @@ class SettingsProvider extends ChangeNotifier {
     _tokenFooterItems = items.isEmpty
         ? const {TokenFooterItem.total}
         : Set.unmodifiable(items);
+    _useLegacyTokenFooter =
+        prefs.getBool(_tokenFooterLegacyStyleKey) ?? true;
     final usageCurrency = prefs.getString(_usageCurrencyKey);
     _usageCurrency = UsageCurrency(
       display: UsageCurrency.supported.contains(usageCurrency)
@@ -5981,6 +5985,18 @@ Requirements:
 
   Set<TokenFooterItem> _tokenFooterItems = const {TokenFooterItem.total};
   Set<TokenFooterItem> get tokenFooterItems => _tokenFooterItems;
+
+  /// Legacy footer: one faint total label that opens the original icon list.
+  /// The placement and item options only apply to the current style.
+  bool _useLegacyTokenFooter = true;
+  bool get useLegacyTokenFooter => _useLegacyTokenFooter;
+  Future<void> setUseLegacyTokenFooter(bool v) async {
+    if (_useLegacyTokenFooter == v) return;
+    _useLegacyTokenFooter = v;
+    notifyListeners();
+    await _preferences.setBool(_tokenFooterLegacyStyleKey, v);
+  }
+
   Future<void> toggleTokenFooterItem(TokenFooterItem item) async {
     final items = {..._tokenFooterItems};
     if (!items.add(item)) items.remove(item);

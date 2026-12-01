@@ -3383,10 +3383,13 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final showModelTimestamp = context.select<SettingsProvider, bool>(
       (s) => s.showModelTimestamp,
     );
+    // The legacy footer always sat on the action row's trailing edge.
     final footerPlacement = context
-        .select<SettingsProvider, TokenFooterPlacement>(
-          (s) => s.tokenFooterPlacement,
-        );
+        .select<SettingsProvider, bool>((s) => s.useLegacyTokenFooter)
+        ? TokenFooterPlacement.corner
+        : context.select<SettingsProvider, TokenFooterPlacement>(
+            (s) => s.tokenFooterPlacement,
+          );
     final enableAssistantMarkdown = context.select<SettingsProvider, bool>(
       (s) => s.enableAssistantMarkdown,
     );

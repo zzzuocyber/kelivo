@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../utils/platform_utils.dart';
 import '../models/message_token_usage.dart';
+import 'legacy_token_detail_popup.dart';
 import 'message_token_footer.dart';
 import 'token_detail_popup.dart';
 
@@ -95,7 +96,11 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
     _animController!.forward(from: wasShowing ? null : 0);
   }
 
-  Widget _buildPopup(BuildContext context, OverlayChildLayoutInfo info) {
+  Widget _buildPopup(
+    BuildContext context,
+    OverlayChildLayoutInfo info,
+    bool legacy,
+  ) {
     final desktop = PlatformUtils.isDesktopTarget;
     final animation = _curvedAnim!;
     // Match the root overlay's bounds, including keyboard insets that the
@@ -137,7 +142,9 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
                 onHoverExit: _hoverExit,
                 child: TapRegion(
                   groupId: this,
-                  child: TokenDetailPopup(data: widget.data),
+                  child: legacy
+                      ? LegacyTokenDetailPopup(data: widget.data)
+                      : TokenDetailPopup(data: widget.data),
                 ),
               ),
             ),
@@ -235,26 +242,31 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
   @override
   Widget build(BuildContext context) {
     final desktop = PlatformUtils.isDesktopTarget;
+    final legacy = context.select<SettingsProvider, bool>(
+      (s) => s.useLegacyTokenFooter,
+    );
     final items = context.select<SettingsProvider, Set<TokenFooterItem>>(
       (s) => s.tokenFooterItems,
     );
     final wholeTurn = context.select<SettingsProvider, bool>(
       (s) => s.showTotalTokens,
     );
-    final price = items.contains(TokenFooterItem.cost)
+    final price = !legacy && items.contains(TokenFooterItem.cost)
         ? context.select<SettingsProvider, UsagePrice?>(
             (s) => widget.data.resolveModel(s).price,
           )
         : null;
-    Widget label = TokenFooterLabel(
-      data: widget.data,
-      items: items,
-      wholeTurn: wholeTurn,
-      price: price,
-      active: _isShowing,
-      focusNode: _triggerFocus,
-      onTap: _activatePopup,
-    );
+    Widget label = legacy
+        ? LegacyTokenLabel(data: widget.data, onTap: _activatePopup)
+        : TokenFooterLabel(
+            data: widget.data,
+            items: items,
+            wholeTurn: wholeTurn,
+            price: price,
+            active: _isShowing,
+            focusNode: _triggerFocus,
+            onTap: _activatePopup,
+          );
     if (desktop) {
       label = MouseRegion(
         onEnter: (_) => _hoverEnter(target: true),
@@ -270,7 +282,8 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
       child: OverlayPortal.overlayChildLayoutBuilder(
         controller: _popupController,
         overlayLocation: OverlayChildLocation.rootOverlay,
-        overlayChildBuilder: _buildPopup,
+        overlayChildBuilder: (context, info) =>
+            _buildPopup(context, info, legacy),
         child: TapRegion(
           groupId: this,
           onTapOutside: desktop && _isShowing ? (_) => _hidePopup() : null,
@@ -371,6 +384,39 @@ class TokenFooterLabel extends StatelessWidget {
             widthFactor: 1,
             heightFactor: 1,
             child: label,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The footer label as it looked before the typography rework: one faint
+/// "133 tokens" line, no capsule, no press feedback, no optional metrics.
+class LegacyTokenLabel extends StatelessWidget {
+  const LegacyTokenLabel({super.key, required this.data, this.onTap});
+
+  final MessageTokenUsage data;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        // Same gutter padding as the current label so both styles share the
+        // footer's alignment maths and end exactly on the message edge.
+        padding: const EdgeInsets.symmetric(
+          horizontal: MessageTokenFooter.labelPadding,
+        ),
+        child: Text(
+          l.tokenDetailTotalTokens(data.forScope(false).totalTokens.toString()),
+          style: TextStyle(
+            fontSize: 11,
+            color: cs.onSurface.withValues(alpha: .5),
           ),
         ),
       ),
