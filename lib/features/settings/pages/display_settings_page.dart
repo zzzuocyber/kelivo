@@ -1893,22 +1893,9 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
+          _header(context, l10n.displaySettingsGroupThinkingTools, first: true),
           SectionCard(
             children: [
-              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
-                _iosSwitchRow(
-                  context,
-                  icon: Lucide.TextSelect,
-                  label: l10n.displaySettingsPageIosNativeSelectionMenuTitle,
-                  subtitle:
-                      l10n.displaySettingsPageIosNativeSelectionMenuSubtitle,
-                  value: sp.iosNativeSelectionMenuEnabled,
-                  onChanged: (v) => context
-                      .read<SettingsProvider>()
-                      .setIosNativeSelectionMenuEnabled(v),
-                ),
-                _iosDivider(context),
-              ],
               _iosSwitchRow(
                 context,
                 icon: Lucide.Brain,
@@ -1955,17 +1942,11 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
                 onChanged: (v) =>
                     context.read<SettingsProvider>().setShowBrowserPageCards(v),
               ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.TextSelect,
-                label: l10n.displaySettingsPageInsertSuggestionOnlyTitle,
-                value: sp.insertSuggestionOnTapOnly,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setInsertSuggestionOnTapOnly(v),
-              ),
-              _iosDivider(context),
+            ],
+          ),
+          _header(context, l10n.displaySettingsGroupMessageEditing),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.FoldVertical,
@@ -1995,6 +1976,29 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
               _iosDivider(context),
               _iosSwitchRow(
                 context,
+                icon: Lucide.TextSelect,
+                label: l10n.displaySettingsPageInsertSuggestionOnlyTitle,
+                value: sp.insertSuggestionOnTapOnly,
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setInsertSuggestionOnTapOnly(v),
+              ),
+              _iosDivider(context),
+              _iosSwitchRow(
+                context,
+                icon: Lucide.Pencil,
+                label: l10n
+                    .displaySettingsPageEditAssistantKeepThinkingToolCardsTitle,
+                tip: l10n
+                    .displaySettingsPageEditAssistantKeepThinkingToolCardsSubtitle,
+                value: sp.keepThinkingAndToolCardsWhenEditingAssistant,
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setKeepThinkingAndToolCardsWhenEditingAssistant(v),
+              ),
+              _iosDivider(context),
+              _iosSwitchRow(
+                context,
                 icon: Lucide.RefreshCw,
                 label: l10n
                     .displaySettingsPageRegenerateDeleteTrailingMessagesTitle,
@@ -2013,62 +2017,52 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
                     .read<SettingsProvider>()
                     .setShowRegenerateConfirmDialog(v),
               ),
-              _iosDivider(context),
+            ],
+          ),
+          _header(context, l10n.displaySettingsGroupConversationStartup),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.GitFork,
                 label: l10n.displaySettingsPageForkKeepMessageVersionsTitle,
                 value: sp.forkKeepMessageVersions,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setForkKeepMessageVersions(v),
+                onChanged: (v) =>
+                    context.read<SettingsProvider>().setForkKeepMessageVersions(v),
               ),
               _iosDivider(context),
               _iosSwitchRow(
                 context,
-                icon: Lucide.Pencil,
-                label: l10n
-                    .displaySettingsPageEditAssistantKeepThinkingToolCardsTitle,
-                tip: l10n
-                    .displaySettingsPageEditAssistantKeepThinkingToolCardsSubtitle,
-                value: sp.keepThinkingAndToolCardsWhenEditingAssistant,
+                icon: Lucide.MessageCirclePlus,
+                label: l10n.displaySettingsPageNewChatOnLaunchTitle,
+                value: sp.newChatOnLaunch,
+                onChanged: (v) =>
+                    context.read<SettingsProvider>().setNewChatOnLaunch(v),
+              ),
+              _iosDivider(context),
+              _iosSwitchRow(
+                context,
+                icon: Lucide.Shuffle,
+                label: l10n.displaySettingsPageNewChatOnAssistantSwitchTitle,
+                value: sp.newChatOnAssistantSwitch,
                 onChanged: (v) => context
                     .read<SettingsProvider>()
-                    .setKeepThinkingAndToolCardsWhenEditingAssistant(v),
+                    .setNewChatOnAssistantSwitch(v),
               ),
-              if (defaultTargetPlatform == TargetPlatform.android ||
-                  defaultTargetPlatform == TargetPlatform.iOS) ...[
-                _iosDivider(context),
-                _iosSwitchRow(
-                  context,
-                  icon: Lucide.Sun,
-                  label:
-                      l10n.displaySettingsPageKeepScreenOnDuringGenerationTitle,
-                  tip: l10n
-                      .displaySettingsPageKeepScreenOnDuringGenerationSubtitle,
-                  value: sp.keepScreenOnDuringGeneration,
-                  onChanged: (v) => context
-                      .read<SettingsProvider>()
-                      .setKeepScreenOnDuringGeneration(v),
-                ),
-              ],
               _iosDivider(context),
-              _iosNavRow(
+              _iosSwitchRow(
                 context,
-                icon: Lucide.ChevronRight,
-                label: l10n.displaySettingsPageMessageNavButtonsTitle,
-                detailBuilder: (_) =>
-                    Text(switch (sp.mobileMessageNavButtonsMode) {
-                      MobileMessageNavButtonsMode.always =>
-                        l10n.displaySettingsPageMessageNavButtonsModeAlways,
-                      MobileMessageNavButtonsMode.scroll =>
-                        l10n.displaySettingsPageMessageNavButtonsModeScroll,
-                      MobileMessageNavButtonsMode.never =>
-                        l10n.displaySettingsPageMessageNavButtonsModeNever,
-                    }),
-                onTap: () => _showMobileMessageNavModeSheet(context),
+                icon: Lucide.Trash2,
+                label: l10n.displaySettingsPageNewChatAfterDeleteTitle,
+                value: sp.newChatAfterDelete,
+                onChanged: (v) =>
+                    context.read<SettingsProvider>().setNewChatAfterDelete(v),
               ),
-              _iosDivider(context),
+            ],
+          ),
+          _header(context, l10n.displaySettingsGroupSidebarList),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.Calendar,
@@ -2109,35 +2103,11 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
                     .read<SettingsProvider>()
                     .setKeepAssistantListExpandedOnSidebarClose(v),
               ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Shuffle,
-                label: l10n.displaySettingsPageNewChatOnAssistantSwitchTitle,
-                value: sp.newChatOnAssistantSwitch,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setNewChatOnAssistantSwitch(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Trash2,
-                label: l10n.displaySettingsPageNewChatAfterDeleteTitle,
-                value: sp.newChatAfterDelete,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setNewChatAfterDelete(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.MessageCirclePlus,
-                label: l10n.displaySettingsPageNewChatOnLaunchTitle,
-                value: sp.newChatOnLaunch,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setNewChatOnLaunch(v),
-              ),
-              _iosDivider(context),
+            ],
+          ),
+          _header(context, l10n.displaySettingsGroupInputAttachments),
+          SectionCard(
+            children: [
               _iosSwitchRow(
                 context,
                 icon: Lucide.CornerDownLeft,
@@ -2159,8 +2129,58 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
                 _iosDivider(context),
                 const _LongPasteAsFileThresholdRow(),
               ],
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
+                _iosDivider(context),
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.TextSelect,
+                  label: l10n.displaySettingsPageIosNativeSelectionMenuTitle,
+                  subtitle:
+                      l10n.displaySettingsPageIosNativeSelectionMenuSubtitle,
+                  value: sp.iosNativeSelectionMenuEnabled,
+                  onChanged: (v) => context
+                      .read<SettingsProvider>()
+                      .setIosNativeSelectionMenuEnabled(v),
+                ),
+              ],
               _iosDivider(context),
               const TextAttachmentLimitRow(),
+            ],
+          ),
+          _header(context, l10n.displaySettingsGroupInterfaceDevice),
+          SectionCard(
+            children: [
+              _iosNavRow(
+                context,
+                icon: Lucide.ChevronRight,
+                label: l10n.displaySettingsPageMessageNavButtonsTitle,
+                detailBuilder: (_) =>
+                    Text(switch (sp.mobileMessageNavButtonsMode) {
+                      MobileMessageNavButtonsMode.always =>
+                        l10n.displaySettingsPageMessageNavButtonsModeAlways,
+                      MobileMessageNavButtonsMode.scroll =>
+                        l10n.displaySettingsPageMessageNavButtonsModeScroll,
+                      MobileMessageNavButtonsMode.never =>
+                        l10n.displaySettingsPageMessageNavButtonsModeNever,
+                    }),
+                onTap: () => _showMobileMessageNavModeSheet(context),
+              ),
+              if (defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.iOS) ...[
+                _iosDivider(context),
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.Sun,
+                  label:
+                      l10n.displaySettingsPageKeepScreenOnDuringGenerationTitle,
+                  tip: l10n
+                      .displaySettingsPageKeepScreenOnDuringGenerationSubtitle,
+                  value: sp.keepScreenOnDuringGeneration,
+                  onChanged: (v) => context
+                      .read<SettingsProvider>()
+                      .setKeepScreenOnDuringGeneration(v),
+                ),
+              ],
             ],
           ),
         ],

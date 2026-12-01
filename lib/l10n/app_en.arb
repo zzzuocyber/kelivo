@@ -26031,5 +26031,25 @@
   },
   "@displaySettingsGroupImagesFiles": {
     "description": "Group title for image and produced-file switches."
+  },
+  "displaySettingsGroupMessageEditing": "Messages & editing",
+  "displaySettingsGroupConversationStartup": "Conversations & startup",
+  "displaySettingsGroupSidebarList": "Sidebar & lists",
+  "displaySettingsGroupInputAttachments": "Input & attachments",
+  "displaySettingsGroupInterfaceDevice": "Interface & device",
+  "@displaySettingsGroupMessageEditing": {
+    "description": "Group title for message collapsing, editing and regenerate switches."
+  },
+  "@displaySettingsGroupConversationStartup": {
+    "description": "Group title for fork, new-chat and startup switches."
+  },
+  "@displaySettingsGroupSidebarList": {
+    "description": "Group title for sidebar and chat list switches."
+  },
+  "@displaySettingsGroupInputAttachments": {
+    "description": "Group title for input, paste and attachment switches."
+  },
+  "@displaySettingsGroupInterfaceDevice": {
+    "description": "Group title for message navigation and device switches."
   }
 }

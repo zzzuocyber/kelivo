@@ -18769,6 +18769,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displaySettingsGroupImagesFiles => '图片与文件';
+
+  @override
+  String get displaySettingsGroupMessageEditing => '消息与编辑';
+
+  @override
+  String get displaySettingsGroupConversationStartup => '对话与启动';
+
+  @override
+  String get displaySettingsGroupSidebarList => '侧栏与列表';
+
+  @override
+  String get displaySettingsGroupInputAttachments => '输入与附件';
+
+  @override
+  String get displaySettingsGroupInterfaceDevice => '界面与设备';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37494,6 +37509,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get displaySettingsGroupImagesFiles => '图片与文件';
+
+  @override
+  String get displaySettingsGroupMessageEditing => '消息与编辑';
+
+  @override
+  String get displaySettingsGroupConversationStartup => '对话与启动';
+
+  @override
+  String get displaySettingsGroupSidebarList => '侧栏与列表';
+
+  @override
+  String get displaySettingsGroupInputAttachments => '输入与附件';
+
+  @override
+  String get displaySettingsGroupInterfaceDevice => '界面与设备';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56421,4 +56451,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get displaySettingsGroupImagesFiles => '圖片與檔案';
+
+  @override
+  String get displaySettingsGroupMessageEditing => '訊息與編輯';
+
+  @override
+  String get displaySettingsGroupConversationStartup => '對話與啟動';
+
+  @override
+  String get displaySettingsGroupSidebarList => '側欄與列表';
+
+  @override
+  String get displaySettingsGroupInputAttachments => '輸入與附件';
+
+  @override
+  String get displaySettingsGroupInterfaceDevice => '介面與裝置';
 }

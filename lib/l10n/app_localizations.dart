@@ -34749,6 +34749,26 @@ abstract class AppLocalizations {
   /// **'Images & files'**
   String get displaySettingsGroupImagesFiles;
 
+  /// In en, this message translates to:
+  /// **'Messages & editing'**
+  String get displaySettingsGroupMessageEditing;
+
+  /// In en, this message translates to:
+  /// **'Conversations & startup'**
+  String get displaySettingsGroupConversationStartup;
+
+  /// In en, this message translates to:
+  /// **'Sidebar & lists'**
+  String get displaySettingsGroupSidebarList;
+
+  /// In en, this message translates to:
+  /// **'Input & attachments'**
+  String get displaySettingsGroupInputAttachments;
+
+  /// In en, this message translates to:
+  /// **'Interface & device'**
+  String get displaySettingsGroupInterfaceDevice;
+
 }
 
 class _AppLocalizationsDelegate

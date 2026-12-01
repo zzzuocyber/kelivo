@@ -7087,5 +7087,10 @@
   "displaySettingsGroupAssistantMessages": "助手消息",
   "displaySettingsGroupTokenUsage": "Token 与用量",
   "displaySettingsGroupThinkingTools": "思考与工具",
-  "displaySettingsGroupImagesFiles": "图片与文件"
+  "displaySettingsGroupImagesFiles": "图片与文件",
+  "displaySettingsGroupMessageEditing": "消息与编辑",
+  "displaySettingsGroupConversationStartup": "对话与启动",
+  "displaySettingsGroupSidebarList": "侧栏与列表",
+  "displaySettingsGroupInputAttachments": "输入与附件",
+  "displaySettingsGroupInterfaceDevice": "界面与设备"
 }

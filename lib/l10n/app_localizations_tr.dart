@@ -20141,4 +20141,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get displaySettingsGroupImagesFiles => 'Images & files';
+
+  @override
+  String get displaySettingsGroupMessageEditing => 'Messages & editing';
+
+  @override
+  String get displaySettingsGroupConversationStartup => 'Conversations & startup';
+
+  @override
+  String get displaySettingsGroupSidebarList => 'Sidebar & lists';
+
+  @override
+  String get displaySettingsGroupInputAttachments => 'Input & attachments';
+
+  @override
+  String get displaySettingsGroupInterfaceDevice => 'Interface & device';
 }

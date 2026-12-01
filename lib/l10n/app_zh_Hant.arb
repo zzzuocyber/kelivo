@@ -5787,5 +5787,10 @@
   "displaySettingsGroupAssistantMessages": "助手訊息",
   "displaySettingsGroupTokenUsage": "Token 與用量",
   "displaySettingsGroupThinkingTools": "思考與工具",
-  "displaySettingsGroupImagesFiles": "圖片與檔案"
+  "displaySettingsGroupImagesFiles": "圖片與檔案",
+  "displaySettingsGroupMessageEditing": "訊息與編輯",
+  "displaySettingsGroupConversationStartup": "對話與啟動",
+  "displaySettingsGroupSidebarList": "側欄與列表",
+  "displaySettingsGroupInputAttachments": "輸入與附件",
+  "displaySettingsGroupInterfaceDevice": "介面與裝置"
 }
