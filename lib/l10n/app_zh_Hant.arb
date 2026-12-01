@@ -5803,5 +5803,10 @@
   "storageSpaceGroupContent": "內容與檔案",
   "storageSpaceGroupWorkspace": "工作區與執行環境",
   "storageSpaceGroupCache": "快取與其他",
-  "storageSpaceGroupChat": "聊天資料"
+  "storageSpaceGroupChat": "聊天資料",
+  "modelSpecFormPeakPricing": "峰谷時段",
+  "modelSpecFormPeakPricingHint": "開啟後輸入與輸出分別按峰時、谷時定價。",
+  "modelSpecFormOffPeakWindow": "谷時段",
+  "modelSpecFormPeakPrice": "峰",
+  "modelSpecFormOffPeakPrice": "谷"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:Kelivo/theme/app_font_weights.dart';
 
 import '../../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -19,6 +20,8 @@ class LimitsPricingSection extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final l10n = AppLocalizations.of(context)!;
+        final cs = Theme.of(context).colorScheme;
+        final peak = controller.peakEnabled;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -71,28 +74,62 @@ class LimitsPricingSection extends StatelessWidget {
               overridden: controller.isOverridden(ModelSpecField.pricing),
               onReset: () => controller.reset(ModelSpecField.pricing),
             ),
-            IosFormTextField(
-              key: const ValueKey('model-spec-pricing-input'),
-              label: l10n.modelSpecFormPricingInput,
-              controller: controller.pricingInputController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+            if (peak)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                child: Text(
+                  l10n.modelSpecFormPeakPricing,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: AppFontWeights.medium,
+                    color: cs.primary,
+                  ),
+                ),
               ),
-              textAlign: TextAlign.right,
-              fieldWidth: kModelSpecValueFieldWidth,
-              onChanged: (raw) => _setDouble(raw, controller.setPricingInput),
-            ),
-            IosFormTextField(
-              key: const ValueKey('model-spec-pricing-output'),
-              label: l10n.modelSpecFormPricingOutput,
-              controller: controller.pricingOutputController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+            if (peak) ...[
+              _DualPriceRow(
+                label: l10n.modelSpecFormPricingInput,
+                peakController: controller.pricingInputPeakController,
+                offPeakController: controller.pricingInputController,
+                onPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingInputPeak),
+                onOffPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingInput),
               ),
-              textAlign: TextAlign.right,
-              fieldWidth: kModelSpecValueFieldWidth,
-              onChanged: (raw) => _setDouble(raw, controller.setPricingOutput),
-            ),
+              _DualPriceRow(
+                label: l10n.modelSpecFormPricingOutput,
+                peakController: controller.pricingOutputPeakController,
+                offPeakController: controller.pricingOutputController,
+                onPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingOutputPeak),
+                onOffPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingOutput),
+              ),
+            ] else ...[
+              IosFormTextField(
+                key: const ValueKey('model-spec-pricing-input'),
+                label: l10n.modelSpecFormPricingInput,
+                controller: controller.pricingInputController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.right,
+                fieldWidth: kModelSpecValueFieldWidth,
+                onChanged: (raw) => _setDouble(raw, controller.setPricingInput),
+              ),
+              IosFormTextField(
+                key: const ValueKey('model-spec-pricing-output'),
+                label: l10n.modelSpecFormPricingOutput,
+                controller: controller.pricingOutputController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.right,
+                fieldWidth: kModelSpecValueFieldWidth,
+                onChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingOutput),
+              ),
+            ],
             IosFormTextField(
               key: const ValueKey('model-spec-pricing-cache-read'),
               label: l10n.modelSpecFormPricingCacheRead,
@@ -155,5 +192,80 @@ class LimitsPricingSection extends StatelessWidget {
     }
     final value = double.tryParse(trimmed);
     if (value != null) set(value);
+  }
+}
+
+/// Peak and off-peak prices on one line, peak first, each field labelled by its
+/// placeholder so the row keeps the single-label layout of the plain fields.
+class _DualPriceRow extends StatelessWidget {
+  const _DualPriceRow({
+    required this.label,
+    required this.peakController,
+    required this.offPeakController,
+    required this.onPeakChanged,
+    required this.onOffPeakChanged,
+  });
+
+  final String label;
+  final TextEditingController peakController;
+  final TextEditingController offPeakController;
+  final ValueChanged<String> onPeakChanged;
+  final ValueChanged<String> onOffPeakChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: AppFontWeights.medium,
+                color: cs.onSurface.withValues(alpha: 0.85),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          _field(
+            controller: peakController,
+            hintText: l10n.modelSpecFormPeakPrice,
+            onChanged: onPeakChanged,
+          ),
+          const SizedBox(width: 8),
+          _field(
+            controller: offPeakController,
+            hintText: l10n.modelSpecFormOffPeakPrice,
+            onChanged: onOffPeakChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _field({
+    required TextEditingController controller,
+    required String hintText,
+    required ValueChanged<String> onChanged,
+  }) {
+    return SizedBox(
+      width: 68,
+      child: IosFormTextField(
+        label: '',
+        controller: controller,
+        hintText: hintText,
+        inlineLabel: false,
+        outerPadding: EdgeInsets.zero,
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: onChanged,
+      ),
+    );
   }
 }

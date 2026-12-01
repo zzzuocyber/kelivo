@@ -20,6 +20,7 @@ class MessageTokenUsage {
     this.firstTokenMs,
     this.providerId,
     this.modelId,
+    this.timestamp,
   });
 
   MessageTokenUsage.fromMessage(ChatMessage message)
@@ -30,12 +31,17 @@ class MessageTokenUsage {
       firstResponseMs = message.firstResponseMs,
       firstTokenMs = message.firstTokenMs,
       providerId = message.providerId,
-      modelId = message.modelId;
+      modelId = message.modelId,
+      timestamp = message.timestamp;
 
   final TokenUsage turn;
   final TokenUsage? last;
   final int? requests, durationMs, firstResponseMs, firstTokenMs;
   final String? providerId, modelId;
+
+  /// When the reply was stored: split pricing picks its side from this rather
+  /// than from the moment the card happens to be drawn.
+  final DateTime? timestamp;
 
   TokenUsage get _turnUsage => requests == 1 ? turn.withInferredSplit() : turn;
 
@@ -73,6 +79,7 @@ class MessageTokenUsage {
         topUpRate: config.topUpRate,
         topUpCurrency: config.topUpCurrency,
         currency: settings.usageCurrency,
+        at: timestamp,
       ),
     );
   }

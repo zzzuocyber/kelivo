@@ -26124,5 +26124,25 @@
   "storageSpaceGroupChat": "Chat data",
   "@storageSpaceGroupChat": {
     "description": "Heading of the storage card that lists chat databases, old chat data, snapshots and restore traces."
+  },
+  "modelSpecFormPeakPricing": "Peak and off-peak hours",
+  "@modelSpecFormPeakPricing": {
+    "description": "Switch in the model's basic settings that splits input and output into peak and off-peak prices."
+  },
+  "modelSpecFormPeakPricingHint": "Charges input and output separately for peak and off-peak hours.",
+  "@modelSpecFormPeakPricingHint": {
+    "description": "One-line explanation under the peak/off-peak switch."
+  },
+  "modelSpecFormOffPeakWindow": "Off-peak hours",
+  "@modelSpecFormOffPeakWindow": {
+    "description": "Label of the two time fields that bound the discounted window."
+  },
+  "modelSpecFormPeakPrice": "Peak",
+  "@modelSpecFormPeakPrice": {
+    "description": "Placeholder inside the peak price field."
+  },
+  "modelSpecFormOffPeakPrice": "Off",
+  "@modelSpecFormOffPeakPrice": {
+    "description": "Placeholder inside the off-peak price field."
   }
 }

@@ -7947,6 +7947,16 @@ abstract class AppLocalizations {
   /// **'Pricing / 1M'**
   String get modelSpecFormPricingSection;
 
+  String get modelSpecFormPeakPricing;
+
+  String get modelSpecFormPeakPricingHint;
+
+  String get modelSpecFormOffPeakWindow;
+
+  String get modelSpecFormPeakPrice;
+
+  String get modelSpecFormOffPeakPrice;
+
   /// Text field label for the input token price in the pricing section.
   ///
   /// In en, this message translates to:

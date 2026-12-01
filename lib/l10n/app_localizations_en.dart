@@ -4378,6 +4378,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelSpecFormPricingSection => 'Pricing / 1M';
 
   @override
+  String get modelSpecFormPeakPricing => 'Peak and off-peak hours';
+
+  @override
+  String get modelSpecFormPeakPricingHint =>
+      'Charges input and output separately for peak and off-peak hours.';
+
+  @override
+  String get modelSpecFormOffPeakWindow => 'Off-peak hours';
+
+  @override
+  String get modelSpecFormPeakPrice => 'Peak';
+
+  @override
+  String get modelSpecFormOffPeakPrice => 'Off';
+
+  @override
   String get modelSpecFormPricingInput => 'Input';
 
   @override

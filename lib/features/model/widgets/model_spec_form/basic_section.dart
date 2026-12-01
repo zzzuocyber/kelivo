@@ -7,6 +7,7 @@ import '../../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../../icons/lucide_adapter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/ios_form_text_field.dart';
+import '../../../../shared/widgets/ios_settings_rows.dart';
 import '../../../../shared/widgets/ios_tactile.dart';
 import '../../../../shared/widgets/sliding_segmented_tabs.dart';
 import '../../../../shared/widgets/snackbar.dart';
@@ -88,6 +89,67 @@ class BasicSection extends StatelessWidget {
               onChanged: controller.setDisplayName,
             ),
             const SizedBox(height: 8),
+            // Media models never show the pricing card, so the switch would
+            // have nothing to drive.
+            if (!media) ...[
+              IosSwitchRow(
+                key: const ValueKey('model-spec-peak-enabled'),
+                icon: Lucide.Clock,
+                label: l10n.modelSpecFormPeakPricing,
+                subtitle: l10n.modelSpecFormPeakPricingHint,
+                value: controller.peakEnabled,
+                onChanged: controller.setPeakEnabled,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 2,
+                ),
+              ),
+              if (controller.peakEnabled)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.modelSpecFormOffPeakWindow,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ),
+                      _ClockField(
+                        key: const ValueKey('model-spec-off-peak-start'),
+                        controller: controller.offPeakStartController,
+                        hintText: formatMinuteOfDay(
+                          ModelPricing.defaultOffPeakStart,
+                        ),
+                        onChanged: controller.setOffPeakStart,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '–',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                      _ClockField(
+                        key: const ValueKey('model-spec-off-peak-end'),
+                        controller: controller.offPeakEndController,
+                        hintText: formatMinuteOfDay(
+                          ModelPricing.defaultOffPeakEnd,
+                        ),
+                        onChanged: controller.setOffPeakEnd,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
             SpecFieldHeader(
               label: l10n.modelDetailSheetModelTypeLabel,
               source:
@@ -136,6 +198,41 @@ class BasicSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// A narrow `HH:mm` field for the off-peak window's two ends.
+class _ClockField extends StatelessWidget {
+  const _ClockField({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hintText;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 74,
+      child: IosFormTextField(
+        label: '',
+        controller: controller,
+        hintText: hintText,
+        inlineLabel: false,
+        outerPadding: EdgeInsets.zero,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9:]')),
+          LengthLimitingTextInputFormatter(5),
+        ],
+        onChanged: onChanged,
+      ),
     );
   }
 }

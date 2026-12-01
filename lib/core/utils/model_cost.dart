@@ -94,6 +94,10 @@ final class UsagePrice {
 /// cache price follows the vendors' own convention instead of the full input
 /// price: a cache read costs a tenth of the input, and Claude bills a cache
 /// write at 1.25 times.
+///
+/// [at] decides which side of a split peak/off-peak price applies; it defaults
+/// to now. Pass the moment a request was made when pricing history, so a
+/// message does not change its cost as the day goes on.
 UsagePrice? resolveUsagePrice(
   ModelPricing? pricing, {
   bool claude = false,
@@ -101,11 +105,11 @@ UsagePrice? resolveUsagePrice(
   double? topUpRate,
   String? topUpCurrency,
   UsageCurrency? currency,
+  DateTime? at,
 }) {
-  if (pricing == null || (pricing.input == null && pricing.output == null)) {
-    return null;
-  }
-  final input = pricing.input ?? 0;
+  if (pricing == null || !pricing.hasAnyPrice) return null;
+  final moment = at ?? DateTime.now();
+  final input = pricing.inputAt(moment) ?? 0;
   var factor = priceRate;
   var unit = pricing.currency;
   if (topUpRate != null && topUpRate > 0 && topUpCurrency != null) {
@@ -119,7 +123,7 @@ UsagePrice? resolveUsagePrice(
   }
   return UsagePrice(
     input: input * factor,
-    output: (pricing.output ?? 0) * factor,
+    output: (pricing.outputAt(moment) ?? 0) * factor,
     cacheRead: (pricing.cacheRead ?? input * 0.1) * factor,
     cacheWrite: (pricing.cacheWrite ?? input * (claude ? 1.25 : 1)) * factor,
     currency: unit,
@@ -134,6 +138,7 @@ ModelCost? estimateModelCost(
   double? topUpRate,
   String? topUpCurrency,
   UsageCurrency? currency,
+  DateTime? at,
 }) {
   final price = resolveUsagePrice(
     pricing,
@@ -142,6 +147,7 @@ ModelCost? estimateModelCost(
     topUpRate: topUpRate,
     topUpCurrency: topUpCurrency,
     currency: currency,
+    at: at,
   );
   if (price == null) return null;
   return ModelCost(

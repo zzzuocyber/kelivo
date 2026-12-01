@@ -554,13 +554,35 @@ class ModelPricing {
   final double? cacheWrite;
   final String currency;
 
+  /// Opt-in split pricing: [input] and [output] keep reading as the off-peak
+  /// price, and [inputPeak]/[outputPeak] bill the rest of the day. A missing
+  /// peak price falls back to the off-peak one, so switching this on never
+  /// leaves a model unpriced.
+  final bool peakEnabled;
+  final double? inputPeak;
+  final double? outputPeak;
+
+  /// The off-peak window as minutes after local midnight. [offPeakStart] may be
+  /// later than [offPeakEnd], which means the window wraps past midnight.
+  final int offPeakStart;
+  final int offPeakEnd;
+
   const ModelPricing({
     this.input,
     this.output,
     this.cacheRead,
     this.cacheWrite,
     this.currency = 'USD',
+    this.peakEnabled = false,
+    this.inputPeak,
+    this.outputPeak,
+    this.offPeakStart = defaultOffPeakStart,
+    this.offPeakEnd = defaultOffPeakEnd,
   });
+
+  /// DeepSeek's discounted window; only a starting point the user may edit.
+  static const defaultOffPeakStart = 30;
+  static const defaultOffPeakEnd = 8 * 60 + 30;
 
   ModelPricing copyWith({
     double? input,
@@ -568,6 +590,12 @@ class ModelPricing {
     double? cacheRead,
     double? cacheWrite,
     String? currency,
+    bool? peakEnabled,
+    double? inputPeak,
+    double? outputPeak,
+    int? offPeakStart,
+    int? offPeakEnd,
+    bool clearPeaks = false,
   }) {
     return ModelPricing(
       input: input ?? this.input,
@@ -575,8 +603,41 @@ class ModelPricing {
       cacheRead: cacheRead ?? this.cacheRead,
       cacheWrite: cacheWrite ?? this.cacheWrite,
       currency: currency ?? this.currency,
+      peakEnabled: peakEnabled ?? this.peakEnabled,
+      inputPeak: clearPeaks ? null : (inputPeak ?? this.inputPeak),
+      outputPeak: clearPeaks ? null : (outputPeak ?? this.outputPeak),
+      offPeakStart: offPeakStart ?? this.offPeakStart,
+      offPeakEnd: offPeakEnd ?? this.offPeakEnd,
     );
   }
+
+  /// Whether [at] falls inside the off-peak window. Wall-clock time is local,
+  /// the way the user typed it.
+  bool isOffPeakAt(DateTime at) {
+    if (!peakEnabled) return false;
+    final local = at.toLocal();
+    final minute = local.hour * 60 + local.minute;
+    final start = offPeakStart;
+    final end = offPeakEnd;
+    if (start == end) return false;
+    return start < end
+        ? minute >= start && minute < end
+        : minute >= start || minute < end;
+  }
+
+  /// The input price that applies at [at].
+  double? inputAt(DateTime at) =>
+      isOffPeakAt(at) ? (input ?? inputPeak) : (inputPeak ?? input);
+
+  /// The output price that applies at [at].
+  double? outputAt(DateTime at) =>
+      isOffPeakAt(at) ? (output ?? outputPeak) : (outputPeak ?? output);
+
+  bool get hasAnyPrice =>
+      input != null ||
+      output != null ||
+      inputPeak != null ||
+      outputPeak != null;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -585,6 +646,11 @@ class ModelPricing {
       if (cacheRead != null) 'cacheRead': cacheRead,
       if (cacheWrite != null) 'cacheWrite': cacheWrite,
       'currency': currency,
+      if (peakEnabled) 'peakEnabled': true,
+      if (inputPeak != null) 'inputPeak': inputPeak,
+      if (outputPeak != null) 'outputPeak': outputPeak,
+      if (peakEnabled) 'offPeakStart': offPeakStart,
+      if (peakEnabled) 'offPeakEnd': offPeakEnd,
     };
   }
 
@@ -595,6 +661,11 @@ class ModelPricing {
       cacheRead: _asDouble(json['cacheRead']),
       cacheWrite: _asDouble(json['cacheWrite']),
       currency: _asNonEmptyString(json['currency']) ?? 'USD',
+      peakEnabled: json['peakEnabled'] == true,
+      inputPeak: _asDouble(json['inputPeak']),
+      outputPeak: _asDouble(json['outputPeak']),
+      offPeakStart: _asMinuteOfDay(json['offPeakStart'], defaultOffPeakStart),
+      offPeakEnd: _asMinuteOfDay(json['offPeakEnd'], defaultOffPeakEnd),
     );
   }
 
@@ -607,12 +678,49 @@ class ModelPricing {
             output == other.output &&
             cacheRead == other.cacheRead &&
             cacheWrite == other.cacheWrite &&
-            currency == other.currency);
+            currency == other.currency &&
+            peakEnabled == other.peakEnabled &&
+            inputPeak == other.inputPeak &&
+            outputPeak == other.outputPeak &&
+            offPeakStart == other.offPeakStart &&
+            offPeakEnd == other.offPeakEnd);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(input, output, cacheRead, cacheWrite, currency);
+  int get hashCode => Object.hash(
+    input,
+    output,
+    cacheRead,
+    cacheWrite,
+    currency,
+    peakEnabled,
+    inputPeak,
+    outputPeak,
+    offPeakStart,
+    offPeakEnd,
+  );
+}
+
+int _asMinuteOfDay(Object? value, int fallback) {
+  final raw = value is num ? value.toInt() : int.tryParse('$value');
+  if (raw == null || raw < 0 || raw >= 24 * 60) return fallback;
+  return raw;
+}
+
+/// `8:30` and `08:30` alike; null when [raw] is not a clock time.
+int? parseMinuteOfDay(String raw) {
+  final match = RegExp(r'^(\d{1,2}):?(\d{2})$').firstMatch(raw.trim());
+  if (match == null) return null;
+  final hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2)!);
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
+}
+
+String formatMinuteOfDay(int minutes) {
+  final hour = (minutes ~/ 60).toString().padLeft(2, '0');
+  final minute = (minutes % 60).toString().padLeft(2, '0');
+  return '$hour:$minute';
 }
 
 @immutable
