@@ -619,10 +619,9 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final surfaces = _SheetSurfaces.of(context);
-    final tint = collapsed
-        ? surfaces.groupCollapsed
-        : surfaces.groupExpanded;
+    final tint = collapsed ? surfaces.groupCollapsed : surfaces.groupExpanded;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
