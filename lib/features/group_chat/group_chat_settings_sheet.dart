@@ -14,6 +14,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../shared/widgets/snackbar.dart';
+import '../chat/widgets/conversation_background_sheet.dart';
 import '../chat/widgets/reasoning_level_sheet.dart';
 import '../model/widgets/model_select_sheet.dart';
 import '../../../core/providers/world_book_provider.dart';
@@ -353,6 +354,17 @@ class _ExtensionEntrySheet extends StatelessWidget {
               trailing: ToolsSheetRow.chevron(context),
               onTap: () =>
                   _showConversationColorModeSheet(context, conversationId),
+            ),
+            const SizedBox(height: 4),
+            ToolsSheetRow(
+              key: const ValueKey('extension-conversation-background-entry'),
+              icon: Lucide.Image,
+              label: '对话背景图',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () => showConversationBackgroundSheet(
+                context,
+                conversationId: conversationId,
+              ),
             ),
             const SizedBox(height: 4),
           ],

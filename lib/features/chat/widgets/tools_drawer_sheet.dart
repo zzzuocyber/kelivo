@@ -7,29 +7,26 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../model/widgets/ocr_prompt_sheet.dart';
-import 'conversation_background_sheet.dart';
 import 'tools_sheet_row.dart';
 
 /// Drawer for features that are used less often or do not fit a group.
 /// Keeping them here leaves room in the main tools sheet.
-Future<void> showToolsDrawerSheet(
-  BuildContext context, {
-  String? conversationId,
-}) {
+///
+/// 1xx：「对话背景图」已搬进拼图抽屉的「扩展」二级页，跟「对话颜色模式」
+/// 挨着；这里只剩 OCR 一项，所以入口只在配过 OCR 模型时出现。
+Future<void> showToolsDrawerSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: context.overlaySurface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (ctx) => _ToolsDrawerSheet(conversationId: conversationId),
+    builder: (ctx) => const _ToolsDrawerSheet(),
   );
 }
 
 class _ToolsDrawerSheet extends StatelessWidget {
-  const _ToolsDrawerSheet({this.conversationId});
-
-  final String? conversationId;
+  const _ToolsDrawerSheet();
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +34,6 @@ class _ToolsDrawerSheet extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final hasOcrModel =
         settings.ocrModelProvider != null && settings.ocrModelId != null;
-    final hasConversation = conversationId != null;
 
     return SafeArea(
       top: false,
@@ -83,20 +79,6 @@ class _ToolsDrawerSheet extends StatelessWidget {
                   Haptics.light();
                   showOcrPromptSheet(context);
                 },
-              ),
-            if (hasOcrModel && hasConversation) const SizedBox(height: 8),
-            if (hasConversation)
-              ToolsSheetRow(
-                icon: Lucide.Image,
-                label: '对话背景图',
-                onTap: () {
-                  Haptics.light();
-                  showConversationBackgroundSheet(
-                    context,
-                    conversationId: conversationId!,
-                  );
-                },
-                trailing: ToolsSheetRow.chevron(context),
               ),
             const SizedBox(height: 4),
           ],

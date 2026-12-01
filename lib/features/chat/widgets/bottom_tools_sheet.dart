@@ -201,7 +201,8 @@ class BottomToolsSheet extends StatelessWidget {
                       conversationId: conversationId,
                       onClose: onClose,
                     ),
-                    if (conversationId != null || _hasOcrModel(context)) ...[
+                    // 1xx：抽屉里只剩 OCR，没配 OCR 模型就不显示这个入口。
+                    if (_hasOcrModel(context)) ...[
                       const SizedBox(height: 8),
                       ToolsSheetRow(
                         key: const ValueKey('bottom-tools-drawer'),
@@ -213,12 +214,7 @@ class BottomToolsSheet extends StatelessWidget {
                             context,
                           ).context;
                           onClose?.call();
-                          unawaited(
-                            showToolsDrawerSheet(
-                              navigatorContext,
-                              conversationId: conversationId,
-                            ),
-                          );
+                          unawaited(showToolsDrawerSheet(navigatorContext));
                         },
                       ),
                     ],
