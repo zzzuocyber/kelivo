@@ -243,7 +243,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             ],
           ),
           const SizedBox(height: 16),
-          _header(context, l10n.displaySettingsGroupBackgroundInput, first: false),
+          _header(
+            context,
+            l10n.displaySettingsGroupBackgroundInput,
+            first: false,
+          ),
           SectionCard(
             children: [
               _iosNavRow(
@@ -402,20 +406,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       ),
     );
   }
-
-Widget _header(BuildContext context, String text, {bool first = false}) {
-  final cs = Theme.of(context).colorScheme;
-  return Padding(
-    padding: EdgeInsets.fromLTRB(12, first ? 6 : 18, 12, 6),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 13,
-        color: cs.onSurface.withValues(alpha: 0.8),
-      ),
-    ),
-  );
-}
 
   Future<void> _showMobileFontSourceSheet(
     BuildContext context, {
@@ -2406,4 +2396,18 @@ class HapticsSettingsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _header(BuildContext context, String text, {bool first = false}) {
+  final cs = Theme.of(context).colorScheme;
+  return Padding(
+    padding: EdgeInsets.fromLTRB(12, first ? 6 : 18, 12, 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        color: cs.onSurface.withValues(alpha: 0.8),
+      ),
+    ),
+  );
 }
