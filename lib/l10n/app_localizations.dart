@@ -34809,7 +34809,7 @@ abstract class AppLocalizations {
 
   /// In en, this message translates to:
   /// **'{percent}%'**
-  String tokenDetailCacheHitRate(int percent);
+  String tokenDetailCacheHitRate(String percent);
 
 }
 

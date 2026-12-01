@@ -18805,7 +18805,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String tokenDetailCacheHitRate(int percent) {
+  String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
 }
@@ -37583,7 +37583,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String tokenDetailCacheHitRate(int percent) {
+  String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
 }
@@ -56574,7 +56574,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String tokenDetailCacheHitRate(int percent) {
+  String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
 }

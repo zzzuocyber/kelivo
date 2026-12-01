@@ -19491,7 +19491,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String tokenDetailCacheHitRate(int percent) {
+  String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
 }

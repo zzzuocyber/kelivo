@@ -20205,7 +20205,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String tokenDetailCacheHitRate(int percent) {
+  String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
 }

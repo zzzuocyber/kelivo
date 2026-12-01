@@ -26096,9 +26096,9 @@
   "@tokenDetailCacheHitRate": {
     "placeholders": {
       "percent": {
-        "type": "int"
+        "type": "String"
       }
     },
-    "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, as a whole percent."
+    "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, formatted with one decimal place, e.g. 99.6."
   }
 }
