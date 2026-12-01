@@ -261,35 +261,39 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       overrides,
     );
 
-    final stylePicker = SectionCard(
+    // Three rows with subtitles took a third of the screen on a phone; the
+    // same three choices fit in one segmented row, with the subtitle of the
+    // active choice underneath.
+    final styleLabels = <String>[
+      l10n.displaySettingsPageChatMessageBackgroundDefault,
+      l10n.displaySettingsPageChatMessageBackgroundFrosted,
+      l10n.displaySettingsPageChatMessageBackgroundSolid,
+    ];
+    final styleSubtitles = <String>[
+      l10n.messageStyleSettingsPageStyleDefaultSubtitle,
+      l10n.messageStyleSettingsPageStyleFrostedSubtitle,
+      l10n.messageStyleSettingsPageStyleSolidSubtitle,
+    ];
+    final stylePicker = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _StyleRow(
-          style: ChatMessageBackgroundStyle.defaultStyle,
-          label: l10n.displaySettingsPageChatMessageBackgroundDefault,
-          subtitle: l10n.messageStyleSettingsPageStyleDefaultSubtitle,
-          selected: isDefault,
-          onTap: () => settings.setChatMessageBackgroundStyle(
-            ChatMessageBackgroundStyle.defaultStyle,
+        _SegmentedToggle(
+          segments: <({String label, IconData? icon})>[
+            for (final label in styleLabels) (label: label, icon: null),
+          ],
+          index: style.index,
+          onChanged: (index) => settings.setChatMessageBackgroundStyle(
+            ChatMessageBackgroundStyle.values[index],
           ),
         ),
-        _iosDivider(context),
-        _StyleRow(
-          style: ChatMessageBackgroundStyle.frosted,
-          label: l10n.displaySettingsPageChatMessageBackgroundFrosted,
-          subtitle: l10n.messageStyleSettingsPageStyleFrostedSubtitle,
-          selected: style == ChatMessageBackgroundStyle.frosted,
-          onTap: () => settings.setChatMessageBackgroundStyle(
-            ChatMessageBackgroundStyle.frosted,
-          ),
-        ),
-        _iosDivider(context),
-        _StyleRow(
-          style: ChatMessageBackgroundStyle.solid,
-          label: l10n.displaySettingsPageChatMessageBackgroundSolid,
-          subtitle: l10n.messageStyleSettingsPageStyleSolidSubtitle,
-          selected: style == ChatMessageBackgroundStyle.solid,
-          onTap: () => settings.setChatMessageBackgroundStyle(
-            ChatMessageBackgroundStyle.solid,
+        const SizedBox(height: 6),
+        Text(
+          styleSubtitles[style.index],
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.3,
+            color: cs.onSurface.withValues(alpha: 0.52),
           ),
         ),
       ],
@@ -342,10 +346,12 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       ],
     );
 
-    final preview = _PreviewPanel(
+    // Takes its height from the layout so a short phone can give the settings
+    // list a little more room without ever hiding the preview.
+    Widget previewOf(double height) => _PreviewPanel(
       theme: previewTheme,
       editingDark: editingDark,
-      editingTarget: editingTarget,
+      height: height,
       style: style,
       userOverrides: debugScheme
           ? _draftUser
@@ -509,110 +515,142 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
 
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Column(
-          children: [
-            stylePicker,
-            const SizedBox(height: 12),
-            layoutCard,
-            const SizedBox(height: 12),
-            _SegmentedToggle(
-              segments: [
-                (label: l10n.messageStyleSettingsPageLight, icon: Lucide.Sun),
-                (label: l10n.messageStyleSettingsPageDark, icon: Lucide.Moon),
-              ],
-              index: editingDark ? 1 : 0,
-              onChanged: (index) => setState(() => _editingDark = index == 1),
-            ),
-            if (!isDefault) ...[
-              const SizedBox(height: 12),
-              _SegmentedToggle(
-                segments: [
-                  (
-                    label: l10n.messageStyleSettingsPageRoleUser,
-                    icon: customCards ? null : Lucide.User,
-                  ),
-                  (
-                    label: l10n.messageStyleSettingsPageRoleAssistant,
-                    icon: customCards ? null : Lucide.Bot,
-                  ),
-                  if (customCards)
-                    (
-                      label: l10n.messageStyleSettingsPageRoleThinkingTool,
-                      icon: null,
-                    ),
-                ],
-                index: editingTarget.index,
-                onChanged: (index) => setState(
-                  () => _editingTarget = ChatBubbleStyleTarget.values[index],
-                ),
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final previewHeight = constraints.hasBoundedHeight
+              ? (constraints.maxHeight * 0.26).clamp(140.0, 190.0).toDouble()
+              : 190.0;
+          return Column(
+            children: [
+              // The preview sits outside the scroll view: it is the only
+              // feedback these settings have, and on a phone it would otherwise
+              // scroll out of sight before the first slider is reached.
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Text(
-                  l10n.messageStyleSettingsPageRoleAssistantHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: cs.onSurface.withValues(alpha: 0.56),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            preview,
-            if (isDefault)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: Text(
-                  l10n.messageStyleSettingsPageDefaultHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: cs.onSurface.withValues(alpha: 0.56),
-                  ),
-                ),
-              )
-            else ...[
-              const SizedBox(height: 12),
-              CollapsibleSectionCard(
-                title: debugScheme
-                    ? l10n.bubbleSchemeDebugHint
-                    : l10n.messageStyleBubbleParamsTitle,
-                initiallyExpanded: true,
-                trailing: debugScheme
-                    ? [
-                        IosIconButton(
-                          icon: Lucide.Check,
-                          tooltip: l10n.bubbleSchemeSave,
-                          color: cs.primary,
-                          onTap: () => saveSchemeDraft(settings),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    previewOf(previewHeight),
+                    const SizedBox(height: 8),
+                    _SegmentedToggle(
+                      segments: [
+                        (
+                          label: l10n.messageStyleSettingsPageLight,
+                          icon: Lucide.Sun,
                         ),
-                        IosIconButton(
-                          icon: Lucide.X,
-                          tooltip: l10n.bubbleSchemeExitDebug,
-                          onTap: exitSchemeEditing,
-                        ),
-                      ]
-                    : [
-                        IosIconButton(
-                          icon: Lucide.Plus,
-                          tooltip: l10n.messageStyleSetupCustomBubble,
-                          onTap: () => startNewSchemeDraft(settings),
+                        (
+                          label: l10n.messageStyleSettingsPageDark,
+                          icon: Lucide.Moon,
                         ),
                       ],
-                children: params.children ?? const <Widget>[],
+                      index: editingDark ? 1 : 0,
+                      onChanged: (index) =>
+                          setState(() => _editingDark = index == 1),
+                    ),
+                    if (!isDefault) ...[
+                      const SizedBox(height: 8),
+                      _SegmentedToggle(
+                        segments: [
+                          (
+                            label: l10n.messageStyleSettingsPageRoleUser,
+                            icon: customCards ? null : Lucide.User,
+                          ),
+                          (
+                            label: l10n.messageStyleSettingsPageRoleAssistant,
+                            icon: customCards ? null : Lucide.Bot,
+                          ),
+                          if (customCards)
+                            (
+                              label:
+                                  l10n.messageStyleSettingsPageRoleThinkingTool,
+                              icon: null,
+                            ),
+                        ],
+                        index: editingTarget.index,
+                        onChanged: (index) => setState(
+                          () => _editingTarget =
+                              ChatBubbleStyleTarget.values[index],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.messageStyleSettingsPageRoleAssistantHint,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: cs.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  child: Column(
+                    children: [
+                      stylePicker,
+                      const SizedBox(height: 12),
+                      layoutCard,
+                      if (isDefault)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                          child: Text(
+                            l10n.messageStyleSettingsPageDefaultHint,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: cs.onSurface.withValues(alpha: 0.56),
+                            ),
+                          ),
+                        )
+                      else ...[
+                        const SizedBox(height: 12),
+                        CollapsibleSectionCard(
+                          title: debugScheme
+                              ? l10n.bubbleSchemeDebugHint
+                              : l10n.messageStyleBubbleParamsTitle,
+                          initiallyExpanded: true,
+                          trailing: debugScheme
+                              ? [
+                                  IosIconButton(
+                                    icon: Lucide.Check,
+                                    tooltip: l10n.bubbleSchemeSave,
+                                    color: cs.primary,
+                                    onTap: () => saveSchemeDraft(settings),
+                                  ),
+                                  IosIconButton(
+                                    icon: Lucide.X,
+                                    tooltip: l10n.bubbleSchemeExitDebug,
+                                    onTap: exitSchemeEditing,
+                                  ),
+                                ]
+                              : [
+                                  IosIconButton(
+                                    icon: Lucide.Plus,
+                                    tooltip: l10n.messageStyleSetupCustomBubble,
+                                    onTap: () => startNewSchemeDraft(settings),
+                                  ),
+                                ],
+                          children: params.children ?? const <Widget>[],
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      BubbleSchemeSection(
+                        onEditScheme: (scheme) => loadSchemeForEditing(scheme),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
-            const SizedBox(height: 12),
-            BubbleSchemeSection(
-              onEditScheme: (scheme) => loadSchemeForEditing(scheme),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -764,69 +802,6 @@ Future<bool> _confirmReset(BuildContext context) async {
   return ok ?? false;
 }
 
-class _StyleRow extends StatelessWidget {
-  const _StyleRow({
-    required this.style,
-    required this.label,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final ChatMessageBackgroundStyle style;
-  final String label;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return IosCardPress(
-      onTap: onTap,
-      borderRadius: BorderRadius.zero,
-      padding: EdgeInsets.zero,
-      baseColor: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            _StyleSwatch(style: style),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: cs.onSurface.withValues(alpha: 0.9),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.25,
-                      color: cs.onSurface.withValues(alpha: 0.52),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (selected)
-              Icon(Lucide.Check, size: 18, color: cs.primary)
-            else
-              const SizedBox(width: 18, height: 18),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
     required this.label,
@@ -873,40 +848,6 @@ class _SwitchRow extends StatelessWidget {
           const SizedBox(width: 12),
           IosSwitch(value: value, onChanged: onChanged, semanticLabel: label),
         ],
-      ),
-    );
-  }
-}
-
-class _StyleSwatch extends StatelessWidget {
-  const _StyleSwatch({required this.style});
-
-  final ChatMessageBackgroundStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color fill;
-    final Color border;
-    switch (style) {
-      case ChatMessageBackgroundStyle.defaultStyle:
-        fill = cs.primary.withValues(alpha: isDark ? 0.22 : 0.14);
-        border = cs.primary.withValues(alpha: 0.18);
-      case ChatMessageBackgroundStyle.frosted:
-        fill = cs.surfaceContainerHigh.withValues(alpha: 0.62);
-        border = cs.outlineVariant.withValues(alpha: 0.42);
-      case ChatMessageBackgroundStyle.solid:
-        fill = cs.surfaceContainerHigh;
-        border = cs.outlineVariant.withValues(alpha: 0.55);
-    }
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: border, width: 0.8),
       ),
     );
   }
@@ -1231,20 +1172,20 @@ class _PreviewPanel extends StatelessWidget {
   const _PreviewPanel({
     required this.theme,
     required this.editingDark,
-    required this.editingTarget,
     required this.style,
     required this.userOverrides,
     required this.assistantOverrides,
     required this.thinkingToolOverrides,
+    this.height = 190,
   });
 
   final ThemeData theme;
   final bool editingDark;
-  final ChatBubbleStyleTarget editingTarget;
   final ChatMessageBackgroundStyle style;
   final ChatBubbleStyleOverrides userOverrides;
   final ChatBubbleStyleOverrides assistantOverrides;
   final ChatBubbleStyleOverrides? thinkingToolOverrides;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1261,7 +1202,7 @@ class _PreviewPanel extends StatelessWidget {
         ),
       ),
       child: SizedBox(
-        height: 220,
+        height: height,
         child: Theme(
           key: ValueKey<bool>(editingDark),
           data: theme,
@@ -1270,7 +1211,6 @@ class _PreviewPanel extends StatelessWidget {
             userOverrides: userOverrides,
             assistantOverrides: assistantOverrides,
             thinkingToolOverrides: thinkingToolOverrides,
-            editingTarget: editingTarget,
           ),
         ),
       ),
@@ -1284,14 +1224,12 @@ class _PreviewScene extends StatelessWidget {
     required this.userOverrides,
     required this.assistantOverrides,
     required this.thinkingToolOverrides,
-    required this.editingTarget,
   });
 
   final ChatMessageBackgroundStyle style;
   final ChatBubbleStyleOverrides userOverrides;
   final ChatBubbleStyleOverrides assistantOverrides;
   final ChatBubbleStyleOverrides? thinkingToolOverrides;
-  final ChatBubbleStyleTarget editingTarget;
 
   @override
   Widget build(BuildContext context) {
@@ -1315,11 +1253,6 @@ class _PreviewScene extends StatelessWidget {
         ? assistantResolved
         : resolveBubbleStyle(cs, brightness, style, cardOverrides);
     final cardStrong = _previewStrong(context, cardResolved);
-    final dimInactive = style != ChatMessageBackgroundStyle.defaultStyle;
-    Widget maybeDim({required bool active, required Widget child}) {
-      if (!dimInactive || active) return child;
-      return Opacity(opacity: 0.45, child: child);
-    }
 
     return ChatFrostedBackdrop(
       backdrop: Stack(
@@ -1342,88 +1275,75 @@ class _PreviewScene extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 240),
-                    child: maybeDim(
-                      active: editingTarget == ChatBubbleStyleTarget.user,
-                      child: _PreviewSurface(
-                        style: style,
-                        resolved: userResolved,
-                        defaultColor: brightness == Brightness.dark
-                            ? cs.primary.withValues(alpha: 0.15)
-                            : cs.primary.withValues(alpha: 0.08),
-                        padding: const EdgeInsets.all(11),
-                        child: Text(
-                          l10n.messageStyleSettingsPagePreviewUser,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.35,
-                            color:
-                                style == ChatMessageBackgroundStyle.defaultStyle
-                                ? cs.onSurface
-                                : userResolved.text,
-                          ),
+                    child: _PreviewSurface(
+                      style: style,
+                      resolved: userResolved,
+                      defaultColor: brightness == Brightness.dark
+                          ? cs.primary.withValues(alpha: 0.15)
+                          : cs.primary.withValues(alpha: 0.08),
+                      padding: const EdgeInsets.all(11),
+                      child: Text(
+                        l10n.messageStyleSettingsPagePreviewUser,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.35,
+                          color:
+                              style == ChatMessageBackgroundStyle.defaultStyle
+                              ? cs.onSurface
+                              : userResolved.text,
                         ),
                       ),
                     ),
                   ),
                 ),
-                maybeDim(
-                  active:
-                      editingTarget ==
-                      (cardOverrides == null
-                          ? ChatBubbleStyleTarget.assistant
-                          : ChatBubbleStyleTarget.thinkingToolCard),
-                  child: _PreviewSurface(
-                    style: style,
-                    resolved: cardResolved,
-                    defaultColor: cs.primaryContainer.withValues(
-                      alpha: brightness == Brightness.dark ? 0.25 : 0.30,
-                    ),
-                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
-                    child: Row(
-                      children: [
-                        ReasoningIcons.thinkingCardIcon(
-                          size: 16,
-                          color: cardStrong,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.messageStyleSettingsPagePreviewThinking,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: AppFontWeights.emphasis,
-                              color: cardStrong,
-                            ),
+                _PreviewSurface(
+                  style: style,
+                  resolved: cardResolved,
+                  defaultColor: cs.primaryContainer.withValues(
+                    alpha: brightness == Brightness.dark ? 0.25 : 0.30,
+                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                  child: Row(
+                    children: [
+                      ReasoningIcons.thinkingCardIcon(
+                        size: 16,
+                        color: cardStrong,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.messageStyleSettingsPagePreviewThinking,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFontWeights.emphasis,
+                            color: cardStrong,
                           ),
                         ),
-                        Icon(Lucide.ChevronRight, size: 16, color: cardStrong),
-                      ],
-                    ),
+                      ),
+                      Icon(Lucide.ChevronRight, size: 16, color: cardStrong),
+                    ],
                   ),
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 260),
-                    child: maybeDim(
-                      active: editingTarget == ChatBubbleStyleTarget.assistant,
-                      child: _PreviewSurface(
-                        style: style,
-                        resolved: assistantResolved,
-                        bare: !context.select<SettingsProvider, bool>(
-                          (s) => s.assistantBodyBubbleVisible,
-                        ),
-                        padding: const EdgeInsets.all(11),
-                        child: Text(
-                          l10n.messageStyleSettingsPagePreviewAssistant,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.45,
-                            color:
-                                style == ChatMessageBackgroundStyle.defaultStyle
-                                ? cs.onSurface
-                                : assistantResolved.text,
-                          ),
+                    child: _PreviewSurface(
+                      style: style,
+                      resolved: assistantResolved,
+                      bare: !context.select<SettingsProvider, bool>(
+                        (s) => s.assistantBodyBubbleVisible,
+                      ),
+                      padding: const EdgeInsets.all(11),
+                      child: Text(
+                        l10n.messageStyleSettingsPagePreviewAssistant,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.45,
+                          color:
+                              style == ChatMessageBackgroundStyle.defaultStyle
+                              ? cs.onSurface
+                              : assistantResolved.text,
                         ),
                       ),
                     ),
