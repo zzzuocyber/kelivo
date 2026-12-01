@@ -1195,6 +1195,9 @@ class ComposerDraftStore extends ChangeNotifier {
       .map((entry) => entry.id)
       .toList();
 
+  /// 当前所有「新对话草稿」（每个助手最多一条）。
+  Iterable<Conversation> get newEntries => _entries.values.toList();
+
   /// Fence old asynchronous work before replacing chat data. Failed restores
   /// leave the old durable drafts intact; successful restores drop their cache.
   Future<T> overwrite<T>(Future<T> Function() action) async {

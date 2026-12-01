@@ -20,6 +20,7 @@ import '../../../features/intelligent_ui/storage/ui_state_transfer.dart';
 import '../../../features/intelligent_ui/runtime/ui_surface_state.dart';
 import '../../database/composer_draft_store.dart';
 import '../../models/conversation_prompt_settings.dart';
+import 'conversation_color_mode.dart';
 import '../world_book_activation.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -349,7 +350,7 @@ class ChatService extends ChangeNotifier {
   ) {
     return updateConversationExtras(conversationId, (_) {
       final source = WorkspaceBinding.fromExtras(sourceExtras);
-      return ConversationPromptSettings.fromExtras(sourceExtras).applyTo(
+      final copied = ConversationPromptSettings.fromExtras(sourceExtras).applyTo(
         WorkspaceBinding(
           workspaceId: source.workspaceId,
           cwd: source.cwd,
@@ -359,6 +360,9 @@ class ChatService extends ChangeNotifier {
                 sourceExtras[WorldBookActivation.extrasKey],
         }),
       );
+      // 颜色模式照抄源对话：分支出来的副本看起来得跟原对话一个亮暗，
+      // 不然深色对话分个支就变回跟随全局。
+      return ConversationColorMode.carryOver(sourceExtras, copied);
     });
   }
 
@@ -2288,7 +2292,12 @@ class ChatService extends ChangeNotifier {
         ? null
         : _repo.composerDrafts.newEntry(assistantId);
     if (existing != null) {
-      final restored = _conversationsCache[existing.id] ?? existing;
+      // 草稿是常驻复用的（同一助手只有一条），里面存的是它**第一次**建出来
+      // 那一刻的颜色。不刷新的话，之后在「扩展 → 对话颜色模式 → 以后新建的
+      // 对话」里改深色/浅色，新对话还是老样子（跟随 Kelivo）。
+      final restored = await _adoptNewConversationColor(
+        _conversationsCache[existing.id] ?? existing,
+      );
       if (!_conversationsCache.containsKey(restored.id)) {
         _draftConversations[restored.id] = restored;
       }
@@ -2313,6 +2322,78 @@ class ChatService extends ChangeNotifier {
     _enforceMessageCacheLimits();
     notifyListeners();
     return conversation;
+  }
+
+  /// 让还没被用户单独指定过颜色的新对话草稿，跟上当前的全局默认值。
+  ///
+  /// 两个前提：用户没在这个草稿上亲手选过（[ConversationColorMode.pinnedKey]），
+  /// 且刷新前后确实不同。都满足才写库，正常打开新对话不会有额外写盘。
+  Future<Conversation> _adoptNewConversationColor(
+    Conversation conversation,
+  ) async {
+    if (ConversationColorMode.isPinned(conversation.extras)) {
+      return conversation;
+    }
+    final desired = ConversationColorMode.fromExtras(
+      newConversationExtras?.call(conversation.assistantId),
+    );
+    if (ConversationColorMode.fromExtras(conversation.extras) == desired) {
+      return conversation;
+    }
+    // 新对话草稿在库里是 composer entry，没有 conversation 行，
+    // 走 updateConversationExtras 会抛 conversation_not_found；这里直接写草稿表。
+    final isSeed =
+        _repo.composerDrafts.newEntry(conversation.assistantId)?.id ==
+        conversation.id;
+    if (isSeed) {
+      try {
+        final extras = await _repo.composerDrafts.updateNewEntryExtras(
+          conversation.id,
+          (current) => ConversationColorMode.applyTo(current, desired),
+        );
+        return conversation.copyWith(extras: extras);
+      } catch (_) {
+        return conversation;
+      }
+    }
+    try {
+      await updateConversationExtras(
+        conversation.id,
+        (current) => ConversationColorMode.applyTo(current, desired),
+      );
+    } catch (_) {
+      // 写不进去也不该拦住「打开新对话」。
+      return conversation;
+    }
+    return getConversation(conversation.id) ?? conversation;
+  }
+
+  /// 全局「以后新建的对话」颜色改了以后，把当前还没被单独选过的草稿一起同步，
+  /// 免得正停在新对话页的那条还是旧颜色。
+  Future<void> refreshNewEntryColorModes() async {
+    if (!_initialized) await init();
+    var changed = false;
+    for (final entry in _repo.composerDrafts.newEntries) {
+      if (ConversationColorMode.isPinned(entry.extras)) continue;
+      final mode = ConversationColorMode.fromExtras(
+        newConversationExtras?.call(entry.assistantId),
+      );
+      if (ConversationColorMode.fromExtras(entry.extras) == mode) continue;
+      try {
+        final extras = await _repo.composerDrafts.updateNewEntryExtras(
+          entry.id,
+          (current) => ConversationColorMode.applyTo(current, mode),
+        );
+        final draft = _draftConversations[entry.id];
+        if (draft != null) {
+          _draftConversations[entry.id] = draft.copyWith(extras: extras);
+        }
+        changed = true;
+      } catch (_) {
+        // 草稿刚好被删掉了之类，跳过就好。
+      }
+    }
+    if (changed) notifyListeners();
   }
 
   void _rememberDiscardedTemporaryConversation(String id) {

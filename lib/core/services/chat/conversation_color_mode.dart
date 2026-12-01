@@ -22,6 +22,15 @@ enum ConversationColorMode {
   follow;
 
   static const String extrasKey = 'conversation.colorMode';
+
+  /// 用户在这个对话上**按过**三个选项（含「跟随」）的标记。
+  ///
+  /// 为什么需要它：新对话草稿（composer new entry）是常驻复用的，里面存的是
+  /// 创建那一刻的颜色。光看 [extrasKey] 在不在，分不清「从没设置过、可以按
+  /// 全局默认刷新」和「用户自己选了跟随」这两种情况；有了这个标记，前者可以
+  /// 随默认值刷新，后者一律不动。
+  static const String pinnedKey = 'conversation.colorModePinned';
+
   static const String _valueLight = 'light';
   static const String _valueDark = 'dark';
 
@@ -53,19 +62,58 @@ enum ConversationColorMode {
 
   /// 新建对话时要预置的扩展字段。
   ///
-  /// 「跟随」不给键（保持和老对话一样的形态），浅色/深色直接写死这个键—
+  /// 「跟随」不给颜色键（保持和老对话一样的形态），浅色/深色直接写死这个键—
   /// 之后就是这个对话自己的值，改全局默认不会再动它。
+  /// 一律带上 `colorModePinned: false`：这是「默认值填进来的」，不是用户选的，
+  /// 草稿被复用时允许按最新默认刷新。
   static Map<String, dynamic> extrasForNewConversation(
     ConversationColorMode mode,
   ) {
+    return {...applyTo(const {}, mode), pinnedKey: false};
+  }
+
+  /// 把 [mode] 写进一份扩展字段（不改入参）。
+  static Map<String, dynamic> applyTo(
+    Map<String, dynamic> extras,
+    ConversationColorMode mode,
+  ) {
+    final next = Map<String, dynamic>.of(extras);
     switch (mode) {
       case ConversationColorMode.light:
-        return const {extrasKey: _valueLight};
+        next[extrasKey] = _valueLight;
+        break;
       case ConversationColorMode.dark:
-        return const {extrasKey: _valueDark};
+        next[extrasKey] = _valueDark;
+        break;
       case ConversationColorMode.follow:
-        return const {};
+        next.remove(extrasKey);
+        break;
     }
+    return next;
+  }
+
+  /// 用户是否在这个对话上亲手选过（含选「跟随」）。
+  static bool isPinned(Map<String, dynamic>? extras) =>
+      extras?[pinnedKey] == true;
+
+  /// 分支 / 复制对话：颜色状态照抄源对话（源是跟随，目标也是跟随）。
+  static Map<String, dynamic> carryOver(
+    Map<String, dynamic> source,
+    Map<String, dynamic> target,
+  ) {
+    final next = Map<String, dynamic>.of(target);
+    final mode = source[extrasKey];
+    if (mode is String) {
+      next[extrasKey] = mode;
+    } else {
+      next.remove(extrasKey);
+    }
+    if (source[pinnedKey] == true) {
+      next[pinnedKey] = true;
+    } else {
+      next.remove(pinnedKey);
+    }
+    return next;
   }
 
   static ConversationColorMode fromExtras(Map<String, dynamic>? extras) {
@@ -79,25 +127,15 @@ enum ConversationColorMode {
       fromExtras(conversation?.extras);
 
   /// 写回对话扩展字段。「跟随」时直接删键，保持老对话的形态。
+  /// 同时打上 [pinnedKey]，之后全局默认怎么改都不会覆盖这个对话。
   static Future<void> set(
     ChatService chat,
     String conversationId,
     ConversationColorMode mode,
   ) {
-    return chat.updateConversationExtras(conversationId, (current) {
-      final next = Map<String, dynamic>.of(current);
-      switch (mode) {
-        case ConversationColorMode.light:
-          next[extrasKey] = _valueLight;
-          break;
-        case ConversationColorMode.dark:
-          next[extrasKey] = _valueDark;
-          break;
-        case ConversationColorMode.follow:
-          next.remove(extrasKey);
-          break;
-      }
-      return next;
-    });
+    return chat.updateConversationExtras(
+      conversationId,
+      (current) => applyTo(current, mode)..[pinnedKey] = true,
+    );
   }
 }

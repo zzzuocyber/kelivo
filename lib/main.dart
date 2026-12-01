@@ -138,13 +138,41 @@ final RouteObserver<ModalRoute<dynamic>> routeObserver =
     RouteObserver<ModalRoute<dynamic>>();
 bool _didEnsureAssistants = false; // ensure defaults after l10n ready
 bool _didWireWorkspace = false;
+bool _didWireConversationDefaults = false;
+
+/// 新对话的默认扩展字段（颜色模式 + 助手默认工作区）。
+///
+/// 单独一格、单独 try：这段原先是挂在 [_wireWorkspaceServices] 那个大 try 的
+/// 末尾，上面任何一步装配抛异常都会被 `catch (_) {}` 吞掉，`newConversationExtras`
+/// 就永远是 null —— 表现是「扩展里把以后新建的对话设成深色/浅色，新建出来
+/// 全都还是跟随 Kelivo」。现在它自己跑，不受工作区装配成败影响。
+void _wireConversationDefaults(BuildContext ctx) {
+  final chat = ctx.read<ChatService>();
+  final settings = ctx.read<SettingsProvider>();
+  final assistants = ctx.read<AssistantProvider>();
+  final workspaces = ctx.read<WorkspaceProvider>();
+  chat.newConversationExtras = (assistantId) {
+    // 新对话预置颜色模式（出厂深色，可在扩展 → 对话颜色模式 里改）。
+    final colorExtras = ConversationColorMode.extrasForNewConversation(
+      ConversationColorMode.parse(settings.newConversationColorMode),
+    );
+    if (assistantId == null) {
+      return colorExtras;
+    }
+    return {
+      ...workspaceExtrasForNewConversation(
+        assistant: assistants.getById(assistantId),
+        workspaceById: workspaces.byId,
+      ),
+      ...colorExtras,
+    };
+  };
+}
 
 void _wireWorkspaceServices(BuildContext ctx) {
   try {
     final chat = ctx.read<ChatService>();
     final workspaces = ctx.read<WorkspaceProvider>();
-    final assistants = ctx.read<AssistantProvider>();
-    final settings = ctx.read<SettingsProvider>();
     Future<Directory>? storageSkills;
     BrowserWorkspaceResources.instance.bindingForSession = (sessionId) {
       final conversation = chat.getConversation(sessionId);
@@ -207,22 +235,6 @@ void _wireWorkspaceServices(BuildContext ctx) {
           if (chat.getConversation(sessionId) == null) return null;
           return AppDirectories.sessionDir(sessionId);
         };
-    chat.newConversationExtras = (assistantId) {
-      // 99x：新对话预置颜色模式（默认深色，可在扩展 → 对话颜色模式 里改）。
-      final colorExtras = ConversationColorMode.extrasForNewConversation(
-        ConversationColorMode.parse(settings.newConversationColorMode),
-      );
-      if (assistantId == null) {
-        return colorExtras;
-      }
-      return {
-        ...workspaceExtrasForNewConversation(
-          assistant: assistants.getById(assistantId),
-          workspaceById: workspaces.byId,
-        ),
-        ...colorExtras,
-      };
-    };
     WorkspaceNavigation.onOpenEnvironmentPage = openEnvironmentPage;
     WorkspaceNavigation.onOpenTerminal = (navContext, {command}) {
       openTerminal(
@@ -1389,6 +1401,19 @@ class MyApp extends StatelessWidget {
                       try {
                         ctx.read<UserProvider>().setDefaultNameIfUnset(
                           AppLocalizations.of(ctx)!.userProviderDefaultUserName,
+                        );
+                      } catch (_) {}
+                    });
+                  }
+                  if (!_didWireConversationDefaults) {
+                    _didWireConversationDefaults = true;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      try {
+                        _wireConversationDefaults(ctx);
+                        // 首帧就建出来的那条新对话草稿，建的时候钩子还没挂上，
+                        // 这里补一次，免得刚启动直接打字发出去的对话还是跟随全局。
+                        unawaited(
+                          ctx.read<ChatService>().refreshNewEntryColorModes(),
                         );
                       } catch (_) {}
                     });

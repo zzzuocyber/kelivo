@@ -574,9 +574,12 @@ Future<void> _showConversationColorModeSheet(
             sectionTitle('以后新建的对话'),
             ...modeRows(
               selectedMode: defaultForNew,
-              onPick: (mode) => unawaited(
-                settings.setNewConversationColorMode(mode.prefValue),
-              ),
+              onPick: (mode) => unawaited(() async {
+                await settings.setNewConversationColorMode(mode.prefValue);
+                // 当前正停在新对话页的那条草稿是按旧默认建的，顺手同步；
+                // 已经被单独选过颜色的草稿不受影响。
+                await chat.refreshNewEntryColorModes();
+              }()),
             ),
             const SizedBox(height: 16),
           ],
