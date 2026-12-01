@@ -207,68 +207,6 @@ class SettingsPage extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
-          header(l10n.settingsPageGroupModelInterfaces),
-          SectionCard(
-            children: [
-              _iosNavRow(
-                context,
-                icon: Lucide.Heart,
-                label: l10n.settingsPageDefaultModel,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DefaultModelPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Boxes,
-                label: l10n.settingsPageProviders,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ProvidersPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Earth,
-                label: l10n.settingsPageSearch,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SearchServicesPage(),
-                    ),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Volume2,
-                label: l10n.settingsPageTts,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TtsServicesPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Terminal,
-                label: l10n.settingsPageMcp,
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const McpPage()));
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           header(l10n.settingsPageGroupAssistantCapabilities),
           SectionCard(
             children: [
@@ -385,8 +323,6 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-
-          const SizedBox(height: 12),
           header(l10n.settingsPageDataSection),
           SectionCard(
             children: [
@@ -430,6 +366,68 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
 
+          const SizedBox(height: 12),
+          header(l10n.settingsPageGroupModelInterfaces),
+          SectionCard(
+            children: [
+              _iosNavRow(
+                context,
+                icon: Lucide.Heart,
+                label: l10n.settingsPageDefaultModel,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DefaultModelPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Boxes,
+                label: l10n.settingsPageProviders,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ProvidersPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Earth,
+                label: l10n.settingsPageSearch,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SearchServicesPage(),
+                    ),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Volume2,
+                label: l10n.settingsPageTts,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TtsServicesPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Terminal,
+                label: l10n.settingsPageMcp,
+                onTap: () {
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const McpPage()));
+                },
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           header(l10n.settingsPageAboutSection),
           SectionCard(
