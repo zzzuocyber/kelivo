@@ -20,6 +20,7 @@ import 'markdown_actions.dart';
 import 'link_image_handlers.dart';
 import 'math_adapter.dart';
 import 'scroll_directive_block.dart';
+import 'markdown_math_mode.dart';
 
 // Stable registration identity preserves the parser and completed prefix trees.
 final kelivoMarkdownExtensions = _extensions();
@@ -225,7 +226,7 @@ Widget _layers(
 
 ParserOptions markdownParserOptions(SettingsProvider settings) =>
     switch ((settings.enableMathRendering, settings.enableDollarLatex)) {
-      (true, true) => const ParserOptions(),
-      (true, false) => const ParserOptions(dollarInlineMath: false),
-      (false, _) => const ParserOptions(inlineMath: false, mathBlocks: false),
+      (true, true) => MarkdownMathMode.enabled.options,
+      (true, false) => MarkdownMathMode.withoutInlineDollars.options,
+      (false, _) => MarkdownMathMode.disabled.options,
     };
