@@ -9524,6 +9524,108 @@ class AppLocalizationsKo extends AppLocalizations {
   String get messageStyleSettingsPageRoleThinkingTool => '카드';
 
   @override
+  String get messageStyleMarkdownSwitch => 'Markdown colors';
+
+  @override
+  String get messageStyleMarkdownSwitchSubtitle => 'Code blocks, inline code, folds, tables and lines';
+
+  @override
+  String get messageStyleMarkdownTab => 'Markdown';
+
+  @override
+  String get messageStyleMarkdownTabHint => 'Applies to every conversation. Not saved with bubble colour schemes.';
+
+  @override
+  String get messageStyleMarkdownScopeHint => 'These colours apply to every conversation and survive bubble colour scheme changes.';
+
+  @override
+  String get messageStyleMarkdownGroupCode => 'Code';
+
+  @override
+  String get messageStyleMarkdownGroupBlocks => 'Folds & tables';
+
+  @override
+  String get messageStyleMarkdownGroupLines => 'Lines & links';
+
+  @override
+  String get messageStyleMarkdownCodeBackground => 'Code block background';
+
+  @override
+  String get messageStyleMarkdownCodeText => 'Code block text';
+
+  @override
+  String get messageStyleMarkdownInlineBackground => 'Inline code background';
+
+  @override
+  String get messageStyleMarkdownInlineText => 'Inline code text';
+
+  @override
+  String get messageStyleMarkdownDetailsBackground => 'Fold background';
+
+  @override
+  String get messageStyleMarkdownDetailsText => 'Fold text';
+
+  @override
+  String get messageStyleMarkdownTableHeader => 'Table header background';
+
+  @override
+  String get messageStyleMarkdownTableBody => 'Table body background';
+
+  @override
+  String get messageStyleMarkdownTableText => 'Table text';
+
+  @override
+  String get messageStyleMarkdownQuoteBar => 'Quote bar';
+
+  @override
+  String get messageStyleMarkdownRule => 'Divider';
+
+  @override
+  String get messageStyleMarkdownLink => 'Link text';
+
+  @override
+  String get messageStyleMarkdownNoticeBackground => 'Notice background';
+
+  @override
+  String get messageStyleMarkdownNoticeBorder => 'Notice border';
+
+  @override
+  String get messageStyleMarkdownTaskBorder => 'Task checkbox border';
+
+  @override
+  String get messageStyleMarkdownPreviewProse => 'Body text';
+
+  @override
+  String get messageStyleMarkdownPreviewLink => 'link';
+
+  @override
+  String get messageStyleMarkdownPreviewQuote => 'Quote';
+
+  @override
+  String get messageStyleMarkdownPreviewNotice => 'Notice';
+
+  @override
+  String get messageStyleMarkdownPreviewTableHeader => 'Header';
+
+  @override
+  String get messageStyleMarkdownPreviewTableBody => 'Cell';
+
+  @override
+  String get messageStyleMarkdownPreviewCodeTitle => 'dart';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsTitle => 'Fold';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsBody => 'Folded content';
+
+  @override
+  String get messageStyleMarkdownPreviewTask => 'Task';
+
+
+
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
       '번역 카드는 어시스턴트 스타일을 따르며, 사고 및 도구 카드도 기본적으로 이를 따릅니다.';
 

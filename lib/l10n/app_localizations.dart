@@ -17558,6 +17558,39 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cards'**
   String get messageStyleSettingsPageRoleThinkingTool;
+  String get messageStyleMarkdownSwitch;
+  String get messageStyleMarkdownSwitchSubtitle;
+  String get messageStyleMarkdownTab;
+  String get messageStyleMarkdownTabHint;
+  String get messageStyleMarkdownScopeHint;
+  String get messageStyleMarkdownGroupCode;
+  String get messageStyleMarkdownGroupBlocks;
+  String get messageStyleMarkdownGroupLines;
+  String get messageStyleMarkdownCodeBackground;
+  String get messageStyleMarkdownCodeText;
+  String get messageStyleMarkdownInlineBackground;
+  String get messageStyleMarkdownInlineText;
+  String get messageStyleMarkdownDetailsBackground;
+  String get messageStyleMarkdownDetailsText;
+  String get messageStyleMarkdownTableHeader;
+  String get messageStyleMarkdownTableBody;
+  String get messageStyleMarkdownTableText;
+  String get messageStyleMarkdownQuoteBar;
+  String get messageStyleMarkdownRule;
+  String get messageStyleMarkdownLink;
+  String get messageStyleMarkdownNoticeBackground;
+  String get messageStyleMarkdownNoticeBorder;
+  String get messageStyleMarkdownTaskBorder;
+  String get messageStyleMarkdownPreviewProse;
+  String get messageStyleMarkdownPreviewLink;
+  String get messageStyleMarkdownPreviewQuote;
+  String get messageStyleMarkdownPreviewNotice;
+  String get messageStyleMarkdownPreviewTableHeader;
+  String get messageStyleMarkdownPreviewTableBody;
+  String get messageStyleMarkdownPreviewCodeTitle;
+  String get messageStyleMarkdownPreviewDetailsTitle;
+  String get messageStyleMarkdownPreviewDetailsBody;
+  String get messageStyleMarkdownPreviewTask;
 
   /// Hint below the Message Style target selector. Translation cards always use the assistant style, and thinking and tool-call cards use it when their own customization is off.
   ///

@@ -69,6 +69,7 @@ import '../services/memory/memory_trace.dart';
 import '../../theme/palettes.dart';
 import '../../theme/custom_theme.dart';
 import '../../theme/chat_bubble_style.dart';
+import '../../theme/markdown_color_style.dart';
 import '../../theme/bubble_color_scheme.dart';
 import '../models/tool_schema_override.dart';
 import '../models/translation_language.dart';
@@ -468,6 +469,8 @@ class SettingsProvider extends ChangeNotifier {
   static const String _thinkingToolCardStyleKey =
       'chat_bubble_style_thinking_tool_card_v1';
   static const String _bubbleColorSchemesKey = 'bubble_color_schemes_v1';
+  static const String _customizeMarkdownColorsKey = 'markdown_colors_enabled_v1';
+  static const String _markdownColorOverridesKey = 'markdown_colors_v1';
   static const String _toolSchemaOverridesKey = 'tool_schema_overrides_v1';
   static const String _mobileAssistantEditTabOrderKey =
       'mobile_assistant_edit_tab_order_v1';
@@ -1639,6 +1642,11 @@ class SettingsProvider extends ChangeNotifier {
     }
     _bubbleColorSchemes = _decodeBubbleColorSchemes(
       prefs.getString(_bubbleColorSchemesKey),
+    );
+    _customizeMarkdownColors =
+        prefs.getBool(_customizeMarkdownColorsKey) ?? false;
+    _markdownColorOverrides = _decodeMarkdownColorOverrides(
+      prefs.getString(_markdownColorOverridesKey),
     );
     _toolSchemaOverrides = _decodeToolSchemaOverrides(
       prefs.getString(_toolSchemaOverridesKey),
@@ -3741,6 +3749,59 @@ class SettingsProvider extends ChangeNotifier {
           );
     notifyListeners();
     await write;
+  }
+
+  // ---- Markdown 自定义配色（全局，不随气泡配色方案走）----
+  bool _customizeMarkdownColors = false;
+  MarkdownColorOverrides _markdownColorOverrides =
+      const MarkdownColorOverrides();
+
+  bool get customizeMarkdownColors => _customizeMarkdownColors;
+  MarkdownColorOverrides get markdownColorOverrides => _markdownColorOverrides;
+
+  Future<void> setCustomizeMarkdownColors(bool enabled) async {
+    if (enabled == _customizeMarkdownColors) return;
+    _customizeMarkdownColors = enabled;
+    notifyListeners();
+    await _preferences.setBool(_customizeMarkdownColorsKey, enabled);
+  }
+
+  /// 改某个 Markdown 元素的颜色。`argb` 传 null 表示恢复跟随主题。
+  Future<void> setMarkdownColor(
+    MarkdownColorSlot slot, {
+    required bool dark,
+    required int? argb,
+  }) async {
+    final next = _markdownColorOverrides.withColor(
+      slot,
+      dark: dark,
+      argb: argb,
+    );
+    if (next == _markdownColorOverrides) return;
+    _markdownColorOverrides = next;
+    notifyListeners();
+    await _preferences.setString(
+      _markdownColorOverridesKey,
+      jsonEncode(next.toJson()),
+    );
+  }
+
+  /// 一键清空所有 Markdown 自定义色（开关状态不动）。
+  Future<void> resetMarkdownColors() async {
+    if (_markdownColorOverrides.isEmpty) return;
+    _markdownColorOverrides = const MarkdownColorOverrides();
+    notifyListeners();
+    await _preferences.remove(_markdownColorOverridesKey);
+  }
+
+  static MarkdownColorOverrides _decodeMarkdownColorOverrides(String? raw) {
+    if (raw == null || raw.isEmpty) return const MarkdownColorOverrides();
+    try {
+      return MarkdownColorOverrides.fromJson(jsonDecode(raw)) ??
+          const MarkdownColorOverrides();
+    } catch (_) {
+      return const MarkdownColorOverrides();
+    }
   }
 
   ChatBubbleStyleOverrides get chatBubbleStyleOverrides =>
@@ -7870,6 +7931,8 @@ Requirements:
     copy._useLegacyCodeBlockStyle = _useLegacyCodeBlockStyle;
     copy._useLegacyDetailsBlockStyle = _useLegacyDetailsBlockStyle;
     copy._enableUserMarkdown = _enableUserMarkdown;
+    copy._customizeMarkdownColors = _customizeMarkdownColors;
+    copy._markdownColorOverrides = _markdownColorOverrides;
     copy._enableReasoningMarkdown = _enableReasoningMarkdown;
     copy._enableAssistantMarkdown = _enableAssistantMarkdown;
     copy._showGenUiHeader = _showGenUiHeader;

@@ -9362,6 +9362,108 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleSettingsPageRoleThinkingTool => '思考与工具';
 
   @override
+  String get messageStyleMarkdownSwitch => 'Markdown 配色';
+
+  @override
+  String get messageStyleMarkdownSwitchSubtitle => '代码块、行内代码、折叠、表格与线条';
+
+  @override
+  String get messageStyleMarkdownTab => 'Markdown';
+
+  @override
+  String get messageStyleMarkdownTabHint => '对所有对话生效，不随气泡配色方案保存。';
+
+  @override
+  String get messageStyleMarkdownScopeHint => '这些颜色对所有对话生效，切换气泡配色方案也不会改变。';
+
+  @override
+  String get messageStyleMarkdownGroupCode => '代码';
+
+  @override
+  String get messageStyleMarkdownGroupBlocks => '折叠与表格';
+
+  @override
+  String get messageStyleMarkdownGroupLines => '线条与链接';
+
+  @override
+  String get messageStyleMarkdownCodeBackground => '代码块底色';
+
+  @override
+  String get messageStyleMarkdownCodeText => '代码块文字';
+
+  @override
+  String get messageStyleMarkdownInlineBackground => '行内代码底色';
+
+  @override
+  String get messageStyleMarkdownInlineText => '行内代码文字';
+
+  @override
+  String get messageStyleMarkdownDetailsBackground => '折叠块底色';
+
+  @override
+  String get messageStyleMarkdownDetailsText => '折叠块文字';
+
+  @override
+  String get messageStyleMarkdownTableHeader => '表头底色';
+
+  @override
+  String get messageStyleMarkdownTableBody => '表体底色';
+
+  @override
+  String get messageStyleMarkdownTableText => '表格文字';
+
+  @override
+  String get messageStyleMarkdownQuoteBar => '引用竖线';
+
+  @override
+  String get messageStyleMarkdownRule => '分割线';
+
+  @override
+  String get messageStyleMarkdownLink => '链接文字';
+
+  @override
+  String get messageStyleMarkdownNoticeBackground => '提示框底色';
+
+  @override
+  String get messageStyleMarkdownNoticeBorder => '提示框边框';
+
+  @override
+  String get messageStyleMarkdownTaskBorder => '任务框线';
+
+  @override
+  String get messageStyleMarkdownPreviewProse => '正文';
+
+  @override
+  String get messageStyleMarkdownPreviewLink => '链接';
+
+  @override
+  String get messageStyleMarkdownPreviewQuote => '引用块';
+
+  @override
+  String get messageStyleMarkdownPreviewNotice => '提示框';
+
+  @override
+  String get messageStyleMarkdownPreviewTableHeader => '表头';
+
+  @override
+  String get messageStyleMarkdownPreviewTableBody => '单元格';
+
+  @override
+  String get messageStyleMarkdownPreviewCodeTitle => 'dart';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsTitle => '折叠块';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsBody => '折叠内容';
+
+  @override
+  String get messageStyleMarkdownPreviewTask => '任务项';
+
+
+
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
       '翻译卡片跟随助手样式，思考与工具卡片默认也跟随助手样式。';
 
@@ -28190,6 +28292,108 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageStyleSettingsPageRoleThinkingTool => '思考与工具';
+
+  @override
+  String get messageStyleMarkdownSwitch => 'Markdown 配色';
+
+  @override
+  String get messageStyleMarkdownSwitchSubtitle => '代码块、行内代码、折叠、表格与线条';
+
+  @override
+  String get messageStyleMarkdownTab => 'Markdown';
+
+  @override
+  String get messageStyleMarkdownTabHint => '对所有对话生效，不随气泡配色方案保存。';
+
+  @override
+  String get messageStyleMarkdownScopeHint => '这些颜色对所有对话生效，切换气泡配色方案也不会改变。';
+
+  @override
+  String get messageStyleMarkdownGroupCode => '代码';
+
+  @override
+  String get messageStyleMarkdownGroupBlocks => '折叠与表格';
+
+  @override
+  String get messageStyleMarkdownGroupLines => '线条与链接';
+
+  @override
+  String get messageStyleMarkdownCodeBackground => '代码块底色';
+
+  @override
+  String get messageStyleMarkdownCodeText => '代码块文字';
+
+  @override
+  String get messageStyleMarkdownInlineBackground => '行内代码底色';
+
+  @override
+  String get messageStyleMarkdownInlineText => '行内代码文字';
+
+  @override
+  String get messageStyleMarkdownDetailsBackground => '折叠块底色';
+
+  @override
+  String get messageStyleMarkdownDetailsText => '折叠块文字';
+
+  @override
+  String get messageStyleMarkdownTableHeader => '表头底色';
+
+  @override
+  String get messageStyleMarkdownTableBody => '表体底色';
+
+  @override
+  String get messageStyleMarkdownTableText => '表格文字';
+
+  @override
+  String get messageStyleMarkdownQuoteBar => '引用竖线';
+
+  @override
+  String get messageStyleMarkdownRule => '分割线';
+
+  @override
+  String get messageStyleMarkdownLink => '链接文字';
+
+  @override
+  String get messageStyleMarkdownNoticeBackground => '提示框底色';
+
+  @override
+  String get messageStyleMarkdownNoticeBorder => '提示框边框';
+
+  @override
+  String get messageStyleMarkdownTaskBorder => '任务框线';
+
+  @override
+  String get messageStyleMarkdownPreviewProse => '正文';
+
+  @override
+  String get messageStyleMarkdownPreviewLink => '链接';
+
+  @override
+  String get messageStyleMarkdownPreviewQuote => '引用块';
+
+  @override
+  String get messageStyleMarkdownPreviewNotice => '提示框';
+
+  @override
+  String get messageStyleMarkdownPreviewTableHeader => '表头';
+
+  @override
+  String get messageStyleMarkdownPreviewTableBody => '单元格';
+
+  @override
+  String get messageStyleMarkdownPreviewCodeTitle => 'dart';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsTitle => '折叠块';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsBody => '折叠内容';
+
+  @override
+  String get messageStyleMarkdownPreviewTask => '任务项';
+
+
+
 
   @override
   String get messageStyleSettingsPageRoleAssistantHint =>
@@ -47024,6 +47228,108 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageStyleSettingsPageRoleThinkingTool => '思考與工具';
+
+  @override
+  String get messageStyleMarkdownSwitch => 'Markdown 配色';
+
+  @override
+  String get messageStyleMarkdownSwitchSubtitle => '程式碼區塊、行內程式碼、摺疊、表格與線條';
+
+  @override
+  String get messageStyleMarkdownTab => 'Markdown';
+
+  @override
+  String get messageStyleMarkdownTabHint => '對所有對話生效，不隨氣泡配色方案儲存。';
+
+  @override
+  String get messageStyleMarkdownScopeHint => '這些顏色對所有對話生效，切換氣泡配色方案也不會改變。';
+
+  @override
+  String get messageStyleMarkdownGroupCode => '程式碼';
+
+  @override
+  String get messageStyleMarkdownGroupBlocks => '摺疊與表格';
+
+  @override
+  String get messageStyleMarkdownGroupLines => '線條與連結';
+
+  @override
+  String get messageStyleMarkdownCodeBackground => '程式碼區塊底色';
+
+  @override
+  String get messageStyleMarkdownCodeText => '程式碼區塊文字';
+
+  @override
+  String get messageStyleMarkdownInlineBackground => '行內程式碼底色';
+
+  @override
+  String get messageStyleMarkdownInlineText => '行內程式碼文字';
+
+  @override
+  String get messageStyleMarkdownDetailsBackground => '摺疊區塊底色';
+
+  @override
+  String get messageStyleMarkdownDetailsText => '摺疊區塊文字';
+
+  @override
+  String get messageStyleMarkdownTableHeader => '表頭底色';
+
+  @override
+  String get messageStyleMarkdownTableBody => '表體底色';
+
+  @override
+  String get messageStyleMarkdownTableText => '表格文字';
+
+  @override
+  String get messageStyleMarkdownQuoteBar => '引用豎線';
+
+  @override
+  String get messageStyleMarkdownRule => '分隔線';
+
+  @override
+  String get messageStyleMarkdownLink => '連結文字';
+
+  @override
+  String get messageStyleMarkdownNoticeBackground => '提示框底色';
+
+  @override
+  String get messageStyleMarkdownNoticeBorder => '提示框邊框';
+
+  @override
+  String get messageStyleMarkdownTaskBorder => '任務框線';
+
+  @override
+  String get messageStyleMarkdownPreviewProse => '正文';
+
+  @override
+  String get messageStyleMarkdownPreviewLink => '連結';
+
+  @override
+  String get messageStyleMarkdownPreviewQuote => '引用區塊';
+
+  @override
+  String get messageStyleMarkdownPreviewNotice => '提示框';
+
+  @override
+  String get messageStyleMarkdownPreviewTableHeader => '表頭';
+
+  @override
+  String get messageStyleMarkdownPreviewTableBody => '儲存格';
+
+  @override
+  String get messageStyleMarkdownPreviewCodeTitle => 'dart';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsTitle => '摺疊區塊';
+
+  @override
+  String get messageStyleMarkdownPreviewDetailsBody => '摺疊內容';
+
+  @override
+  String get messageStyleMarkdownPreviewTask => '任務項';
+
+
+
 
   @override
   String get messageStyleSettingsPageRoleAssistantHint =>

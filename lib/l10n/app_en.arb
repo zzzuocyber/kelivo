@@ -26160,5 +26160,50 @@
   "renderingGroupInterface": "Interface elements",
   "@renderingGroupInterface": {
     "description": "Header of the interface group on the rendering settings page."
-  }
+  },
+  "messageStyleMarkdownSwitch": "Markdown colors",
+  "@messageStyleMarkdownSwitch": {
+    "description": "Switch that enables custom Markdown colours."
+  },
+  "messageStyleMarkdownSwitchSubtitle": "Code blocks, inline code, folds, tables and lines",
+  "messageStyleMarkdownTab": "Markdown",
+  "messageStyleMarkdownTabHint": "Applies to every conversation. Not saved with bubble colour schemes.",
+  "messageStyleMarkdownScopeHint": "These colours apply to every conversation and survive bubble colour scheme changes.",
+  "messageStyleMarkdownGroupCode": "Code",
+  "@messageStyleMarkdownGroupCode": {
+    "description": "Header of the code group."
+  },
+  "messageStyleMarkdownGroupBlocks": "Folds & tables",
+  "@messageStyleMarkdownGroupBlocks": {
+    "description": "Header of the folds and tables group."
+  },
+  "messageStyleMarkdownGroupLines": "Lines & links",
+  "@messageStyleMarkdownGroupLines": {
+    "description": "Header of the lines and links group."
+  },
+  "messageStyleMarkdownCodeBackground": "Code block background",
+  "messageStyleMarkdownCodeText": "Code block text",
+  "messageStyleMarkdownInlineBackground": "Inline code background",
+  "messageStyleMarkdownInlineText": "Inline code text",
+  "messageStyleMarkdownDetailsBackground": "Fold background",
+  "messageStyleMarkdownDetailsText": "Fold text",
+  "messageStyleMarkdownTableHeader": "Table header background",
+  "messageStyleMarkdownTableBody": "Table body background",
+  "messageStyleMarkdownTableText": "Table text",
+  "messageStyleMarkdownQuoteBar": "Quote bar",
+  "messageStyleMarkdownRule": "Divider",
+  "messageStyleMarkdownLink": "Link text",
+  "messageStyleMarkdownNoticeBackground": "Notice background",
+  "messageStyleMarkdownNoticeBorder": "Notice border",
+  "messageStyleMarkdownTaskBorder": "Task checkbox border",
+  "messageStyleMarkdownPreviewProse": "Body text",
+  "messageStyleMarkdownPreviewLink": "link",
+  "messageStyleMarkdownPreviewQuote": "Quote",
+  "messageStyleMarkdownPreviewNotice": "Notice",
+  "messageStyleMarkdownPreviewTableHeader": "Header",
+  "messageStyleMarkdownPreviewTableBody": "Cell",
+  "messageStyleMarkdownPreviewCodeTitle": "dart",
+  "messageStyleMarkdownPreviewDetailsTitle": "Fold",
+  "messageStyleMarkdownPreviewDetailsBody": "Folded content",
+  "messageStyleMarkdownPreviewTask": "Task"
 }

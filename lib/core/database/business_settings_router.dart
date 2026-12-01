@@ -101,6 +101,8 @@ final class BusinessKeyRegistry {
     balanceRefreshIntervalKey,
     balanceRefreshOnReplyKey,
     'bubble_color_schemes_v1',
+    'markdown_colors_enabled_v1',
+    'markdown_colors_v1',
     'assistant_tag_map_v1',
     'assistant_tag_collapsed_v1',
     'instruction_injections_active_ids_by_assistant_v1',

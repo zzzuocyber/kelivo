@@ -411,7 +411,9 @@ class MarkstreamRenderer {
           context,
           node.children.where((child) => child is! DetailsSummaryNode).toList(),
           streaming: streaming,
-          style: body.copyWith(color: theme.colors.ink2),
+          style: body.copyWith(
+            color: theme.details.bodyColor ?? theme.colors.ink2,
+          ),
           listDepth: listDepth,
         ),
       );

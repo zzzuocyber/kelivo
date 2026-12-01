@@ -41,9 +41,13 @@ class MarkstreamDirectiveCard extends StatelessWidget {
       child: DecoratedBox(
         key: ValueKey('markstream-directive-$kind'),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: dark ? .10 : .06),
+          color:
+              theme.notice.background ??
+              accent.withValues(alpha: dark ? .10 : .06),
           border: Border.all(
-            color: accent.withValues(alpha: dark ? .26 : .22),
+            color:
+                theme.notice.border ??
+                accent.withValues(alpha: dark ? .26 : .22),
             width: MarkstreamTheme.stroke,
           ),
           borderRadius: BorderRadius.circular(MarkstreamTheme.radiusMd),

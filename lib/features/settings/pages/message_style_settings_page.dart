@@ -9,12 +9,14 @@ import '../../../icons/reasoning_icons.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/haptics.dart';
 import '../../../shared/widgets/ios_switch.dart';
+import '../../../shared/markdown/markdown_theme_mapper.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../../theme/bubble_color_scheme.dart';
 import '../../../theme/chat_bubble_style.dart';
+import '../../../theme/markdown_color_style.dart';
 import '../../../theme/custom_theme.dart';
 import '../../../theme/palettes.dart';
 import '../../../theme/theme_factory.dart';
@@ -106,6 +108,24 @@ Future<void> showMessageStyleSettingsDialog(BuildContext context) {
   );
 }
 
+/// 消息样式页的可编辑对象。
+///
+/// 前三项对应气泡的 [ChatBubbleStyleTarget]，最后一项是 Markdown 配色——
+/// 它不属于任何气泡，所以只存在这个页面里，不进主题层的枚举。
+enum _StyleTab {
+  user,
+  assistant,
+  thinkingTool,
+  markdown;
+
+  ChatBubbleStyleTarget get bubbleTarget => switch (this) {
+    _StyleTab.user => ChatBubbleStyleTarget.user,
+    _StyleTab.thinkingTool => ChatBubbleStyleTarget.thinkingToolCard,
+    _StyleTab.assistant || _StyleTab.markdown =>
+      ChatBubbleStyleTarget.assistant,
+  };
+}
+
 class MessageStyleSettingsBody extends StatefulWidget {
   const MessageStyleSettingsBody({super.key});
 
@@ -116,7 +136,7 @@ class MessageStyleSettingsBody extends StatefulWidget {
 
 class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
   bool? _editingDark;
-  ChatBubbleStyleTarget _editingTarget = ChatBubbleStyleTarget.assistant;
+  _StyleTab _tab = _StyleTab.assistant;
   ThemeData? _cachedLightTheme;
   ThemeData? _cachedDarkTheme;
   String? _previewThemeKey;
@@ -220,25 +240,30 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
     final customCards =
         settings.canCustomizeThinkingToolCards &&
         settings.customizeThinkingToolCards;
-    final editingTarget =
-        !customCards && _editingTarget == ChatBubbleStyleTarget.thinkingToolCard
-        ? ChatBubbleStyleTarget.assistant
-        : _editingTarget;
+    final markdownOn = settings.customizeMarkdownColors;
+    // 只有看得见的选项才进分段控件，index 才不会和枚举序号错位。
+    final tabs = <_StyleTab>[
+      _StyleTab.user,
+      _StyleTab.assistant,
+      if (customCards) _StyleTab.thinkingTool,
+      if (markdownOn) _StyleTab.markdown,
+    ];
+    final tab = tabs.contains(_tab) ? _tab : _StyleTab.assistant;
     final bool debugScheme = _isDebuggingScheme;
     final ChatBubbleStyleOverrides overrides = debugScheme
-        ? switch (editingTarget) {
-            ChatBubbleStyleTarget.user => _draftUser,
-            ChatBubbleStyleTarget.thinkingToolCard => _draftThinkingTool,
+        ? switch (tab) {
+            _StyleTab.user => _draftUser,
+            _StyleTab.thinkingTool => _draftThinkingTool,
             _ => _draftAssistant,
           }
-        : settings.chatBubbleStyleOverridesFor(editingTarget);
+        : settings.chatBubbleStyleOverridesFor(tab.bubbleTarget);
     Future<void> updateOverrides(ChatBubbleStyleOverrides value) async {
       if (debugScheme) {
         setState(() {
-          switch (editingTarget) {
-            case ChatBubbleStyleTarget.user:
+          switch (tab) {
+            case _StyleTab.user:
               _draftUser = value;
-            case ChatBubbleStyleTarget.thinkingToolCard:
+            case _StyleTab.thinkingTool:
               _draftThinkingTool = value;
             default:
               _draftAssistant = value;
@@ -246,7 +271,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         });
         return;
       }
-      await settings.setChatBubbleStyleOverridesFor(editingTarget, value);
+      await settings.setChatBubbleStyleOverridesFor(tab.bubbleTarget, value);
     }
     final editingDark = _isEditingDark;
     final isDefault = style == ChatMessageBackgroundStyle.defaultStyle;
@@ -335,14 +360,22 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             value: customCards,
             onChanged: (enabled) async {
               if (enabled) {
-                setState(
-                  () => _editingTarget = ChatBubbleStyleTarget.thinkingToolCard,
-                );
+                setState(() => _tab = _StyleTab.thinkingTool);
               }
               await settings.setCustomizeThinkingToolCards(enabled);
             },
           ),
         ],
+        if (!isDefault) _iosDivider(context),
+        _SwitchRow(
+          label: l10n.messageStyleMarkdownSwitch,
+          subtitle: l10n.messageStyleMarkdownSwitchSubtitle,
+          value: markdownOn,
+          onChanged: (enabled) async {
+            if (enabled) setState(() => _tab = _StyleTab.markdown);
+            await settings.setCustomizeMarkdownColors(enabled);
+          },
+        ),
       ],
     );
 
@@ -353,6 +386,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       editingDark: editingDark,
       height: height,
       style: style,
+      markdown: markdownOn && tab == _StyleTab.markdown,
       userOverrides: debugScheme
           ? _draftUser
           : settings.userChatBubbleStyleOverrides,
@@ -517,9 +551,16 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       top: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final markdownPreview = markdownOn && tab == _StyleTab.markdown;
           final previewHeight = constraints.hasBoundedHeight
-              ? (constraints.maxHeight * 0.26).clamp(140.0, 190.0).toDouble()
-              : 190.0;
+              ? markdownPreview
+                    ? (constraints.maxHeight * 0.32)
+                          .clamp(190.0, 240.0)
+                          .toDouble()
+                    : (constraints.maxHeight * 0.26)
+                          .clamp(140.0, 190.0)
+                          .toDouble()
+              : (markdownPreview ? 240.0 : 190.0);
           return Column(
             children: [
               // The preview sits outside the scroll view: it is the only
@@ -551,30 +592,29 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                       const SizedBox(height: 8),
                       _SegmentedToggle(
                         segments: [
-                          (
-                            label: l10n.messageStyleSettingsPageRoleUser,
-                            icon: customCards ? null : Lucide.User,
-                          ),
-                          (
-                            label: l10n.messageStyleSettingsPageRoleAssistant,
-                            icon: customCards ? null : Lucide.Bot,
-                          ),
-                          if (customCards)
+                          for (final option in tabs)
                             (
-                              label:
+                              label: switch (option) {
+                                _StyleTab.user =>
+                                  l10n.messageStyleSettingsPageRoleUser,
+                                _StyleTab.assistant =>
+                                  l10n.messageStyleSettingsPageRoleAssistant,
+                                _StyleTab.thinkingTool =>
                                   l10n.messageStyleSettingsPageRoleThinkingTool,
+                                _StyleTab.markdown => l10n.messageStyleMarkdownTab,
+                              },
                               icon: null,
                             ),
                         ],
-                        index: editingTarget.index,
-                        onChanged: (index) => setState(
-                          () => _editingTarget =
-                              ChatBubbleStyleTarget.values[index],
-                        ),
+                        index: tabs.indexOf(tab),
+                        onChanged: (index) =>
+                            setState(() => _tab = tabs[index]),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        l10n.messageStyleSettingsPageRoleAssistantHint,
+                        tab == _StyleTab.markdown
+                            ? l10n.messageStyleMarkdownTabHint
+                            : l10n.messageStyleSettingsPageRoleAssistantHint,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -596,7 +636,16 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                       stylePicker,
                       const SizedBox(height: 12),
                       layoutCard,
-                      if (isDefault)
+                      if (isDefault) ...[
+                        if (markdownOn) ...[
+                          const SizedBox(height: 12),
+                          ..._buildMarkdownCards(
+                            context,
+                            settings,
+                            l10n,
+                            editingDark,
+                          ),
+                        ],
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                           child: Text(
@@ -608,8 +657,16 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                               color: cs.onSurface.withValues(alpha: 0.56),
                             ),
                           ),
-                        )
-                      else ...[
+                        ),
+                      ] else if (tab == _StyleTab.markdown) ...[
+                        const SizedBox(height: 12),
+                        ..._buildMarkdownCards(
+                          context,
+                          settings,
+                          l10n,
+                          editingDark,
+                        ),
+                      ] else ...[
                         const SizedBox(height: 12),
                         CollapsibleSectionCard(
                           title: debugScheme
@@ -653,6 +710,165 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         },
       ),
     );
+  }
+
+  /// Markdown 配色的三张分组卡。
+  ///
+  /// 十五项平铺太长，按「代码 / 折叠与表格 / 线条与链接」分组，每组一张
+  /// 可折叠卡；没设过的行显示「跟随主题」，右侧给一个还原按钮。
+  List<Widget> _buildMarkdownCards(
+    BuildContext context,
+    SettingsProvider settings,
+    AppLocalizations l10n,
+    bool dark,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+
+    Widget row(
+      String label,
+      MarkdownColorSlot slot,
+      Color fallback,
+    ) {
+      final current = settings.markdownColorOverrides.colorFor(
+        slot,
+        dark: dark,
+      );
+      final custom = settings.markdownColorOverrides.hasColor(
+        slot,
+        dark: dark,
+      );
+      return _ColorRow(
+        label: label,
+        color: current ?? fallback,
+        inherited: !custom,
+        onTap: () => _pickColor(
+          context,
+          title: label,
+          initial: current ?? fallback,
+          onPicked: (picked) => settings.setMarkdownColor(
+            slot,
+            dark: dark,
+            argb: _opaqueArgb(picked),
+          ),
+        ),
+        onReset: custom
+            ? () => settings.setMarkdownColor(slot, dark: dark, argb: null)
+            : null,
+      );
+    }
+
+    Widget card(
+      String title,
+      List<({String label, MarkdownColorSlot slot, Color fallback})> rows,
+    ) {
+      return CollapsibleSectionCard(
+        title: title,
+        initiallyExpanded: true,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) _iosDivider(context),
+            row(rows[i].label, rows[i].slot, rows[i].fallback),
+          ],
+        ],
+      );
+    }
+
+    return <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text(
+          l10n.messageStyleMarkdownScopeHint,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.35,
+            color: cs.onSurface.withValues(alpha: 0.55),
+          ),
+        ),
+      ),
+      card(l10n.messageStyleMarkdownGroupCode, [
+        (
+          label: l10n.messageStyleMarkdownCodeBackground,
+          slot: MarkdownColorSlot.codeBackground,
+          fallback: cs.surfaceContainer,
+        ),
+        (
+          label: l10n.messageStyleMarkdownCodeText,
+          slot: MarkdownColorSlot.codeText,
+          fallback: cs.onSurface,
+        ),
+        (
+          label: l10n.messageStyleMarkdownInlineBackground,
+          slot: MarkdownColorSlot.inlineBackground,
+          fallback: cs.surfaceContainerHighest,
+        ),
+        (
+          label: l10n.messageStyleMarkdownInlineText,
+          slot: MarkdownColorSlot.inlineText,
+          fallback: cs.onSurface,
+        ),
+      ]),
+      const SizedBox(height: 12),
+      card(l10n.messageStyleMarkdownGroupBlocks, [
+        (
+          label: l10n.messageStyleMarkdownDetailsBackground,
+          slot: MarkdownColorSlot.detailsBackground,
+          fallback: cs.surfaceContainerHigh,
+        ),
+        (
+          label: l10n.messageStyleMarkdownDetailsText,
+          slot: MarkdownColorSlot.detailsText,
+          fallback: cs.onSurface,
+        ),
+        (
+          label: l10n.messageStyleMarkdownTableHeader,
+          slot: MarkdownColorSlot.tableHeaderBackground,
+          fallback: cs.surfaceContainerHigh,
+        ),
+        (
+          label: l10n.messageStyleMarkdownTableBody,
+          slot: MarkdownColorSlot.tableBodyBackground,
+          fallback: cs.surfaceContainer,
+        ),
+        (
+          label: l10n.messageStyleMarkdownTableText,
+          slot: MarkdownColorSlot.tableText,
+          fallback: cs.onSurface,
+        ),
+      ]),
+      const SizedBox(height: 12),
+      card(l10n.messageStyleMarkdownGroupLines, [
+        (
+          label: l10n.messageStyleMarkdownQuoteBar,
+          slot: MarkdownColorSlot.quoteBar,
+          fallback: cs.outline,
+        ),
+        (
+          label: l10n.messageStyleMarkdownRule,
+          slot: MarkdownColorSlot.rule,
+          fallback: cs.outlineVariant,
+        ),
+        (
+          label: l10n.messageStyleMarkdownLink,
+          slot: MarkdownColorSlot.link,
+          fallback: cs.primary,
+        ),
+        (
+          label: l10n.messageStyleMarkdownNoticeBackground,
+          slot: MarkdownColorSlot.noticeBackground,
+          fallback: cs.primaryContainer,
+        ),
+        (
+          label: l10n.messageStyleMarkdownNoticeBorder,
+          slot: MarkdownColorSlot.noticeBorder,
+          fallback: cs.primary,
+        ),
+        (
+          label: l10n.messageStyleMarkdownTaskBorder,
+          slot: MarkdownColorSlot.taskBorder,
+          fallback: cs.outline,
+        ),
+      ]),
+    ];
   }
 
   (ThemeData, ThemeData) _previewThemes(BuildContext context) {
@@ -1002,11 +1218,19 @@ class _ColorRow extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.inherited = false,
+    this.onReset,
   });
 
   final String label;
   final Color color;
   final VoidCallback onTap;
+
+  /// 该项没被单独设过、正在跟随主题：色块画成空心圈。
+  final bool inherited;
+
+  /// 已经设过时给一个还原入口，回到「跟随主题」。
+  final VoidCallback? onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -1029,17 +1253,42 @@ class _ColorRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (onReset != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: InkResponse(
+                  onTap: onReset,
+                  radius: 16,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Lucide.RotateCcw,
+                      size: 16,
+                      color: cs.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+              ),
             Container(
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: color,
+                color: inherited ? Colors.transparent : color,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: cs.outlineVariant.withValues(alpha: 0.4),
+                  color: cs.outlineVariant.withValues(
+                    alpha: inherited ? 0.7 : 0.4,
+                  ),
                   width: 0.6,
                 ),
               ),
+              child: inherited
+                  ? Icon(
+                      Lucide.Minus,
+                      size: 14,
+                      color: cs.onSurface.withValues(alpha: 0.35),
+                    )
+                  : null,
             ),
           ],
         ),
@@ -1176,6 +1425,7 @@ class _PreviewPanel extends StatelessWidget {
     required this.userOverrides,
     required this.assistantOverrides,
     required this.thinkingToolOverrides,
+    this.markdown = false,
     this.height = 190,
   });
 
@@ -1185,6 +1435,9 @@ class _PreviewPanel extends StatelessWidget {
   final ChatBubbleStyleOverrides userOverrides;
   final ChatBubbleStyleOverrides assistantOverrides;
   final ChatBubbleStyleOverrides? thinkingToolOverrides;
+
+  /// 选到 Markdown 段时，预览换成代码块 / 行内代码 / 折叠等元素的示意。
+  final bool markdown;
   final double height;
 
   @override
@@ -1206,12 +1459,274 @@ class _PreviewPanel extends StatelessWidget {
         child: Theme(
           key: ValueKey<bool>(editingDark),
           data: theme,
-          child: _PreviewScene(
-            style: style,
-            userOverrides: userOverrides,
-            assistantOverrides: assistantOverrides,
-            thinkingToolOverrides: thinkingToolOverrides,
-          ),
+          child: markdown
+              ? const _MarkdownPreview()
+              : _PreviewScene(
+                  style: style,
+                  userOverrides: userOverrides,
+                  assistantOverrides: assistantOverrides,
+                  thinkingToolOverrides: thinkingToolOverrides,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Markdown 配色的预览：把代码块、行内代码、折叠、表格、提示框、引用、
+/// 分割线、链接、任务框一次性摆出来，改色立刻能对比。
+class _MarkdownPreview extends StatelessWidget {
+  const _MarkdownPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final settings = context.watch<SettingsProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // 和聊天里同一套装配逻辑，预览看到的就是真实效果。
+    final md = mapMarkdownTheme(context, settings, null);
+    final prose = TextStyle(
+      fontSize: 11.5,
+      height: 1.45,
+      color: cs.onSurface,
+    );
+    Color inkOn(Color background) =>
+        background.computeLuminance() > .5 ? Colors.black : Colors.white;
+
+    Widget inlineCode(String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      decoration: BoxDecoration(
+        color: md.inlineCode.backgroundColor,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: md.inlineCode.borderColor, width: .6),
+      ),
+      child: Text(
+        text,
+        style: md.inlineCode.text.copyWith(fontSize: 11, height: 1.3),
+      ),
+    );
+
+    final noticeBackground =
+        md.notice.background ??
+        md.colors.accent.withValues(alpha: dark ? .10 : .06);
+    final noticeBorder =
+        md.notice.border ??
+        md.colors.accent.withValues(alpha: dark ? .26 : .22);
+
+    return ColoredBox(
+      color: cs.surface,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 行内代码 + 链接
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                Text(l10n.messageStyleMarkdownPreviewProse, style: prose),
+                inlineCode('inline()'),
+                Text(
+                  l10n.messageStyleMarkdownPreviewLink,
+                  style: md.link.copyWith(
+                    fontSize: 11.5,
+                    color: md.link.color ?? cs.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // 引用竖线
+            Container(
+              padding: const EdgeInsets.only(left: 8),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: md.quote.barColor, width: 2.5),
+                ),
+              ),
+              child: Text(
+                l10n.messageStyleMarkdownPreviewQuote,
+                style: prose.copyWith(color: md.quote.textColor),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 分割线
+            Container(height: .8, color: md.ruleColor),
+            const SizedBox(height: 8),
+            // 提示框
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: noticeBackground,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: noticeBorder, width: .8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Lucide.info, size: 13, color: md.colors.accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.messageStyleMarkdownPreviewNotice,
+                      style: prose.copyWith(
+                        fontSize: 11.5,
+                        color: inkOn(noticeBackground),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 表格
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: md.table.borderColor, width: .6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    color: md.table.headerBackgroundColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      l10n.messageStyleMarkdownPreviewTableHeader,
+                      style: md.table.heading.copyWith(fontSize: 11),
+                    ),
+                  ),
+                  Container(height: .6, color: md.table.borderColor),
+                  Container(
+                    color: md.table.bodyBackgroundColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      l10n.messageStyleMarkdownPreviewTableBody,
+                      style: md.table.body.copyWith(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 代码块
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: md.code.backgroundColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: md.code.borderColor, width: .6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    color: md.code.chrome.background,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          l10n.messageStyleMarkdownPreviewCodeTitle,
+                          style: md.code.chrome.label.copyWith(fontSize: 10),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Lucide.Copy,
+                          size: 11,
+                          color: md.code.chrome.actionColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'void main() {',
+                          style: md.code.text.copyWith(fontSize: 10.5),
+                        ),
+                        Text(
+                          '  print("hi");',
+                          style: md.code.text.copyWith(fontSize: 10.5),
+                        ),
+                        Text(
+                          '}',
+                          style: md.code.text.copyWith(fontSize: 10.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 折叠块
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: md.details.backgroundColor,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: md.details.borderColor, width: .6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Lucide.ChevronRight,
+                        size: 12,
+                        color: md.chrome.actionColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.messageStyleMarkdownPreviewDetailsTitle,
+                        style: md.details.summary.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.messageStyleMarkdownPreviewDetailsBody,
+                    style: prose.copyWith(
+                      fontSize: 11,
+                      color: md.details.bodyColor ?? md.colors.ink2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 任务框
+            Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: md.task.borderColor, width: 1.2),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(l10n.messageStyleMarkdownPreviewTask, style: prose),
+              ],
+            ),
+          ],
         ),
       ),
     );

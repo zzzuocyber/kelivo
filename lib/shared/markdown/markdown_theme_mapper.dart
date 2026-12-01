@@ -11,24 +11,21 @@ import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/custom_theme.dart' show buildCustomThemePalette;
 import 'package:Kelivo/theme/palettes.dart' show ThemePalettes;
 import 'package:Kelivo/theme/surface_ladder.dart' show atTone, surfaceTone;
+import 'package:Kelivo/theme/markdown_color_style.dart';
 import 'package:Kelivo/theme/theme_factory.dart'
     show buildLightThemeForScheme, getPlatformFontFallback;
 
-/// 夜间模式下的「白底卡片」补丁
+/// Kelivo 侧的 Markdown 主题装配
 /// ---------------------------------------------------------------------------
-/// 目标：夜间模式下，行内代码、代码块、表格、折叠块这四类元素改用时用的
-/// 浅色配色（白底深字），其余内容（正文、标题、列表、任务框、链接、代码高亮
-/// 以外的语法色）保持夜间不变。
+/// 顺序固定为三层：
+/// 1. `MarkstreamTheme.fromColorScheme` 按当前主题算一套原生的（上游行为）；
+/// 2. 「旧版样式」三个开关各自覆盖自己那一部分几何与配色；
+/// 3. 用户在 设置 → 消息样式 → Markdown 里自定义的颜色最后压上去。
 ///
-/// 例外：引用块竖线、分割线、链接、提示框、任务框边线在夜间这套里按「白字白线」
-/// 或夜间强调色算，落在浅色气泡上看不见或发灰，所以气泡是浅底时改用浅色主题
-/// 对应的颜色（009、010）。
-///
-/// 做法：用 App 自己的浅色主题配色再算一套 Markstream 主题，只从里面挑出
-/// 这四类元素的配色（外加卡片内部工具条用到的 chrome），覆盖到夜间主题上；
-/// 夜间主题的正文、气泡底色等原样保留。
-///
-/// 要退回原样：把这份文件删掉，换回上游仓库里的同名文件即可。
+/// 夜间不再单独替换成白色卡片：代码块、行内代码、表格、折叠块都跟随主题，
+/// 想要白底就在上面第 3 步自己设。唯一保留的特殊处理是「浅底气泡上的线条与
+/// 链接」——夜间那套按白字白线算出来的颜色落在浅色气泡上会隐身，只有气泡本身
+/// 是浅底时才换成浅色主题对应的那一份。
 MarkstreamTheme mapMarkdownTheme(
   BuildContext context,
   SettingsProvider settings,
@@ -135,49 +132,182 @@ MarkstreamTheme mapMarkdownTheme(
     return theme;
   }
 
-  final theme = assemble(scheme);
-  if (scheme.brightness != Brightness.dark) return theme;
+  var theme = assemble(scheme);
+  if (scheme.brightness == Brightness.dark) {
+    // 夜间浅底气泡上，下面这几样是按「白字白线」或夜间强调色算出来的，
+    // 不是隐身就是发灰；气泡本身是浅底（正文用深色字）时换成浅色主题那份。
+    // 深底气泡保持夜间原样。
+    final proseInk = theme.body.color ?? scheme.onSurface;
+    if (proseInk.computeLuminance() < 0.5) {
+      final light = assemble(_lightSchemeFor(settings));
+      theme = theme.copyWith(
+        // 引用块的竖线。
+        quote: theme.quote.copyWith(barColor: light.quote.barColor),
+        // 分割线。
+        ruleColor: light.ruleColor,
+        // 链接：颜色与下划线整份用浅色的。
+        link: light.link,
+        // 提示框：备注走 accent，提示走 tip，警告走 warning，谨慎与危险走
+        // danger，重要走 important。背景与边框是这几个色按透明度算出来的。
+        colors: theme.colors.copyWith(
+          accent: light.colors.accent,
+          tip: light.colors.tip,
+          warning: light.colors.warning,
+          danger: light.colors.danger,
+          important: light.colors.important,
+        ),
+        // 任务清单没勾上时那个方框的边线。
+        task: theme.task.copyWith(borderColor: light.task.borderColor),
+      );
+    }
+  }
 
-  // 夜间：把四类块级元素换成浅色主题里的那一份。
-  final light = assemble(_lightSchemeFor(settings));
-  final resolved = theme.copyWith(
-    // 让代码语法高亮走浅色那套配色，否则夜间的高饱和浅色 token 落在白底上看不清。
-    brightness: Brightness.light,
-    // 卡片内部的工具条（代码块头、表格工具条、折叠块箭头）都要跟着卡片变深。
-    chrome: light.chrome,
-    inlineCode: light.inlineCode,
-    keyboard: light.keyboard,
-    code: light.code,
-    table: light.table,
-    details: light.details,
-    // 折叠块展开后的正文用的是 ink2，必须跟着换深，否则白底白字。
-    colors: theme.colors.copyWith(ink2: light.colors.ink2),
-  );
+  // 用户自定义的 Markdown 配色最后压上去：设过的槽位优先于主题与旧版样式。
+  return _applyMarkdownColorOverrides(theme, settings, scheme.brightness);
+}
 
-  // 下面这几样在夜间这套里是按「白字白线」或夜间强调色算出来的，落在浅色气泡上
-  // 不是隐身就是发灰。只有气泡本身是浅底（正文用深色字）时才换成浅色模式那份，
-  // 深底气泡保持夜间原样。
-  final proseInk = resolved.body.color ?? scheme.onSurface;
-  if (proseInk.computeLuminance() >= 0.5) return resolved;
-  return resolved.copyWith(
-    // 引用块的竖线。
-    quote: resolved.quote.copyWith(barColor: light.quote.barColor),
-    // 分割线。
-    ruleColor: light.ruleColor,
-    // 链接：颜色与下划线整份用浅色的。
-    link: light.link,
-    // 提示框：备注走 accent，提示走 tip，警告走 warning，谨慎与危险走 danger，
-    // 重要走 important。背景与边框是这几个色按透明度算出来的，换色即可。
-    colors: resolved.colors.copyWith(
-      accent: light.colors.accent,
-      tip: light.colors.tip,
-      warning: light.colors.warning,
-      danger: light.colors.danger,
-      important: light.colors.important,
-    ),
-    // 任务清单没勾上时那个方框的边线。
-    task: resolved.task.copyWith(borderColor: light.task.borderColor),
-  );
+/// 底色决定文字该用深色还是浅色（只改底色、不改字色时用它兜底）。
+Color _inkOn(Color background) =>
+    background.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+
+MarkstreamTheme _applyMarkdownColorOverrides(
+  MarkstreamTheme theme,
+  SettingsProvider settings,
+  Brightness brightness,
+) {
+  if (!settings.customizeMarkdownColors) return theme;
+  final overrides = settings.markdownColorOverrides;
+  if (overrides.isEmpty) return theme;
+  final dark = brightness == Brightness.dark;
+  Color? pick(MarkdownColorSlot slot) => overrides.colorFor(slot, dark: dark);
+
+  // 代码块：底色连标题条一起换，内部工具条的文字/图标按新底色的明暗走，
+  // 免得深底上还挂着深色标签。
+  final codeBackground = pick(MarkdownColorSlot.codeBackground);
+  final codeText = pick(MarkdownColorSlot.codeText);
+  if (codeBackground != null || codeText != null) {
+    var code = theme.code;
+    if (codeBackground != null) {
+      final ink = _inkOn(codeBackground);
+      code = code.copyWith(
+        backgroundColor: codeBackground,
+        chrome: code.chrome.copyWith(
+          background: codeBackground,
+          divider: Colors.transparent,
+          label: code.chrome.label.copyWith(
+            color: ink.withValues(alpha: 0.72),
+          ),
+          actionColor: ink.withValues(alpha: 0.55),
+        ),
+      );
+    }
+    final ink = codeText ?? (codeBackground == null ? null : _inkOn(codeBackground));
+    if (ink != null) code = code.copyWith(text: code.text.copyWith(color: ink));
+    theme = theme.copyWith(code: code);
+  }
+
+  // 行内代码：设了色就关掉「继承正文色」，否则字色会被正文盖掉。
+  final inlineBackground = pick(MarkdownColorSlot.inlineBackground);
+  final inlineText = pick(MarkdownColorSlot.inlineText);
+  if (inlineBackground != null || inlineText != null) {
+    final ink =
+        inlineText ??
+        (inlineBackground == null ? null : _inkOn(inlineBackground));
+    theme = theme.copyWith(
+      inlineCode: theme.inlineCode.copyWith(
+        backgroundColor: inlineBackground ?? theme.inlineCode.backgroundColor,
+        inheritBodyColor: false,
+        text: ink == null
+            ? theme.inlineCode.text
+            : theme.inlineCode.text.copyWith(color: ink),
+      ),
+    );
+  }
+
+  // 折叠块：底色、标题与正文共用一个文字色。
+  final detailsBackground = pick(MarkdownColorSlot.detailsBackground);
+  final detailsText = pick(MarkdownColorSlot.detailsText);
+  if (detailsBackground != null || detailsText != null) {
+    // 只改底色时，文字自动取对比色，免得深底上还压着深字。
+    final ink =
+        detailsText ??
+        (detailsBackground == null ? null : _inkOn(detailsBackground));
+    theme = theme.copyWith(
+      details: theme.details.copyWith(
+        backgroundColor:
+            detailsBackground ?? theme.details.backgroundColor,
+        summary: ink == null
+            ? theme.details.summary
+            : theme.details.summary.copyWith(color: ink),
+        bodyColor: ink,
+      ),
+    );
+  }
+
+  // 表格：表头、表体各自底色，文字色共用。
+  final headerBackground = pick(MarkdownColorSlot.tableHeaderBackground);
+  final bodyBackground = pick(MarkdownColorSlot.tableBodyBackground);
+  final tableText = pick(MarkdownColorSlot.tableText);
+  if (headerBackground != null ||
+      bodyBackground != null ||
+      tableText != null) {
+    final tableInk =
+        tableText ??
+        (bodyBackground != null
+            ? _inkOn(bodyBackground)
+            : (headerBackground == null ? null : _inkOn(headerBackground)));
+    theme = theme.copyWith(
+      table: theme.table.copyWith(
+        headerBackgroundColor:
+            headerBackground ?? theme.table.headerBackgroundColor,
+        bodyBackgroundColor:
+            bodyBackground ?? theme.table.bodyBackgroundColor,
+        heading: tableInk == null
+            ? theme.table.heading
+            : theme.table.heading.copyWith(color: tableInk),
+        body: tableInk == null
+            ? theme.table.body
+            : theme.table.body.copyWith(color: tableInk),
+      ),
+    );
+  }
+
+  // 线条与链接。
+  final quoteBar = pick(MarkdownColorSlot.quoteBar);
+  if (quoteBar != null) {
+    theme = theme.copyWith(
+      quote: theme.quote.copyWith(barColor: quoteBar),
+    );
+  }
+  final rule = pick(MarkdownColorSlot.rule);
+  if (rule != null) theme = theme.copyWith(ruleColor: rule);
+  final link = pick(MarkdownColorSlot.link);
+  if (link != null) {
+    theme = theme.copyWith(
+      link: theme.link.copyWith(
+        color: link,
+        decorationColor: link,
+      ),
+    );
+  }
+  final noticeBackground = pick(MarkdownColorSlot.noticeBackground);
+  final noticeBorder = pick(MarkdownColorSlot.noticeBorder);
+  if (noticeBackground != null || noticeBorder != null) {
+    theme = theme.copyWith(
+      notice: theme.notice.copyWith(
+        background: noticeBackground,
+        border: noticeBorder,
+      ),
+    );
+  }
+  final taskBorder = pick(MarkdownColorSlot.taskBorder);
+  if (taskBorder != null) {
+    theme = theme.copyWith(
+      task: theme.task.copyWith(borderColor: taskBorder),
+    );
+  }
+
+  return theme;
 }
 
 /// 取 App 当前的浅色配色（和白天模式用的是同一份），按设置缓存。

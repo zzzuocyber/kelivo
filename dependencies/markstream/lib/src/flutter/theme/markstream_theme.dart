@@ -504,6 +504,7 @@ final class DetailsTheme extends _ThemeTokens {
     required this.summaryPadding,
     required this.chevronSize,
     required this.chevronDuration,
+    this.bodyColor,
   });
   final EdgeInsetsGeometry contentPadding;
   final EdgeInsetsGeometry margin;
@@ -515,6 +516,9 @@ final class DetailsTheme extends _ThemeTokens {
   final EdgeInsetsGeometry summaryPadding;
   final double chevronSize;
   final Duration chevronDuration;
+
+  /// 折叠块展开后正文的颜色；null 表示沿用 [MarkstreamColors.ink2]。
+  final Color? bodyColor;
   DetailsTheme copyWith({
     EdgeInsetsGeometry? contentPadding,
     EdgeInsetsGeometry? margin,
@@ -526,6 +530,7 @@ final class DetailsTheme extends _ThemeTokens {
     EdgeInsetsGeometry? summaryPadding,
     double? chevronSize,
     Duration? chevronDuration,
+    Color? bodyColor,
   }) => DetailsTheme(
     contentPadding: contentPadding ?? this.contentPadding,
     margin: margin ?? this.margin,
@@ -537,6 +542,7 @@ final class DetailsTheme extends _ThemeTokens {
     summaryPadding: summaryPadding ?? this.summaryPadding,
     chevronSize: chevronSize ?? this.chevronSize,
     chevronDuration: chevronDuration ?? this.chevronDuration,
+    bodyColor: bodyColor ?? this.bodyColor,
   );
   @override
   List<Object?> get _values => [
@@ -550,7 +556,23 @@ final class DetailsTheme extends _ThemeTokens {
     summaryPadding,
     chevronSize,
     chevronDuration,
+    bodyColor,
   ];
+}
+
+/// 提示框（info / tip / warning / danger / important）的覆盖色。
+///
+/// 两者都可空：空表示按各自的语义色派生（旧行为）。
+final class NoticeTheme extends _ThemeTokens {
+  const NoticeTheme({this.background, this.border});
+  final Color? background;
+  final Color? border;
+  NoticeTheme copyWith({Color? background, Color? border}) => NoticeTheme(
+    background: background ?? this.background,
+    border: border ?? this.border,
+  );
+  @override
+  List<Object?> get _values => [background, border];
 }
 
 final class MarkstreamTheme extends _ThemeTokens {
@@ -584,6 +606,7 @@ final class MarkstreamTheme extends _ThemeTokens {
     required this.mathPadding,
     required this.details,
     required this.fillAlphas,
+    this.notice = const NoticeTheme(),
   }) : assert(headings.length == 6),
        headings = List.unmodifiable(headings);
   final MarkstreamBackdrop backdrop;
@@ -618,6 +641,7 @@ final class MarkstreamTheme extends _ThemeTokens {
   final EdgeInsetsGeometry mathPadding;
   final DetailsTheme details;
   final MarkstreamFillAlphas fillAlphas;
+  final NoticeTheme notice;
 
   /// Foreground for content painted directly on the surrounding message.
   Color get proseInk => backdrop == MarkstreamBackdrop.plain
@@ -675,6 +699,7 @@ final class MarkstreamTheme extends _ThemeTokens {
     EdgeInsetsGeometry? mathPadding,
     DetailsTheme? details,
     MarkstreamFillAlphas? fillAlphas,
+    NoticeTheme? notice,
   }) => MarkstreamTheme(
     backdrop: backdrop ?? this.backdrop,
     chrome: chrome ?? this.chrome,
@@ -703,6 +728,7 @@ final class MarkstreamTheme extends _ThemeTokens {
     mathPadding: mathPadding ?? this.mathPadding,
     details: details ?? this.details,
     fillAlphas: fillAlphas ?? this.fillAlphas,
+    notice: notice ?? this.notice,
   );
   @override
   List<Object?> get _values => [
@@ -733,6 +759,7 @@ final class MarkstreamTheme extends _ThemeTokens {
     mathPadding,
     details,
     fillAlphas,
+    notice,
   ];
 
   /// Defaults match Kelivo's Markdown geometry. Apps supply font families,
