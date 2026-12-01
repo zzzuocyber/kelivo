@@ -3390,7 +3390,7 @@
   "askUserCardCancelled": "问题已取消",
   "askUserCardQuestionCount": "{count, plural, other{询问 {count} 个问题}}",
   "tokenDetailPromptTokens": "{count} tokens",
-  "tokenDetailPromptTokensWithCache": "{count} tokens（缓存 {cached}）",
+  "tokenDetailPromptTokensWithCache": "{count} tokens（{cached}）",
   "tokenDetailCompletionTokens": "{count} tokens",
   "tokenDetailReasoningTokens": "{count} tokens",
   "tokenDetailCacheWriteTokens": "{count} 缓存写入 tokens",

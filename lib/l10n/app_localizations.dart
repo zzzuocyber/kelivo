@@ -34712,7 +34712,7 @@ abstract class AppLocalizations {
   String tokenDetailPromptTokens(int count);
 
   /// In en, this message translates to:
-  /// **'{count} tokens ({cached} cached)'**
+  /// **'{count} tokens ({cached})'**
   String tokenDetailPromptTokensWithCache(int count, int cached);
 
   /// In en, this message translates to:

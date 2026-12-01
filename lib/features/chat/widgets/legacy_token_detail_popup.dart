@@ -33,8 +33,14 @@ class LegacyTokenDetailPopup extends StatelessWidget {
         rows.add(_buildRow(icon: icon, text: text, cs: cs));
 
     if (u.promptTokens > 0) {
-      // Just the prompt total: the `（缓存 N）` suffix is noise here.
-      add(Lucide.ArrowUp, l.tokenDetailPromptTokens(u.promptTokens));
+      // Prompt total, with the cached count in parentheses but no label — the
+      // row is already about prompt tokens, so `缓存` was just noise.
+      add(
+        Lucide.ArrowUp,
+        u.cachedTokens > 0
+            ? l.tokenDetailPromptTokensWithCache(u.promptTokens, u.cachedTokens)
+            : l.tokenDetailPromptTokens(u.promptTokens),
+      );
     }
     if (u.completionTokens > 0) {
       add(Lucide.ArrowDown, l.tokenDetailCompletionTokens(u.completionTokens));

@@ -20368,7 +20368,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String tokenDetailPromptTokensWithCache(int count, int cached) {
-    return '$count tokens ($cached cached)';
+    return '$count tokens ($cached)';
   }
 
   @override

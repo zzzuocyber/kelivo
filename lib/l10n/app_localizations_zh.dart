@@ -18718,7 +18718,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tokenDetailPromptTokensWithCache(int count, int cached) {
-    return '$count tokens（缓存 $cached）';
+    return '$count tokens（$cached）';
   }
 
   @override
@@ -37486,7 +37486,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String tokenDetailPromptTokensWithCache(int count, int cached) {
-    return '$count tokens ($cached cached)';
+    return '$count tokens ($cached)';
   }
 
   @override
@@ -56467,7 +56467,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String tokenDetailPromptTokensWithCache(int count, int cached) {
-    return '$count tokens ($cached cached)';
+    return '$count tokens ($cached)';
   }
 
   @override

@@ -4322,7 +4322,7 @@
     },
     "description": "Legacy token detail row showing the prompt token count; {count} is the number of tokens."
   },
-  "tokenDetailPromptTokensWithCache": "{count} tokens ({cached} cached)",
+  "tokenDetailPromptTokensWithCache": "{count} tokens ({cached})",
   "@tokenDetailPromptTokensWithCache": {
     "placeholders": {
       "count": {
@@ -4332,7 +4332,7 @@
         "type": "int"
       }
     },
-    "description": "Legacy prompt token row showing the total with the cached portion in parentheses; {count} total, {cached} cached."
+    "description": "Legacy prompt token row showing the total with the cached portion in parentheses, without a label; {count} total, {cached} cached."
   },
   "tokenDetailCompletionTokens": "{count} tokens",
   "@tokenDetailCompletionTokens": {
