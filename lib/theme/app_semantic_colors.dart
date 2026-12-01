@@ -241,4 +241,20 @@ extension AppSemanticColorsX on BuildContext {
     }
     return _themeColors.overlaySurface(Theme.of(this).colorScheme);
   }
+
+  /// Fill for a floating card painted *inside* the conversation.
+  ///
+  /// [overlaySurface] resolves through the global theme on purpose, so sheets
+  /// match the app chrome. A card floating over the wallpaper cannot do that:
+  /// the conversation can run its own dark theme (097) while the app stays
+  /// light, and the global fill then ends up white under the local (white)
+  /// [ColorScheme.onSurface]. Resolve from the local scheme instead, and pick a
+  /// container that is guaranteed to contrast with the local ink.
+  Color get floatingCardSurface {
+    final scheme = Theme.of(this).colorScheme;
+    final inkIsLight = scheme.onSurface.computeLuminance() > 0.5;
+    return inkIsLight
+        ? scheme.surfaceContainerHigh
+        : scheme.surfaceContainerLowest;
+  }
 }

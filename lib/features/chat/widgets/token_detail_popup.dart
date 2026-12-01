@@ -117,9 +117,7 @@ class _TokenDetailPopupState extends State<TokenDetailPopup> {
       child: Container(
         width: 264,
         decoration: BoxDecoration(
-          color: dark && !context.appColors.layered
-              ? cs.surfaceContainer
-              : context.overlaySurface,
+          color: context.floatingCardSurface,
           border: Border.all(color: hairline),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
