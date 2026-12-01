@@ -105,6 +105,24 @@ class LimitsPricingSection extends StatelessWidget {
                 onOffPeakChanged: (raw) =>
                     _setDouble(raw, controller.setPricingOutput),
               ),
+              _DualPriceRow(
+                label: l10n.modelSpecFormPricingCacheRead,
+                peakController: controller.pricingCacheReadPeakController,
+                offPeakController: controller.pricingCacheReadController,
+                onPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheReadPeak),
+                onOffPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheRead),
+              ),
+              _DualPriceRow(
+                label: l10n.modelSpecFormPricingCacheWrite,
+                peakController: controller.pricingCacheWritePeakController,
+                offPeakController: controller.pricingCacheWriteController,
+                onPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheWritePeak),
+                onOffPeakChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheWrite),
+              ),
             ] else ...[
               IosFormTextField(
                 key: const ValueKey('model-spec-pricing-input'),
@@ -129,31 +147,31 @@ class LimitsPricingSection extends StatelessWidget {
                 onChanged: (raw) =>
                     _setDouble(raw, controller.setPricingOutput),
               ),
+              IosFormTextField(
+                key: const ValueKey('model-spec-pricing-cache-read'),
+                label: l10n.modelSpecFormPricingCacheRead,
+                controller: controller.pricingCacheReadController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.right,
+                fieldWidth: kModelSpecValueFieldWidth,
+                onChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheRead),
+              ),
+              IosFormTextField(
+                key: const ValueKey('model-spec-pricing-cache-write'),
+                label: l10n.modelSpecFormPricingCacheWrite,
+                controller: controller.pricingCacheWriteController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textAlign: TextAlign.right,
+                fieldWidth: kModelSpecValueFieldWidth,
+                onChanged: (raw) =>
+                    _setDouble(raw, controller.setPricingCacheWrite),
+              ),
             ],
-            IosFormTextField(
-              key: const ValueKey('model-spec-pricing-cache-read'),
-              label: l10n.modelSpecFormPricingCacheRead,
-              controller: controller.pricingCacheReadController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              textAlign: TextAlign.right,
-              fieldWidth: kModelSpecValueFieldWidth,
-              onChanged: (raw) =>
-                  _setDouble(raw, controller.setPricingCacheRead),
-            ),
-            IosFormTextField(
-              key: const ValueKey('model-spec-pricing-cache-write'),
-              label: l10n.modelSpecFormPricingCacheWrite,
-              controller: controller.pricingCacheWriteController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              textAlign: TextAlign.right,
-              fieldWidth: kModelSpecValueFieldWidth,
-              onChanged: (raw) =>
-                  _setDouble(raw, controller.setPricingCacheWrite),
-            ),
             IosFormTextField(
               key: const ValueKey('model-spec-currency'),
               label: l10n.modelSpecFormCurrency,
@@ -269,3 +287,4 @@ class _DualPriceRow extends StatelessWidget {
     );
   }
 }
+Formatted 1 file (0 changed) in 0.01 seconds.

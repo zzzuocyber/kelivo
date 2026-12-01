@@ -124,8 +124,9 @@ UsagePrice? resolveUsagePrice(
   return UsagePrice(
     input: input * factor,
     output: (pricing.outputAt(moment) ?? 0) * factor,
-    cacheRead: (pricing.cacheRead ?? input * 0.1) * factor,
-    cacheWrite: (pricing.cacheWrite ?? input * (claude ? 1.25 : 1)) * factor,
+    cacheRead: (pricing.cacheReadAt(moment) ?? input * 0.1) * factor,
+    cacheWrite:
+        (pricing.cacheWriteAt(moment) ?? input * (claude ? 1.25 : 1)) * factor,
     currency: unit,
   );
 }
@@ -191,3 +192,4 @@ String _formatAmount(double amount) {
   }
   return '$sign$text';
 }
+Formatted 1 file (0 changed) in 0.01 seconds.

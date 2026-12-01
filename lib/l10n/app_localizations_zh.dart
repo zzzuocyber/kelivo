@@ -4208,7 +4208,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelSpecFormPeakPricingHint => '开启后输入与输出分别按峰时、谷时定价。';
 
   @override
-  String get modelSpecFormOffPeakWindow => '谷时段';
+  String get modelSpecFormOffPeakWindow => '谷时段一';
+
+  String get modelSpecFormOffPeakWindow2 => '谷时段二';
+
+  String get modelSpecFormOffPeakWindowOptional => '可留空';
 
   @override
   String get modelSpecFormPeakPrice => '峰';
@@ -23140,7 +23144,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get modelSpecFormPeakPricingHint => '开启后输入与输出分别按峰时、谷时定价。';
 
   @override
-  String get modelSpecFormOffPeakWindow => '谷时段';
+  String get modelSpecFormOffPeakWindow => '谷时段一';
+
+  String get modelSpecFormOffPeakWindow2 => '谷时段二';
+
+  String get modelSpecFormOffPeakWindowOptional => '可留空';
 
   @override
   String get modelSpecFormPeakPrice => '峰';
@@ -42075,7 +42083,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get modelSpecFormPeakPricingHint => '開啟後輸入與輸出分別按峰時、谷時定價。';
 
   @override
-  String get modelSpecFormOffPeakWindow => '谷時段';
+  String get modelSpecFormOffPeakWindow => '谷時段一';
+
+  String get modelSpecFormOffPeakWindow2 => '谷時段二';
+
+  String get modelSpecFormOffPeakWindowOptional => '可留空';
 
   @override
   String get modelSpecFormPeakPrice => '峰';

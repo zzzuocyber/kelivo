@@ -107,44 +107,35 @@ class BasicSection extends StatelessWidget {
               if (controller.peakEnabled)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
-                  child: Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Text(
-                          l10n.modelSpecFormOffPeakWindow,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ),
-                      _ClockField(
-                        key: const ValueKey('model-spec-off-peak-start'),
-                        controller: controller.offPeakStartController,
-                        hintText: formatMinuteOfDay(
+                      _OffPeakWindowRow(
+                        label: l10n.modelSpecFormOffPeakWindow,
+                        startKey: const ValueKey('model-spec-off-peak-start'),
+                        startController: controller.offPeakStartController,
+                        startHint: formatMinuteOfDay(
                           ModelPricing.defaultOffPeakStart,
                         ),
-                        onChanged: controller.setOffPeakStart,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          '–',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ),
-                      _ClockField(
-                        key: const ValueKey('model-spec-off-peak-end'),
-                        controller: controller.offPeakEndController,
-                        hintText: formatMinuteOfDay(
+                        onStartChanged: controller.setOffPeakStart,
+                        endKey: const ValueKey('model-spec-off-peak-end'),
+                        endController: controller.offPeakEndController,
+                        endHint: formatMinuteOfDay(
                           ModelPricing.defaultOffPeakEnd,
                         ),
-                        onChanged: controller.setOffPeakEnd,
+                        onEndChanged: controller.setOffPeakEnd,
+                      ),
+                      const SizedBox(height: 2),
+                      _OffPeakWindowRow(
+                        label: l10n.modelSpecFormOffPeakWindow2,
+                        optionalHint: l10n.modelSpecFormOffPeakWindowOptional,
+                        startKey: const ValueKey('model-spec-off-peak-start-2'),
+                        startController: controller.offPeakStart2Controller,
+                        startHint: '',
+                        onStartChanged: controller.setOffPeakStart2,
+                        endKey: const ValueKey('model-spec-off-peak-end-2'),
+                        endController: controller.offPeakEnd2Controller,
+                        endHint: '',
+                        onEndChanged: controller.setOffPeakEnd2,
                       ),
                     ],
                   ),
@@ -198,6 +189,89 @@ class BasicSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// One off-peak window: its label plus the two clock fields that bound it.
+///
+/// A window may be left entirely empty, which reads as "not in use"; the
+/// optional hint spells that out for the second window.
+class _OffPeakWindowRow extends StatelessWidget {
+  const _OffPeakWindowRow({
+    required this.label,
+    required this.startKey,
+    required this.startController,
+    required this.startHint,
+    required this.onStartChanged,
+    required this.endKey,
+    required this.endController,
+    required this.endHint,
+    required this.onEndChanged,
+    this.optionalHint,
+  });
+
+  final String label;
+  final String? optionalHint;
+  final Key startKey;
+  final TextEditingController startController;
+  final String startHint;
+  final ValueChanged<String> onStartChanged;
+  final Key endKey;
+  final TextEditingController endController;
+  final String endHint;
+  final ValueChanged<String> onEndChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: cs.onSurface.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
+              if (optionalHint != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  optionalHint!,
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
+        ),
+        _ClockField(
+          key: startKey,
+          controller: startController,
+          hintText: startHint,
+          onChanged: onStartChanged,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            '–',
+            style: TextStyle(
+              fontSize: 15,
+              color: cs.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+        _ClockField(
+          key: endKey,
+          controller: endController,
+          hintText: endHint,
+          onChanged: onEndChanged,
+        ),
+      ],
     );
   }
 }
@@ -282,3 +356,4 @@ class _ReadOnlyIdField extends StatelessWidget {
     );
   }
 }
+Formatted 1 file (1 changed) in 0.01 seconds.

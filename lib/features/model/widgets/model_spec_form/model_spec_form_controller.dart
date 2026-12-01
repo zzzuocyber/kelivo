@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart' show CancelToken;
+
 import '../../../../core/services/media/fal_model_discovery.dart';
 import '../../../provider/widgets/fal_catalog_notice.dart';
 
@@ -103,6 +104,12 @@ class ModelSpecFormController extends ChangeNotifier {
     pricingOutputPeakController = TextEditingController(
       text: _formatDouble(pricing?.outputPeak),
     );
+    pricingCacheReadPeakController = TextEditingController(
+      text: _formatDouble(pricing?.cacheReadPeak),
+    );
+    pricingCacheWritePeakController = TextEditingController(
+      text: _formatDouble(pricing?.cacheWritePeak),
+    );
     offPeakStartController = TextEditingController(
       text: formatMinuteOfDay(
         pricing?.offPeakStart ?? ModelPricing.defaultOffPeakStart,
@@ -112,6 +119,12 @@ class ModelSpecFormController extends ChangeNotifier {
       text: formatMinuteOfDay(
         pricing?.offPeakEnd ?? ModelPricing.defaultOffPeakEnd,
       ),
+    );
+    offPeakStart2Controller = TextEditingController(
+      text: _formatOptionalMinuteOfDay(pricing?.offPeakStart2),
+    );
+    offPeakEnd2Controller = TextEditingController(
+      text: _formatOptionalMinuteOfDay(pricing?.offPeakEnd2),
     );
     for (final level in [ReasoningLevel.on, ...kModelSpecEditableLevels]) {
       budgetControllers[level] = TextEditingController(
@@ -256,8 +269,12 @@ class ModelSpecFormController extends ChangeNotifier {
   late final TextEditingController pricingCacheWriteController;
   late final TextEditingController pricingInputPeakController;
   late final TextEditingController pricingOutputPeakController;
+  late final TextEditingController pricingCacheReadPeakController;
+  late final TextEditingController pricingCacheWritePeakController;
   late final TextEditingController offPeakStartController;
   late final TextEditingController offPeakEndController;
+  late final TextEditingController offPeakStart2Controller;
+  late final TextEditingController offPeakEnd2Controller;
   late final TextEditingController currencyController;
   final Map<ReasoningLevel, TextEditingController> budgetControllers = {};
   final Map<ReasoningLevel, TextEditingController> customPatchControllers = {};
@@ -614,6 +631,16 @@ class ModelSpecFormController extends ChangeNotifier {
     (current) => _pricing(current, outputPeak: value, clearOutputPeak: true),
   );
 
+  void setPricingCacheReadPeak(double? value) => _setPricing(
+    (current) =>
+        _pricing(current, cacheReadPeak: value, clearCacheReadPeak: true),
+  );
+
+  void setPricingCacheWritePeak(double? value) => _setPricing(
+    (current) =>
+        _pricing(current, cacheWritePeak: value, clearCacheWritePeak: true),
+  );
+
   bool get peakEnabled => spec.pricing?.peakEnabled ?? false;
 
   void setPeakEnabled(bool value) {
@@ -632,6 +659,31 @@ class ModelSpecFormController extends ChangeNotifier {
     _setPricing((current) => current.copyWith(offPeakEnd: minute));
   }
 
+  void setOffPeakStart2(String raw) => _setSecondOffPeak(raw, isStart: true);
+
+  void setOffPeakEnd2(String raw) => _setSecondOffPeak(raw, isStart: false);
+
+  /// Clearing either end keeps the second window off; the model ignores it
+  /// until both ends are filled, so an in-progress edit never shifts prices.
+  void _setSecondOffPeak(String raw, {required bool isStart}) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      _setPricing(
+        (current) => isStart
+            ? current.copyWith(clearOffPeakStart2: true)
+            : current.copyWith(clearOffPeakEnd2: true),
+      );
+      return;
+    }
+    final minute = parseMinuteOfDay(trimmed);
+    if (minute == null) return;
+    _setPricing(
+      (current) => isStart
+          ? current.copyWith(offPeakStart2: minute)
+          : current.copyWith(offPeakEnd2: minute),
+    );
+  }
+
   void setCurrency(String? value) {
     final currency = (value ?? '').trim();
     _setPricing(
@@ -644,8 +696,12 @@ class ModelSpecFormController extends ChangeNotifier {
         peakEnabled: current.peakEnabled,
         inputPeak: current.inputPeak,
         outputPeak: current.outputPeak,
+        cacheReadPeak: current.cacheReadPeak,
+        cacheWritePeak: current.cacheWritePeak,
         offPeakStart: current.offPeakStart,
         offPeakEnd: current.offPeakEnd,
+        offPeakStart2: current.offPeakStart2,
+        offPeakEnd2: current.offPeakEnd2,
       ),
     );
   }
@@ -891,8 +947,12 @@ class ModelSpecFormController extends ChangeNotifier {
     pricingCacheWriteController.dispose();
     pricingInputPeakController.dispose();
     pricingOutputPeakController.dispose();
+    pricingCacheReadPeakController.dispose();
+    pricingCacheWritePeakController.dispose();
     offPeakStartController.dispose();
     offPeakEndController.dispose();
+    offPeakStart2Controller.dispose();
+    offPeakEnd2Controller.dispose();
     currencyController.dispose();
     for (final controller in budgetControllers.values) {
       controller.dispose();
@@ -961,6 +1021,10 @@ class ModelSpecFormController extends ChangeNotifier {
     bool clearInputPeak = false,
     double? outputPeak,
     bool clearOutputPeak = false,
+    double? cacheReadPeak,
+    bool clearCacheReadPeak = false,
+    double? cacheWritePeak,
+    bool clearCacheWritePeak = false,
   }) {
     return ModelPricing(
       input: clearInput ? input : (input ?? current.input),
@@ -975,8 +1039,16 @@ class ModelSpecFormController extends ChangeNotifier {
       outputPeak: clearOutputPeak
           ? outputPeak
           : (outputPeak ?? current.outputPeak),
+      cacheReadPeak: clearCacheReadPeak
+          ? cacheReadPeak
+          : (cacheReadPeak ?? current.cacheReadPeak),
+      cacheWritePeak: clearCacheWritePeak
+          ? cacheWritePeak
+          : (cacheWritePeak ?? current.cacheWritePeak),
       offPeakStart: current.offPeakStart,
       offPeakEnd: current.offPeakEnd,
+      offPeakStart2: current.offPeakStart2,
+      offPeakEnd2: current.offPeakEnd2,
     );
   }
 
@@ -1000,6 +1072,14 @@ class ModelSpecFormController extends ChangeNotifier {
       _formatDouble(pricing?.outputPeak),
     );
     _setControllerText(
+      pricingCacheReadPeakController,
+      _formatDouble(pricing?.cacheReadPeak),
+    );
+    _setControllerText(
+      pricingCacheWritePeakController,
+      _formatDouble(pricing?.cacheWritePeak),
+    );
+    _setControllerText(
       offPeakStartController,
       formatMinuteOfDay(
         pricing?.offPeakStart ?? ModelPricing.defaultOffPeakStart,
@@ -1008,6 +1088,14 @@ class ModelSpecFormController extends ChangeNotifier {
     _setControllerText(
       offPeakEndController,
       formatMinuteOfDay(pricing?.offPeakEnd ?? ModelPricing.defaultOffPeakEnd),
+    );
+    _setControllerText(
+      offPeakStart2Controller,
+      _formatOptionalMinuteOfDay(pricing?.offPeakStart2),
+    );
+    _setControllerText(
+      offPeakEnd2Controller,
+      _formatOptionalMinuteOfDay(pricing?.offPeakEnd2),
     );
     _setControllerText(
       currencyController,
@@ -1040,8 +1128,12 @@ class ModelSpecFormController extends ChangeNotifier {
         _invalidNumber(pricingCacheWriteController.text, decimal: true) ||
         _invalidNumber(pricingInputPeakController.text, decimal: true) ||
         _invalidNumber(pricingOutputPeakController.text, decimal: true) ||
+        _invalidNumber(pricingCacheReadPeakController.text, decimal: true) ||
+        _invalidNumber(pricingCacheWritePeakController.text, decimal: true) ||
         _invalidClock(offPeakStartController.text) ||
-        _invalidClock(offPeakEndController.text)) {
+        _invalidClock(offPeakEndController.text) ||
+        _invalidClock(offPeakStart2Controller.text) ||
+        _invalidClock(offPeakEnd2Controller.text)) {
       return false;
     }
     for (final controller in budgetControllers.values) {
@@ -1177,6 +1269,9 @@ class ModelSpecFormController extends ChangeNotifier {
     return value.toString();
   }
 
+  static String _formatOptionalMinuteOfDay(int? value) =>
+      value == null ? '' : formatMinuteOfDay(value);
+
   static String _encodePatch(Map<String, dynamic>? patch) {
     if (patch == null || patch.isEmpty) return '';
     return const JsonEncoder.withIndent('  ').convert(patch);
@@ -1209,3 +1304,4 @@ class ModelSpecFormController extends ChangeNotifier {
     return parseMinuteOfDay(trimmed) == null;
   }
 }
+Formatted 1 file (1 changed) in 0.02 seconds.

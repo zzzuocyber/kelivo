@@ -7953,6 +7953,10 @@ abstract class AppLocalizations {
 
   String get modelSpecFormOffPeakWindow;
 
+  String get modelSpecFormOffPeakWindow2;
+
+  String get modelSpecFormOffPeakWindowOptional;
+
   String get modelSpecFormPeakPrice;
 
   String get modelSpecFormOffPeakPrice;

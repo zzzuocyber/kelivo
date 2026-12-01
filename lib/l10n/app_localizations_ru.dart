@@ -4442,7 +4442,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Charges input and output separately for peak and off-peak hours.';
 
   @override
-  String get modelSpecFormOffPeakWindow => 'Off-peak hours';
+  String get modelSpecFormOffPeakWindow => 'Off-peak hours 1';
+
+  String get modelSpecFormOffPeakWindow2 => 'Off-peak hours 2';
+
+  String get modelSpecFormOffPeakWindowOptional => 'Optional';
 
   @override
   String get modelSpecFormPeakPrice => 'Peak';

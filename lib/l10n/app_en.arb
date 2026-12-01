@@ -26133,9 +26133,17 @@
   "@modelSpecFormPeakPricingHint": {
     "description": "One-line explanation under the peak/off-peak switch."
   },
-  "modelSpecFormOffPeakWindow": "Off-peak hours",
+  "modelSpecFormOffPeakWindow": "Off-peak hours 1",
   "@modelSpecFormOffPeakWindow": {
-    "description": "Label of the two time fields that bound the discounted window."
+    "description": "Label of the two time fields that bound the first discounted window."
+  },
+  "modelSpecFormOffPeakWindow2": "Off-peak hours 2",
+  "@modelSpecFormOffPeakWindow2": {
+    "description": "Label of the second, optional discounted window."
+  },
+  "modelSpecFormOffPeakWindowOptional": "Optional",
+  "@modelSpecFormOffPeakWindowOptional": {
+    "description": "Hint after the second off-peak window's label: leave both fields empty to disable it."
   },
   "modelSpecFormPeakPrice": "Peak",
   "@modelSpecFormPeakPrice": {

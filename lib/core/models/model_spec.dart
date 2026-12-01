@@ -554,18 +554,27 @@ class ModelPricing {
   final double? cacheWrite;
   final String currency;
 
-  /// Opt-in split pricing: [input] and [output] keep reading as the off-peak
-  /// price, and [inputPeak]/[outputPeak] bill the rest of the day. A missing
-  /// peak price falls back to the off-peak one, so switching this on never
-  /// leaves a model unpriced.
+  /// Opt-in split pricing: [input], [output] and the cache prices keep reading
+  /// as the off-peak price, and the `*Peak` twins bill the rest of the day. A
+  /// missing peak price falls back to the off-peak one, so switching this on
+  /// never leaves a model unpriced.
   final bool peakEnabled;
   final double? inputPeak;
   final double? outputPeak;
+  final double? cacheReadPeak;
+  final double? cacheWritePeak;
 
-  /// The off-peak window as minutes after local midnight. [offPeakStart] may be
-  /// later than [offPeakEnd], which means the window wraps past midnight.
+  /// The off-peak windows as minutes after local midnight. [offPeakStart] may
+  /// be later than [offPeakEnd], which means the window wraps past midnight.
+  ///
+  /// A provider may discount more than one stretch of the day, so a second
+  /// window is allowed. Both of its ends must be set: leaving either empty
+  /// keeps it off, and no second window at all leaves the model on a single
+  /// window exactly as before.
   final int offPeakStart;
   final int offPeakEnd;
+  final int? offPeakStart2;
+  final int? offPeakEnd2;
 
   const ModelPricing({
     this.input,
@@ -576,8 +585,12 @@ class ModelPricing {
     this.peakEnabled = false,
     this.inputPeak,
     this.outputPeak,
+    this.cacheReadPeak,
+    this.cacheWritePeak,
     this.offPeakStart = defaultOffPeakStart,
     this.offPeakEnd = defaultOffPeakEnd,
+    this.offPeakStart2,
+    this.offPeakEnd2,
   });
 
   /// DeepSeek's discounted window; only a starting point the user may edit.
@@ -593,9 +606,15 @@ class ModelPricing {
     bool? peakEnabled,
     double? inputPeak,
     double? outputPeak,
+    double? cacheReadPeak,
+    double? cacheWritePeak,
     int? offPeakStart,
     int? offPeakEnd,
+    int? offPeakStart2,
+    int? offPeakEnd2,
     bool clearPeaks = false,
+    bool clearOffPeakStart2 = false,
+    bool clearOffPeakEnd2 = false,
   }) {
     return ModelPricing(
       input: input ?? this.input,
@@ -606,19 +625,33 @@ class ModelPricing {
       peakEnabled: peakEnabled ?? this.peakEnabled,
       inputPeak: clearPeaks ? null : (inputPeak ?? this.inputPeak),
       outputPeak: clearPeaks ? null : (outputPeak ?? this.outputPeak),
+      cacheReadPeak: clearPeaks ? null : (cacheReadPeak ?? this.cacheReadPeak),
+      cacheWritePeak: clearPeaks
+          ? null
+          : (cacheWritePeak ?? this.cacheWritePeak),
       offPeakStart: offPeakStart ?? this.offPeakStart,
       offPeakEnd: offPeakEnd ?? this.offPeakEnd,
+      offPeakStart2: clearOffPeakStart2
+          ? null
+          : (offPeakStart2 ?? this.offPeakStart2),
+      offPeakEnd2: clearOffPeakEnd2 ? null : (offPeakEnd2 ?? this.offPeakEnd2),
     );
   }
 
-  /// Whether [at] falls inside the off-peak window. Wall-clock time is local,
-  /// the way the user typed it.
+  /// Whether [at] falls inside either off-peak window. Wall-clock time is
+  /// local, the way the user typed it.
   bool isOffPeakAt(DateTime at) {
     if (!peakEnabled) return false;
     final local = at.toLocal();
     final minute = local.hour * 60 + local.minute;
-    final start = offPeakStart;
-    final end = offPeakEnd;
+    if (_coversMinute(minute, offPeakStart, offPeakEnd)) return true;
+    final start2 = offPeakStart2;
+    final end2 = offPeakEnd2;
+    if (start2 == null || end2 == null) return false;
+    return _coversMinute(minute, start2, end2);
+  }
+
+  static bool _coversMinute(int minute, int start, int end) {
     if (start == end) return false;
     return start < end
         ? minute >= start && minute < end
@@ -632,6 +665,17 @@ class ModelPricing {
   /// The output price that applies at [at].
   double? outputAt(DateTime at) =>
       isOffPeakAt(at) ? (output ?? outputPeak) : (outputPeak ?? output);
+
+  /// The cache-read price that applies at [at]; null when the user set none,
+  /// leaving the vendor-agnostic `input / 10` fallback to the caller.
+  double? cacheReadAt(DateTime at) => isOffPeakAt(at)
+      ? (cacheRead ?? cacheReadPeak)
+      : (cacheReadPeak ?? cacheRead);
+
+  /// The cache-write price that applies at [at]; null when unset.
+  double? cacheWriteAt(DateTime at) => isOffPeakAt(at)
+      ? (cacheWrite ?? cacheWritePeak)
+      : (cacheWritePeak ?? cacheWrite);
 
   bool get hasAnyPrice =>
       input != null ||
@@ -649,12 +693,23 @@ class ModelPricing {
       if (peakEnabled) 'peakEnabled': true,
       if (inputPeak != null) 'inputPeak': inputPeak,
       if (outputPeak != null) 'outputPeak': outputPeak,
+      if (cacheReadPeak != null) 'cacheReadPeak': cacheReadPeak,
+      if (cacheWritePeak != null) 'cacheWritePeak': cacheWritePeak,
       if (peakEnabled) 'offPeakStart': offPeakStart,
       if (peakEnabled) 'offPeakEnd': offPeakEnd,
+      if (peakEnabled && offPeakStart2 != null && offPeakEnd2 != null)
+        'offPeakStart2': offPeakStart2,
+      if (peakEnabled && offPeakStart2 != null && offPeakEnd2 != null)
+        'offPeakEnd2': offPeakEnd2,
     };
   }
 
   factory ModelPricing.fromJson(Map json) {
+    final start2 = _asOptionalMinuteOfDay(json['offPeakStart2']);
+    final end2 = _asOptionalMinuteOfDay(json['offPeakEnd2']);
+    // A half-filled second window is no window at all; keeping one end would
+    // make the price flip at a time the user never asked for.
+    final hasSecondWindow = start2 != null && end2 != null;
     return ModelPricing(
       input: _asDouble(json['input']),
       output: _asDouble(json['output']),
@@ -664,8 +719,12 @@ class ModelPricing {
       peakEnabled: json['peakEnabled'] == true,
       inputPeak: _asDouble(json['inputPeak']),
       outputPeak: _asDouble(json['outputPeak']),
+      cacheReadPeak: _asDouble(json['cacheReadPeak']),
+      cacheWritePeak: _asDouble(json['cacheWritePeak']),
       offPeakStart: _asMinuteOfDay(json['offPeakStart'], defaultOffPeakStart),
       offPeakEnd: _asMinuteOfDay(json['offPeakEnd'], defaultOffPeakEnd),
+      offPeakStart2: hasSecondWindow ? start2 : null,
+      offPeakEnd2: hasSecondWindow ? end2 : null,
     );
   }
 
@@ -682,8 +741,12 @@ class ModelPricing {
             peakEnabled == other.peakEnabled &&
             inputPeak == other.inputPeak &&
             outputPeak == other.outputPeak &&
+            cacheReadPeak == other.cacheReadPeak &&
+            cacheWritePeak == other.cacheWritePeak &&
             offPeakStart == other.offPeakStart &&
-            offPeakEnd == other.offPeakEnd);
+            offPeakEnd == other.offPeakEnd &&
+            offPeakStart2 == other.offPeakStart2 &&
+            offPeakEnd2 == other.offPeakEnd2);
   }
 
   @override
@@ -696,14 +759,24 @@ class ModelPricing {
     peakEnabled,
     inputPeak,
     outputPeak,
+    cacheReadPeak,
+    cacheWritePeak,
     offPeakStart,
     offPeakEnd,
+    offPeakStart2,
+    offPeakEnd2,
   );
 }
 
 int _asMinuteOfDay(Object? value, int fallback) {
   final raw = value is num ? value.toInt() : int.tryParse('$value');
   if (raw == null || raw < 0 || raw >= 24 * 60) return fallback;
+  return raw;
+}
+
+int? _asOptionalMinuteOfDay(Object? value) {
+  final raw = value is num ? value.toInt() : int.tryParse('$value');
+  if (raw == null || raw < 0 || raw >= 24 * 60) return null;
   return raw;
 }
 
@@ -1270,3 +1343,4 @@ class ModelSpecOverride {
     return _rowsEqual(a, b);
   }
 }
+Formatted 1 file (1 changed) in 0.02 seconds.
