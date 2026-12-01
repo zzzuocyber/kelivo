@@ -94,7 +94,7 @@ class BasicSection extends StatelessWidget {
             if (!media) ...[
               IosSwitchRow(
                 key: const ValueKey('model-spec-peak-enabled'),
-                icon: Lucide.Clock,
+                icon: Lucide.clock,
                 label: l10n.modelSpecFormPeakPricing,
                 subtitle: l10n.modelSpecFormPeakPricingHint,
                 value: controller.peakEnabled,
