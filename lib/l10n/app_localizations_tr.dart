@@ -11795,6 +11795,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get storageSpaceCategorySessionFiles => 'Sohbet dosyaları';
 
   @override
+  String get storageSpaceGroupContent => 'Content and files';
+
+  @override
+  String get storageSpaceGroupWorkspace => 'Workspace and runtime';
+
+  @override
+  String get storageSpaceGroupCache => 'Cache and others';
+
+  @override
+  String get storageSpaceGroupChat => 'Chat data';
+
+  @override
   String get storageSpaceCategorySessionFilesHint =>
       'Çalışma alanı sohbet ekleri ve çıktıları. Sıradan sohbet yüklemeleri Görseller ve Dosyalar bölümünde listelenir.';
 

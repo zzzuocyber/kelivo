@@ -26108,5 +26108,21 @@
   "tokenUsageLegacyRowsHint": "Applies to the card the legacy style opens; a row with no data still hides itself.",
   "@tokenUsageLegacyRowsHint": {
     "description": "Hint under the legacy breakdown row switches."
+  },
+  "storageSpaceGroupContent": "Content and files",
+  "@storageSpaceGroupContent": {
+    "description": "Heading of the storage card that lists images, files and creations."
+  },
+  "storageSpaceGroupWorkspace": "Workspace and runtime",
+  "@storageSpaceGroupWorkspace": {
+    "description": "Heading of the storage card that lists workspace, session, skill and sandbox entries."
+  },
+  "storageSpaceGroupCache": "Cache and others",
+  "@storageSpaceGroupCache": {
+    "description": "Heading of the storage card that lists cache, logs and other files."
+  },
+  "storageSpaceGroupChat": "Chat data",
+  "@storageSpaceGroupChat": {
+    "description": "Heading of the storage card that lists chat databases, old chat data, snapshots and restore traces."
   }
 }

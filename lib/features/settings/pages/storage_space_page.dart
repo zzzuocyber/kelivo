@@ -894,6 +894,38 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     final cs = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final total = report.totalBytes;
+    // Four titled cards instead of one long list: with the optional legacy
+    // entries the list can reach fifteen rows, which read as an undifferentiated
+    // wall. Grouping keeps the existing category order inside each card.
+    List<StorageUsageCategory> rowsOf(_StorageGroup group) => [
+      for (final key in group.keys)
+        for (final category in report.categories)
+          if (category.key == key) category,
+    ];
+
+    final groupBlocks = <Widget>[];
+    for (final group in _StorageGroup.values) {
+      final rows = rowsOf(group);
+      if (rows.isEmpty) continue;
+      groupBlocks.addAll([
+        const SizedBox(height: 12),
+        _sectionHeader(context, group.title(l10n)),
+        SectionCard(
+          children: [
+            for (int i = 0; i < rows.length; i++) ...[
+              _iosNavRow(
+                context,
+                icon: _iconFor(rows[i].key),
+                label: _titleFor(rows[i].key, l10n),
+                detailText: _fmtBytes(rows[i].stats.bytes),
+                onTap: () => _openCategoryDetail(rows[i].key),
+              ),
+              if (i != rows.length - 1) _iosDivider(context),
+            ],
+          ],
+        ),
+      ]);
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -948,23 +980,8 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
             ),
           ),
         ),
+        ...groupBlocks,
         const SizedBox(height: 12),
-        SectionCard(
-          child: Column(
-            children: [
-              for (int i = 0; i < report.categories.length; i++) ...[
-                _iosNavRow(
-                  context,
-                  icon: _iconFor(report.categories[i].key),
-                  label: _titleFor(report.categories[i].key, l10n),
-                  detailText: _fmtBytes(report.categories[i].stats.bytes),
-                  onTap: () => _openCategoryDetail(report.categories[i].key),
-                ),
-                if (i != report.categories.length - 1) _iosDivider(context),
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -3938,6 +3955,62 @@ class _TactileIconButtonState extends State<_TactileIconButton> {
 
 String _wrapableFilePath(String path) {
   return path.replaceAllMapped(RegExp(r'[/\\]'), (m) => '${m[0]}\u200B');
+}
+
+/// Display order of the mobile storage list. Each group renders as one titled
+/// card, and a group with no rows is skipped entirely.
+enum _StorageGroup { content, workspace, cache, chat }
+
+extension _StorageGroupInfo on _StorageGroup {
+  String title(AppLocalizations l10n) => switch (this) {
+    _StorageGroup.content => l10n.storageSpaceGroupContent,
+    _StorageGroup.workspace => l10n.storageSpaceGroupWorkspace,
+    _StorageGroup.cache => l10n.storageSpaceGroupCache,
+    _StorageGroup.chat => l10n.storageSpaceGroupChat,
+  };
+
+  List<StorageUsageCategoryKey> get keys => switch (this) {
+    _StorageGroup.content => const [
+      StorageUsageCategoryKey.images,
+      StorageUsageCategoryKey.files,
+      StorageUsageCategoryKey.creations,
+    ],
+    _StorageGroup.workspace => const [
+      StorageUsageCategoryKey.workspaceFiles,
+      StorageUsageCategoryKey.sessionFiles,
+      StorageUsageCategoryKey.skills,
+      StorageUsageCategoryKey.sandboxEnvironment,
+    ],
+    _StorageGroup.cache => const [
+      StorageUsageCategoryKey.cache,
+      StorageUsageCategoryKey.logs,
+      StorageUsageCategoryKey.other,
+    ],
+    // Old or leftover data sits last: it is the rarest thing to look for and
+    // several of its rows only exist after a migration or a restore.
+    _StorageGroup.chat => const [
+      StorageUsageCategoryKey.chatData,
+      StorageUsageCategoryKey.legacyChatData,
+      StorageUsageCategoryKey.localSnapshots,
+      StorageUsageCategoryKey.displacedDatabases,
+      StorageUsageCategoryKey.restoreTraces,
+    ],
+  };
+}
+
+Widget _sectionHeader(BuildContext context, String text) {
+  final cs = Theme.of(context).colorScheme;
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: AppFontWeights.semibold,
+        color: cs.onSurface.withValues(alpha: 0.8),
+      ),
+    ),
+  );
 }
 
 Widget _iosDivider(BuildContext context) {

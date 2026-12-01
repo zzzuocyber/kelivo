@@ -11380,6 +11380,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageSpaceCategorySessionFiles => '대화 파일';
 
   @override
+  String get storageSpaceGroupContent => 'Content and files';
+
+  @override
+  String get storageSpaceGroupWorkspace => 'Workspace and runtime';
+
+  @override
+  String get storageSpaceGroupCache => 'Cache and others';
+
+  @override
+  String get storageSpaceGroupChat => 'Chat data';
+
+  @override
   String get storageSpaceCategorySessionFilesHint =>
       '작업 공간 대화의 첨부 파일과 출력물입니다. 일반 채팅 업로드는 이미지 및 파일에 표시됩니다.';
 

@@ -11885,6 +11885,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storageSpaceCategorySessionFiles => 'Файлы чатов';
 
   @override
+  String get storageSpaceGroupContent => 'Content and files';
+
+  @override
+  String get storageSpaceGroupWorkspace => 'Workspace and runtime';
+
+  @override
+  String get storageSpaceGroupCache => 'Cache and others';
+
+  @override
+  String get storageSpaceGroupChat => 'Chat data';
+
+  @override
   String get storageSpaceCategorySessionFilesHint =>
       'Вложения и результаты сеансов рабочей области. Обычные загрузки чата перечислены в разделах «Изображения» и «Файлы».';
 

@@ -20909,6 +20909,30 @@ abstract class AppLocalizations {
   /// **'Workspace conversation attachments and outputs. Ordinary chat uploads are listed in Images and Files.'**
   String get storageSpaceCategorySessionFilesHint;
 
+  /// Heading of the storage card that lists images, files and creations.
+  ///
+  /// In en, this message translates to:
+  /// **'Content and files'**
+  String get storageSpaceGroupContent;
+
+  /// Heading of the storage card that lists workspace, session, skill and sandbox entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace and runtime'**
+  String get storageSpaceGroupWorkspace;
+
+  /// Heading of the storage card that lists cache, logs and other files.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache and others'**
+  String get storageSpaceGroupCache;
+
+  /// Heading of the storage card that lists chat databases, old chat data, snapshots and restore traces.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat data'**
+  String get storageSpaceGroupChat;
+
   /// Button label opening the skills management screen, used in the skills popover and storage page.
   ///
   /// In en, this message translates to:

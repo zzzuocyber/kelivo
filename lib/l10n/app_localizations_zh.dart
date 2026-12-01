@@ -11201,6 +11201,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageSpaceCategorySessionFiles => '会话文件';
 
   @override
+  String get storageSpaceGroupContent => '内容与文件';
+
+  @override
+  String get storageSpaceGroupWorkspace => '工作区与运行环境';
+
+  @override
+  String get storageSpaceGroupCache => '缓存与其他';
+
+  @override
+  String get storageSpaceGroupChat => '聊天数据';
+
+  @override
   String get storageSpaceCategorySessionFilesHint =>
       '工作区会话的附件副本与输出。普通聊天上传的附件列在“图片”和“文件”中。';
 
@@ -29991,6 +30003,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get storageSpaceCategorySessionFiles => '会话文件';
+
+  @override
+  String get storageSpaceGroupContent => '内容与文件';
+
+  @override
+  String get storageSpaceGroupWorkspace => '工作区与运行环境';
+
+  @override
+  String get storageSpaceGroupCache => '缓存与其他';
+
+  @override
+  String get storageSpaceGroupChat => '聊天数据';
 
   @override
   String get storageSpaceCategorySessionFilesHint =>
@@ -48787,6 +48811,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageSpaceCategorySessionFiles => '會話檔案';
+
+  @override
+  String get storageSpaceGroupContent => '內容與檔案';
+
+  @override
+  String get storageSpaceGroupWorkspace => '工作區與執行環境';
+
+  @override
+  String get storageSpaceGroupCache => '快取與其他';
+
+  @override
+  String get storageSpaceGroupChat => '聊天資料';
 
   @override
   String get storageSpaceCategorySessionFilesHint =>

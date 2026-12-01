@@ -11713,6 +11713,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageSpaceCategorySessionFiles => 'Conversation files';
 
   @override
+  String get storageSpaceGroupContent => 'Content and files';
+
+  @override
+  String get storageSpaceGroupWorkspace => 'Workspace and runtime';
+
+  @override
+  String get storageSpaceGroupCache => 'Cache and others';
+
+  @override
+  String get storageSpaceGroupChat => 'Chat data';
+
+  @override
   String get storageSpaceCategorySessionFilesHint =>
       'Workspace conversation attachments and outputs. Ordinary chat uploads are listed in Images and Files.';
 
