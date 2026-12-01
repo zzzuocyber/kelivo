@@ -34707,6 +34707,17 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move it outside the loop so all three retries share the same key and the server can detect duplicates.'**
   String get tokenUsagePreviewDesktop;
+  /// Heading for the switches that pick which rows the legacy token detail card shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown rows'**
+  String get tokenUsageLegacyRows;
+
+  /// Hint under the legacy breakdown row switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to the card the legacy style opens; a row with no data still hides itself.'**
+  String get tokenUsageLegacyRowsHint;
   /// In en, this message translates to:
   /// **'{count} tokens'**
   String tokenDetailPromptTokens(int count);

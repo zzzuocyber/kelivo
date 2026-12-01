@@ -135,3 +135,16 @@ extension TokenFooterItemLabel on TokenFooterItem {
     TokenFooterItem.requests => l.tokenUsageRequests,
   };
 }
+
+extension TokenDetailRowLabel on TokenDetailRow {
+  String label(AppLocalizations l) => switch (this) {
+    TokenDetailRow.input => l.statsPageInputColumn,
+    TokenDetailRow.output => l.statsPageOutputColumn,
+    TokenDetailRow.cacheHitRate => l.tokenUsageCacheRate,
+    TokenDetailRow.speed => l.tokenUsageSpeed,
+    TokenDetailRow.firstResponse => l.tokenUsageFirstResponse,
+    TokenDetailRow.firstOutput => l.tokenUsageFirstOutput,
+    TokenDetailRow.duration => l.statsPageDurationColumn,
+    TokenDetailRow.cost => l.statsPageCostColumn,
+  };
+}

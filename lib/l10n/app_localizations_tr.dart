@@ -20112,6 +20112,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Döngünün dışına taşıyın; böylece üç yeniden deneme de aynı anahtarı paylaşır ve sunucu yinelenenleri algılayabilir.';
 
   @override
+  String get tokenUsageLegacyRows => 'Breakdown rows';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      'Applies to the card the legacy style opens; a row with no data still hides itself.';
+
+  @override
   String tokenDetailPromptTokens(int count) {
     return '$count tokens';
   }

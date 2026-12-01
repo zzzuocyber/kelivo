@@ -19398,6 +19398,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '반복문 밖으로 옮겨 세 번의 재시도가 같은 키를 공유하게 하면 서버에서 중복을 식별하고 제거할 수 있습니다.';
 
   @override
+  String get tokenUsageLegacyRows => 'Breakdown rows';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      'Applies to the card the legacy style opens; a row with no data still hides itself.';
+
+  @override
   String tokenDetailPromptTokens(int count) {
     return '$count tokens';
   }

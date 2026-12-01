@@ -20362,6 +20362,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вынесите его за пределы цикла, чтобы все три повтора использовали один и тот же ключ и сервер смог обнаружить дубликаты.';
 
   @override
+  String get tokenUsageLegacyRows => 'Breakdown rows';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      'Applies to the card the legacy style opens; a row with no data still hides itself.';
+
+  @override
   String tokenDetailPromptTokens(int count) {
     return '$count tokens';
   }

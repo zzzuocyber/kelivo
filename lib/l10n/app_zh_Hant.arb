@@ -5797,5 +5797,7 @@
   "displaySettingsGroupSidebarList": "側欄與列表",
   "displaySettingsGroupInputAttachments": "輸入與附件",
   "displaySettingsGroupInterfaceDevice": "介面與裝置",
-  "sidebarEntryMomentLabel": "小手機"
+  "sidebarEntryMomentLabel": "小手機",
+  "tokenUsageLegacyRows": "明細卡項目",
+  "tokenUsageLegacyRowsHint": "只影響舊版樣式點開的明細卡；沒有資料的行仍會隱藏。"
 }

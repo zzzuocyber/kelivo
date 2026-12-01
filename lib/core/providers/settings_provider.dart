@@ -114,6 +114,20 @@ enum TokenFooterItem {
   requests,
 }
 
+/// One line of the legacy breakdown card. Unlike [TokenFooterItem], each entry
+/// maps to exactly one row, so the legacy style gets a real per-row switch
+/// instead of a shared "输入与输出" toggle.
+enum TokenDetailRow {
+  input,
+  output,
+  cacheHitRate,
+  speed,
+  firstResponse,
+  firstOutput,
+  duration,
+  cost,
+}
+
 class SettingsProvider extends ChangeNotifier {
   static const String _providersOrderKey = 'providers_order_v1';
   static const String _providerGroupsKey =
@@ -254,6 +268,7 @@ class SettingsProvider extends ChangeNotifier {
       'display_show_total_tokens_v1';
   static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
   static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
+  static const _tokenDetailRowsKey = 'display_token_detail_rows_v1';
   static const _tokenFooterLegacyStyleKey =
       'display_token_footer_legacy_style_v1';
   static const String _usageCurrencyKey = 'usage_display_currency_v1';
@@ -1206,6 +1221,15 @@ class SettingsProvider extends ChangeNotifier {
     _tokenFooterItems = items.isEmpty
         ? const {TokenFooterItem.total}
         : Set.unmodifiable(items);
+    // Every row is on by default: the legacy card predates these switches, so
+    // an existing install must keep showing what it showed before.
+    final savedRows = prefs.getStringList(_tokenDetailRowsKey);
+    final rows = savedRows == null
+        ? TokenDetailRow.values
+        : TokenDetailRow.values.where((r) => savedRows.contains(r.name));
+    _tokenDetailRows = rows.isEmpty
+        ? Set.unmodifiable(TokenDetailRow.values)
+        : Set.unmodifiable(rows);
     _useLegacyTokenFooter =
         prefs.getBool(_tokenFooterLegacyStyleKey) ?? true;
     final usageCurrency = prefs.getString(_usageCurrencyKey);
@@ -6002,6 +6026,32 @@ Requirements:
   Set<TokenFooterItem> _tokenFooterItems = const {TokenFooterItem.total};
   Set<TokenFooterItem> get tokenFooterItems => _tokenFooterItems;
 
+  /// Rows the legacy breakdown card may render. All eight start enabled so the
+  /// card keeps its original content; at least one row always stays on.
+  Set<TokenDetailRow> _tokenDetailRows = const {
+    TokenDetailRow.input,
+    TokenDetailRow.output,
+    TokenDetailRow.cacheHitRate,
+    TokenDetailRow.speed,
+    TokenDetailRow.firstResponse,
+    TokenDetailRow.firstOutput,
+    TokenDetailRow.duration,
+    TokenDetailRow.cost,
+  };
+  Set<TokenDetailRow> get tokenDetailRows => _tokenDetailRows;
+
+  Future<void> toggleTokenDetailRow(TokenDetailRow row) async {
+    final rows = {..._tokenDetailRows};
+    if (!rows.add(row)) rows.remove(row);
+    if (rows.isEmpty) return;
+    _tokenDetailRows = Set.unmodifiable(rows);
+    notifyListeners();
+    await _preferences.setStringList(_tokenDetailRowsKey, [
+      for (final row in TokenDetailRow.values)
+        if (rows.contains(row)) row.name,
+    ]);
+  }
+
   /// Legacy footer: one faint total label that opens the original icon list.
   /// The placement and item options only apply to the current style.
   bool _useLegacyTokenFooter = true;
@@ -7744,6 +7794,7 @@ Requirements:
     copy._showTotalTokens = _showTotalTokens;
     copy._tokenFooterPlacement = _tokenFooterPlacement;
     copy._tokenFooterItems = _tokenFooterItems;
+    copy._tokenDetailRows = _tokenDetailRows;
     copy._showUserNameTimestamp = _showUserNameTimestamp;
     copy._showUserMessageActions = _showUserMessageActions;
     copy._showUserName = _showUserName;

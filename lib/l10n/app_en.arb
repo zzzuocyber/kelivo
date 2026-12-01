@@ -26100,5 +26100,13 @@
       }
     },
     "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, formatted with two decimal places, e.g. 99.56."
+  },
+  "tokenUsageLegacyRows": "Breakdown rows",
+  "@tokenUsageLegacyRows": {
+    "description": "Heading for the switches that pick which rows the legacy token detail card shows."
+  },
+  "tokenUsageLegacyRowsHint": "Applies to the card the legacy style opens; a row with no data still hides itself.",
+  "@tokenUsageLegacyRowsHint": {
+    "description": "Hint under the legacy breakdown row switches."
   }
 }

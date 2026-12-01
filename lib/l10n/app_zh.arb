@@ -7117,5 +7117,7 @@
   "displaySettingsGroupInterfaceDevice": "界面与设备",
   "sidebarEntryMomentLabel": "小手机",
   "tokenDetailCompletionTokensWithReasoning": "{count} tokens（{reasoning}）",
-  "tokenDetailCacheHitRate": "{percent}%"
+  "tokenDetailCacheHitRate": "{percent}%",
+  "tokenUsageLegacyRows": "明细卡项目",
+  "tokenUsageLegacyRowsHint": "只影响旧版样式点开的明细卡；没有数据的行仍会隐藏。"
 }

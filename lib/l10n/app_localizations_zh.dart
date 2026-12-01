@@ -18712,6 +18712,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
 
   @override
+  String get tokenUsageLegacyRows => '明细卡项目';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      '只影响旧版样式点开的明细卡；没有数据的行仍会隐藏。';
+
+  @override
   String tokenDetailPromptTokens(int count) {
     return '$count tokens';
   }
@@ -37488,6 +37495,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
+
+  @override
+  String get tokenUsageLegacyRows => '明细卡项目';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      '只影响旧版样式点开的明细卡；没有数据的行仍会隐藏。';
 
   @override
   String tokenDetailPromptTokens(int count) {
@@ -56479,6 +56493,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到迴圈外，三次重試共用同一個鍵，伺服器就能識別並去重。';
+
+  @override
+  String get tokenUsageLegacyRows => '明細卡項目';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      '只影響舊版樣式點開的明細卡；沒有資料的行仍會隱藏。';
 
   @override
   String tokenDetailPromptTokens(int count) {

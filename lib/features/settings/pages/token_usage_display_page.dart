@@ -109,6 +109,28 @@ class TokenUsageDisplayPage extends StatelessWidget {
               ),
               heading(l.codeBlockPreviewButton),
               TokenUsagePreview(desktop: false, legacy: legacy),
+              if (legacy) ...[
+                heading(l.tokenUsageLegacyRows),
+                SectionCard(
+                  radius: 14,
+                  borderSide: tokenSettingsBorder(context),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final row in TokenDetailRow.values) ...[
+                      if (row.index > 0)
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: cs.outlineVariant.withValues(
+                            alpha: cs.brightness == Brightness.dark ? .12 : .08,
+                          ),
+                        ),
+                      _DetailRow(row: row),
+                    ],
+                  ],
+                ),
+                note(l.tokenUsageLegacyRowsHint),
+              ],
               dimmed(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,6 +257,53 @@ class TokenUsageDisplayPage extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the legacy card's per-row switch list. The row has no sample
+/// value: the legacy card renders its own units, and a fake sample there would
+/// contradict what the card actually prints.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.row});
+  final TokenDetailRow row;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final s = context.watch<SettingsProvider>();
+    final selected = s.tokenDetailRows.contains(row);
+    final enabled = !selected || s.tokenDetailRows.length > 1;
+    final label = row.label(l);
+    return Semantics(
+      checked: selected,
+      enabled: enabled,
+      label: label,
+      child: IosCardPress(
+        baseColor: Colors.transparent,
+        borderRadius: BorderRadius.zero,
+        onTap: enabled ? () => s.toggleTokenDetailRow(row) : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 41),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label, style: const TextStyle(fontSize: 15)),
+                  ),
+                  IosCheckbox(
+                    value: selected,
+                    onChanged: enabled
+                        ? (_) => s.toggleTokenDetailRow(row)
+                        : null,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

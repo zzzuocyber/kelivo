@@ -28,11 +28,17 @@ class LegacyTokenDetailPopup extends StatelessWidget {
     final reasoningTokens = u.reasoningTokens > 0
         ? u.reasoningTokens
         : data.turn.reasoningTokens;
+    // Which of the eight rows the user kept on. A row whose data is missing
+    // (no cache hit, no timing sample, no price) still drops out on its own.
+    final visibleRows = context.select<SettingsProvider, Set<TokenDetailRow>>(
+      (s) => s.tokenDetailRows,
+    );
+    bool shows(TokenDetailRow row) => visibleRows.contains(row);
     final rows = <Widget>[];
     void add(IconData icon, String text) =>
         rows.add(_buildRow(icon: icon, text: text, cs: cs));
 
-    if (u.promptTokens > 0) {
+    if (u.promptTokens > 0 && shows(TokenDetailRow.input)) {
       // Prompt total, with the cached count in parentheses but no label — the
       // row is already about prompt tokens, so `缓存` was just noise.
       add(
@@ -42,7 +48,7 @@ class LegacyTokenDetailPopup extends StatelessWidget {
             : l.tokenDetailPromptTokens(u.promptTokens),
       );
     }
-    if (u.completionTokens > 0) {
+    if (u.completionTokens > 0 && shows(TokenDetailRow.output)) {
       // Reasoning rides along in the output row: it is output the model wrote
       // before the answer, so a separate row repeated the same unit.
       add(
@@ -55,7 +61,9 @@ class LegacyTokenDetailPopup extends StatelessWidget {
             : l.tokenDetailCompletionTokens(u.completionTokens),
       );
     }
-    if (u.promptTokens > 0 && u.cachedTokens > 0) {
+    if (u.promptTokens > 0 &&
+        u.cachedTokens > 0 &&
+        shows(TokenDetailRow.cacheHitRate)) {
       // Share of the prompt served from cache, to two decimals so a nearly
       // full hit does not round up into a misleading flat 100%.
       final hitRate = (u.cachedTokens * 100 / u.promptTokens).toStringAsFixed(
@@ -63,30 +71,32 @@ class LegacyTokenDetailPopup extends StatelessWidget {
       );
       add(Lucide.Database, l.tokenDetailCacheHitRate(hitRate));
     }
-    if (data.speed case final speed?) {
+    if (data.speed case final speed? when shows(TokenDetailRow.speed)) {
       add(Lucide.Zap, l.tokenDetailSpeed(speed.toStringAsFixed(1)));
     }
-    if (data.firstResponseMs case final ms? when ms >= 0) {
+    if (data.firstResponseMs case final ms?
+        when ms >= 0 && shows(TokenDetailRow.firstResponse)) {
       add(
         Lucide.Activity,
         l.tokenDetailFirstResponse((ms / 1000).toStringAsFixed(2)),
       );
     }
-    if (data.firstTokenMs case final ms? when ms >= 0) {
+    if (data.firstTokenMs case final ms?
+        when ms >= 0 && shows(TokenDetailRow.firstOutput)) {
       add(
         Lucide.Timer,
         l.tokenDetailFirstOutput((ms / 1000).toStringAsFixed(2)),
       );
     }
-    if (data.durationMs case final ms? when ms > 0) {
+    if (data.durationMs case final ms?
+        when ms > 0 && shows(TokenDetailRow.duration)) {
       add(Lucide.clock, l.tokenDetailDuration((ms / 1000).toStringAsFixed(1)));
     }
     final price = context.select<SettingsProvider, UsagePrice?>(
       (s) => data.resolveModel(s).price,
     );
-    if (tokenCost(u, price) case final cost?) {
-      add(Lucide.Coins, l.tokenDetailCost(cost));
-    }
+    final cost = shows(TokenDetailRow.cost) ? tokenCost(u, price) : null;
+    if (cost != null) add(Lucide.Coins, l.tokenDetailCost(cost));
 
     if (rows.isEmpty) return const SizedBox.shrink();
 

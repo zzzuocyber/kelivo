@@ -108,14 +108,37 @@ class DesktopTokenUsageSettings extends StatelessWidget {
                 alignment: WrapAlignment.end,
                 children: [
                   for (final item in TokenFooterItem.values)
-                    _ItemChip(
-                      item: item,
+                    _Chip(
+                      label: item.label(l),
                       selected: s.tokenFooterItems.contains(item),
                       onTap:
                           s.tokenFooterItems.length == 1 &&
                               s.tokenFooterItems.contains(item)
                           ? null
                           : () => s.toggleTokenFooterItem(item),
+                    ),
+                ],
+              ),
+            ),
+            divider,
+            _Row(
+              label: l.tokenUsageLegacyRows,
+              hint: l.tokenUsageLegacyRowsHint,
+              wide: true,
+              control: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  for (final row in TokenDetailRow.values)
+                    _Chip(
+                      label: row.label(l),
+                      selected: s.tokenDetailRows.contains(row),
+                      onTap:
+                          s.tokenDetailRows.length == 1 &&
+                              s.tokenDetailRows.contains(row)
+                          ? null
+                          : () => s.toggleTokenDetailRow(row),
                     ),
                 ],
               ),
@@ -199,19 +222,18 @@ class _Row extends StatelessWidget {
   }
 }
 
-class _ItemChip extends StatelessWidget {
-  const _ItemChip({
-    required this.item,
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.label,
     required this.selected,
     required this.onTap,
   });
-  final TokenFooterItem item;
+  final String label;
   final bool selected;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final label = item.label(AppLocalizations.of(context)!);
     final color = selected ? cs.primary : cs.onSurface.withValues(alpha: .76);
     return Semantics(
       checked: selected,

@@ -20001,6 +20001,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Move it outside the loop so all three retries share the same key and the server can detect duplicates.';
 
   @override
+  String get tokenUsageLegacyRows => 'Breakdown rows';
+
+  @override
+  String get tokenUsageLegacyRowsHint =>
+      'Applies to the card the legacy style opens; a row with no data still hides itself.';
+
+  @override
   String tokenDetailPromptTokens(int count) {
     return '$count tokens';
   }
