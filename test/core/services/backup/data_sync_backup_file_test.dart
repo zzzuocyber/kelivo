@@ -35,6 +35,7 @@ import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 import 'package:Kelivo/core/providers/backup_provider.dart';
 import 'package:Kelivo/core/providers/s3_backup_provider.dart';
 import 'package:Kelivo/core/services/backup/backup_encryption.dart';
+import 'package:Kelivo/core/models/backup_encryption_algorithm.dart';
 import 'package:Kelivo/core/services/backup/backup_archive_limits.dart';
 import 'package:Kelivo/core/services/backup/backup_file_export.dart';
 import 'package:Kelivo/core/services/backup/backup_cancel_token.dart';
@@ -2569,8 +2570,14 @@ void main() {
         await service.overwrite({'global_proxy_password_v1': 'backup-secret'});
         final chat = ChatService();
         addTearDown(chat.dispose);
+        final preferences = BusinessPreferences(businessRepository);
+        await preferences.setString(
+          BackupEncryptionAlgorithm.preferenceKey,
+          'ChaCha20-Poly1305',
+        );
         final sync = DataSync(
           businessRepository: businessRepository,
+          businessPreferences: preferences,
           chatService: chat,
         );
         final backup = await sync.exportToFile(
@@ -2585,6 +2592,11 @@ void main() {
           [p.basename(backup.path)],
         );
         final original = await backup.readAsBytes();
+        expect(original[8], 4);
+        await preferences.setString(
+          BackupEncryptionAlgorithm.preferenceKey,
+          'AES-256-GCM',
+        );
         expect(
           _containsContiguousBytes(original, utf8.encode('backup-secret')),
           isFalse,
@@ -2863,6 +2875,10 @@ void main() {
           addTearDown(chat.dispose);
           final preferences = BusinessPreferences(businessRepository);
           final endpoint = 'http://${server.address.address}:${server.port}';
+          await preferences.setString(
+            BackupEncryptionAlgorithm.preferenceKey,
+            'ChaCha20-Poly1305',
+          );
           final davConfig = WebDavConfig(
             url: endpoint,
             scope: _withoutChatsOrAssets.scope,
@@ -2901,6 +2917,7 @@ void main() {
             'KELIVENC',
           );
           expect(mimeTypes[archivePath], 'application/octet-stream');
+          expect(objects[archivePath]![8], 4);
           expect(
             await Directory(
               '${root.path}/tmp/kelivo_backup_staging',

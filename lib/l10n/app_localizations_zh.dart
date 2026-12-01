@@ -17103,6 +17103,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupManualPasswordNotSaved => '未能在本机记住密码，本次备份会继续。';
 
   @override
+  String get backupEncryptionAlgorithm => '加密算法';
+
+  @override
+  String get backupEncryptionAlgorithmHint =>
+      '默认使用 AES-256-GCM。选择 ChaCha20-Poly1305 可以加快大文件备份，恢复时需要使用支持该算法的 Kelivo 版本。';
+
+  @override
   String get backupEncryptionChangePassword => '更改备份密码';
 
   @override
@@ -35844,6 +35851,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupManualPasswordNotSaved => '未能在本机记住密码，本次备份会继续。';
+
+  @override
+  String get backupEncryptionAlgorithm => '加密算法';
+
+  @override
+  String get backupEncryptionAlgorithmHint =>
+      '默认使用 AES-256-GCM。选择 ChaCha20-Poly1305 可以加快大文件备份，恢复时需要使用支持该算法的 Kelivo 版本。';
 
   @override
   String get backupEncryptionChangePassword => '更改备份密码';
@@ -54634,6 +54648,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupManualPasswordNotSaved => '未能在本機記住密碼，本次備份會繼續。';
+
+  @override
+  String get backupEncryptionAlgorithm => '加密演算法';
+
+  @override
+  String get backupEncryptionAlgorithmHint =>
+      '預設使用 AES-256-GCM。選擇 ChaCha20-Poly1305 可加快大型備份，還原時需要使用支援該演算法的 Kelivo 版本。';
 
   @override
   String get backupEncryptionChangePassword => '變更備份密碼';
