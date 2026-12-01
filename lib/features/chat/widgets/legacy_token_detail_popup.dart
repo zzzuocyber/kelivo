@@ -22,23 +22,25 @@ class LegacyTokenDetailPopup extends StatelessWidget {
     // The old footer reported the final request's tokens, while speed and the
     // timing rows always described the whole reply.
     final u = data.forScope(false);
+    // Reasoning is the one counter the final request usually reports as zero
+    // (some providers only attach it to the whole-turn total), so fall back to
+    // the turn before dropping the row entirely.
+    final reasoningTokens = u.reasoningTokens > 0
+        ? u.reasoningTokens
+        : data.turn.reasoningTokens;
     final rows = <Widget>[];
     void add(IconData icon, String text) =>
         rows.add(_buildRow(icon: icon, text: text, cs: cs));
 
     if (u.promptTokens > 0) {
-      add(
-        Lucide.ArrowUp,
-        u.cachedTokens > 0
-            ? l.tokenDetailPromptTokensWithCache(u.promptTokens, u.cachedTokens)
-            : l.tokenDetailPromptTokens(u.promptTokens),
-      );
+      // Just the prompt total: the `（缓存 N）` suffix is noise here.
+      add(Lucide.ArrowUp, l.tokenDetailPromptTokens(u.promptTokens));
     }
     if (u.completionTokens > 0) {
       add(Lucide.ArrowDown, l.tokenDetailCompletionTokens(u.completionTokens));
     }
-    if (u.reasoningTokens > 0) {
-      add(Lucide.Brain, l.tokenDetailReasoningTokens(u.reasoningTokens));
+    if (reasoningTokens > 0) {
+      add(Lucide.Brain, l.tokenDetailReasoningTokens(reasoningTokens));
     }
     if (u.cacheWriteTokens > 0) {
       add(Lucide.Database, l.tokenDetailCacheWriteTokens(u.cacheWriteTokens));
