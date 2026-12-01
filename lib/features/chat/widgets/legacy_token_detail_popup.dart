@@ -56,10 +56,10 @@ class LegacyTokenDetailPopup extends StatelessWidget {
       );
     }
     if (u.promptTokens > 0 && u.cachedTokens > 0) {
-      // Share of the prompt served from cache, kept to one decimal so a nearly
+      // Share of the prompt served from cache, to two decimals so a nearly
       // full hit does not round up into a misleading flat 100%.
       final hitRate = (u.cachedTokens * 100 / u.promptTokens).toStringAsFixed(
-        1,
+        2,
       );
       add(Lucide.Database, l.tokenDetailCacheHitRate(hitRate));
     }

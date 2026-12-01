@@ -26099,6 +26099,6 @@
         "type": "String"
       }
     },
-    "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, formatted with one decimal place, e.g. 99.6."
+    "description": "Legacy cache hit rate row, the share of prompt tokens served from cache, formatted with two decimal places, e.g. 99.56."
   }
 }
