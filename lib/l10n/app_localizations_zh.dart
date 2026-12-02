@@ -19061,6 +19061,54 @@ class AppLocalizationsZh extends AppLocalizations {
   String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
+
+  @override
+String get mediaPricingTitle => '生成定价';
+
+  @override
+  String get mediaPricingCatalog => '目录参考价';
+
+  @override
+  String get mediaPricingUnit => '计价单位';
+
+  @override
+  String get mediaPricingRate => '单价';
+
+  @override
+  String get mediaPricingRequest => '每次请求';
+
+  @override
+  String get mediaPricingImage => '每张图片';
+
+  @override
+  String get mediaPricingVideo => '每条视频';
+
+  @override
+  String get mediaPricingSecond => '每秒视频';
+
+  @override
+  String get mediaPricingMegapixel => '每百万像素';
+
+  @override
+  String get mediaPricingTokens => '每百万 token';
+
+  @override
+  String get mediaPricingRefresh => '刷新参考价';
+
+  @override
+  String statsMediaVideoCount(int count) {
+    return '$count 条视频';
+  }
+
+  @override
+  String statsMediaSeconds(String seconds) {
+    return '$seconds 秒视频';
+  }
+
+  @override
+  String statsMediaUnpriced(int count) {
+    return '$count 个模型有未定价的请求';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38091,6 +38139,54 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
+  }
+
+  @override
+String get mediaPricingTitle => '生成定价';
+
+  @override
+  String get mediaPricingCatalog => '目录参考价';
+
+  @override
+  String get mediaPricingUnit => '计价单位';
+
+  @override
+  String get mediaPricingRate => '单价';
+
+  @override
+  String get mediaPricingRequest => '每次请求';
+
+  @override
+  String get mediaPricingImage => '每张图片';
+
+  @override
+  String get mediaPricingVideo => '每条视频';
+
+  @override
+  String get mediaPricingSecond => '每秒视频';
+
+  @override
+  String get mediaPricingMegapixel => '每百万像素';
+
+  @override
+  String get mediaPricingTokens => '每百万 token';
+
+  @override
+  String get mediaPricingRefresh => '刷新参考价';
+
+  @override
+  String statsMediaVideoCount(int count) {
+    return '$count 条视频';
+  }
+
+  @override
+  String statsMediaSeconds(String seconds) {
+    return '$seconds 秒视频';
+  }
+
+  @override
+  String statsMediaUnpriced(int count) {
+    return '$count 个模型有未定价的请求';
   }
 }
 
@@ -57339,5 +57435,53 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
+  }
+
+  @override
+String get mediaPricingTitle => '生成定價';
+
+  @override
+  String get mediaPricingCatalog => '目錄參考價';
+
+  @override
+  String get mediaPricingUnit => '計價單位';
+
+  @override
+  String get mediaPricingRate => '單價';
+
+  @override
+  String get mediaPricingRequest => '每次請求';
+
+  @override
+  String get mediaPricingImage => '每張圖片';
+
+  @override
+  String get mediaPricingVideo => '每條影片';
+
+  @override
+  String get mediaPricingSecond => '每秒影片';
+
+  @override
+  String get mediaPricingMegapixel => '每百萬像素';
+
+  @override
+  String get mediaPricingTokens => '每百萬 token';
+
+  @override
+  String get mediaPricingRefresh => '重新整理參考價';
+
+  @override
+  String statsMediaVideoCount(int count) {
+    return '$count 條影片';
+  }
+
+  @override
+  String statsMediaSeconds(String seconds) {
+    return '$seconds 秒影片';
+  }
+
+  @override
+  String statsMediaUnpriced(int count) {
+    return '$count 個模型有未定價的請求';
   }
 }

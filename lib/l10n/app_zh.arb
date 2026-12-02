@@ -7197,5 +7197,19 @@
   "messageStyleMarkdownPreviewCodeTitle": "dart",
   "messageStyleMarkdownPreviewDetailsTitle": "折叠块",
   "messageStyleMarkdownPreviewDetailsBody": "折叠内容",
-  "messageStyleMarkdownPreviewTask": "任务项"
+  "messageStyleMarkdownPreviewTask": "任务项",
+  "mediaPricingTitle": "生成定价",
+  "mediaPricingCatalog": "目录参考价",
+  "mediaPricingUnit": "计价单位",
+  "mediaPricingRate": "单价",
+  "mediaPricingRequest": "每次请求",
+  "mediaPricingImage": "每张图片",
+  "mediaPricingVideo": "每条视频",
+  "mediaPricingSecond": "每秒视频",
+  "mediaPricingMegapixel": "每百万像素",
+  "mediaPricingTokens": "每百万 token",
+  "mediaPricingRefresh": "刷新参考价",
+  "statsMediaVideoCount": "{count} 条视频",
+  "statsMediaSeconds": "{seconds} 秒视频",
+  "statsMediaUnpriced": "{count} 个模型有未定价的请求"
 }

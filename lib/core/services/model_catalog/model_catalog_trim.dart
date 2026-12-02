@@ -1,18 +1,21 @@
 import 'catalog_entry.dart';
+import 'media_price_catalog.dart';
 
-/// Converts a raw models.dev payload into the trimmed catalog JSON.
+/// Reads the supported fields of a raw models.dev payload.
 ///
 /// [ModelCatalogData.schemaVersion] is always [kModelCatalogSchemaVersion]. A single malformed provider or model is
 /// skipped; this function does not throw for bad entries.
-Map<String, dynamic> trimModelsDevJson(
+ModelCatalogData parseModelsDevCatalog(
   Map<String, dynamic> raw, {
   DateTime? generatedAt,
+  MediaPriceCatalog mediaPrices = MediaPriceCatalog.empty,
 }) {
   return ModelCatalogData(
     schemaVersion: kModelCatalogSchemaVersion,
     generatedAt: generatedAt ?? DateTime.now().toUtc(),
     providers: _providersFromRaw(raw),
-  ).toJson();
+    mediaPrices: mediaPrices,
+  );
 }
 
 /// Parses trimmed catalog JSON.

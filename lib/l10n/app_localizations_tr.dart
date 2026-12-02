@@ -20471,4 +20471,64 @@ class AppLocalizationsTr extends AppLocalizations {
   String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
+
+  @override
+String get mediaPricingTitle => 'Üretim fiyatlandırması';
+
+  @override
+  String get mediaPricingCatalog => 'Katalog referans fiyatı';
+
+  @override
+  String get mediaPricingUnit => 'Faturalama birimi';
+
+  @override
+  String get mediaPricingRate => 'Birim fiyat';
+
+  @override
+  String get mediaPricingRequest => 'İstek başına';
+
+  @override
+  String get mediaPricingImage => 'Görsel başına';
+
+  @override
+  String get mediaPricingVideo => 'Video başına';
+
+  @override
+  String get mediaPricingSecond => 'Video saniyesi başına';
+
+  @override
+  String get mediaPricingMegapixel => 'Megapiksel başına';
+
+  @override
+  String get mediaPricingTokens => '1M token başına';
+
+  @override
+  String get mediaPricingRefresh => 'Referans fiyatını yenile';
+
+  @override
+  String statsMediaVideoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count video',
+      one: '1 video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsMediaSeconds(String seconds) {
+    return '$seconds sn video';
+  }
+
+  @override
+  String statsMediaUnpriced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modelin fiyatlandırılmamış isteği var',
+      one: '1 modelin fiyatlandırılmamış isteği var',
+    );
+    return '$_temp0';
+  }
 }

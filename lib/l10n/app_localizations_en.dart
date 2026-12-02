@@ -20359,4 +20359,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String tokenDetailCacheHitRate(String percent) {
     return '$percent%';
   }
+
+  @override
+String get mediaPricingTitle => 'Generation pricing';
+
+  @override
+  String get mediaPricingCatalog => 'Catalog reference price';
+
+  @override
+  String get mediaPricingUnit => 'Billing unit';
+
+  @override
+  String get mediaPricingRate => 'Unit price';
+
+  @override
+  String get mediaPricingRequest => 'Per request';
+
+  @override
+  String get mediaPricingImage => 'Per image';
+
+  @override
+  String get mediaPricingVideo => 'Per video';
+
+  @override
+  String get mediaPricingSecond => 'Per second of video';
+
+  @override
+  String get mediaPricingMegapixel => 'Per megapixel';
+
+  @override
+  String get mediaPricingTokens => 'Per 1M tokens';
+
+  @override
+  String get mediaPricingRefresh => 'Refresh reference price';
+
+  @override
+  String statsMediaVideoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count videos',
+      one: '1 video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsMediaSeconds(String seconds) {
+    return '$seconds s of video';
+  }
+
+  @override
+  String statsMediaUnpriced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count models have unpriced requests',
+      one: '1 model has unpriced requests',
+    );
+    return '$_temp0';
+  }
 }
