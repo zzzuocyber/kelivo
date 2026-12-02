@@ -843,6 +843,11 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
           fallback: cs.outline,
         ),
         (
+          label: l10n.messageStyleMarkdownQuoteText,
+          slot: MarkdownColorSlot.quoteText,
+          fallback: cs.onSurface,
+        ),
+        (
           label: l10n.messageStyleMarkdownRule,
           slot: MarkdownColorSlot.rule,
           fallback: cs.outlineVariant,
@@ -1539,7 +1544,7 @@ class _MarkdownPreview extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            // 引用竖线
+            // 引用块（`> 示例`）：竖线用 quote.barColor，文字用 quote.textColor。
             Container(
               padding: const EdgeInsets.only(left: 8),
               decoration: BoxDecoration(
@@ -1548,7 +1553,7 @@ class _MarkdownPreview extends StatelessWidget {
                 ),
               ),
               child: Text(
-                l10n.messageStyleMarkdownPreviewQuote,
+                '> ${l10n.messageStyleMarkdownPreviewQuote}',
                 style: prose.copyWith(color: md.quote.textColor),
               ),
             ),

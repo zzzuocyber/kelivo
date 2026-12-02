@@ -9582,6 +9582,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get messageStyleMarkdownQuoteBar => 'Quote bar';
 
   @override
+  String get messageStyleMarkdownQuoteText => 'Quote text';
+
+  @override
   String get messageStyleMarkdownRule => 'Divider';
 
   @override

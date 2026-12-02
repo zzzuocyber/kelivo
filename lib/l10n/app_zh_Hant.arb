@@ -5833,6 +5833,7 @@
   "messageStyleMarkdownTableBody": "表體底色",
   "messageStyleMarkdownTableText": "表格文字",
   "messageStyleMarkdownQuoteBar": "引用豎線",
+  "messageStyleMarkdownQuoteText": "引用區塊文字",
   "messageStyleMarkdownRule": "分隔線",
   "messageStyleMarkdownLink": "連結文字",
   "messageStyleMarkdownNoticeBackground": "提示框底色",

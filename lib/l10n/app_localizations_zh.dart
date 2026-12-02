@@ -9420,6 +9420,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleMarkdownQuoteBar => '引用竖线';
 
   @override
+  String get messageStyleMarkdownQuoteText => '引用块文字';
+
+  @override
   String get messageStyleMarkdownRule => '分割线';
 
   @override
@@ -28354,6 +28357,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownQuoteBar => '引用竖线';
+
+  @override
+  String get messageStyleMarkdownQuoteText => '引用块文字';
 
   @override
   String get messageStyleMarkdownRule => '分割线';
@@ -47294,6 +47300,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownQuoteBar => '引用豎線';
+
+  @override
+  String get messageStyleMarkdownQuoteText => '引用區塊文字';
 
   @override
   String get messageStyleMarkdownRule => '分隔線';

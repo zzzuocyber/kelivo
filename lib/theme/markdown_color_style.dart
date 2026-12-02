@@ -35,6 +35,9 @@ enum MarkdownColorSlot {
   /// 引用块左侧竖线颜色。
   quoteBar,
 
+  /// 引用块正文文字色（`> 示例` 那一行的字），与竖线分开存。
+  quoteText,
+
   /// 分割线颜色。
   rule,
 

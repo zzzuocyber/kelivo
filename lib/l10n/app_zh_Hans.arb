@@ -7133,6 +7133,7 @@
   "messageStyleMarkdownTableBody": "表体底色",
   "messageStyleMarkdownTableText": "表格文字",
   "messageStyleMarkdownQuoteBar": "引用竖线",
+  "messageStyleMarkdownQuoteText": "引用块文字",
   "messageStyleMarkdownRule": "分割线",
   "messageStyleMarkdownLink": "链接文字",
   "messageStyleMarkdownNoticeBackground": "提示框底色",

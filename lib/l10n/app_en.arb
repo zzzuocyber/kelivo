@@ -26199,6 +26199,7 @@
   "messageStyleMarkdownTableBody": "Table body background",
   "messageStyleMarkdownTableText": "Table text",
   "messageStyleMarkdownQuoteBar": "Quote bar",
+  "messageStyleMarkdownQuoteText": "Quote text",
   "messageStyleMarkdownRule": "Divider",
   "messageStyleMarkdownLink": "Link text",
   "messageStyleMarkdownNoticeBackground": "Notice background",

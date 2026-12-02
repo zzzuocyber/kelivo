@@ -272,11 +272,15 @@ MarkstreamTheme _applyMarkdownColorOverrides(
     );
   }
 
-  // 线条与链接。
+  // 线条与链接。引用块的竖线与正文文字各自可配，都不共用别的元素。
   final quoteBar = pick(MarkdownColorSlot.quoteBar);
-  if (quoteBar != null) {
+  final quoteText = pick(MarkdownColorSlot.quoteText);
+  if (quoteBar != null || quoteText != null) {
     theme = theme.copyWith(
-      quote: theme.quote.copyWith(barColor: quoteBar),
+      quote: theme.quote.copyWith(
+        barColor: quoteBar ?? theme.quote.barColor,
+        textColor: quoteText ?? theme.quote.textColor,
+      ),
     );
   }
   final rule = pick(MarkdownColorSlot.rule);
