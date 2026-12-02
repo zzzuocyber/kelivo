@@ -48,6 +48,11 @@ class MessageTokenUsage {
   TokenUsage forScope(bool wholeTurn) =>
       wholeTurn ? _turnUsage : last?.withInferredSplit() ?? _turnUsage;
 
+  /// The cache hit rate is a whole-turn metric. A later request (e.g. a tool
+  /// continuation) often reports no cache counters at all, so deriving the
+  /// rate from the scoped usage makes the row appear and disappear at random.
+  TokenUsage get cacheRateUsage => _turnUsage;
+
   bool get canSwitchScope =>
       last != null &&
       ((requests ?? 0) > 1 || turn.totalTokens != last!.totalTokens);
@@ -96,8 +101,13 @@ class MessageTokenUsage {
     TokenFooterItem.inputOutput
         when u.promptTokens > 0 || u.completionTokens > 0 =>
       '↑${formatTokenCount(u.promptTokens, round: true)} ↓${formatTokenCount(u.completionTokens, round: true)}',
-    TokenFooterItem.cache when u.promptTokens > 0 && u.cachedTokens > 0 =>
-      l.tokenUsageCachePercent(tokenPercent(u.cachedTokens, u.promptTokens)),
+    TokenFooterItem.cache when cacheRateUsage.promptTokens > 0 =>
+      l.tokenUsageCachePercent(
+        tokenPercent(
+          cacheRateUsage.cachedTokens,
+          cacheRateUsage.promptTokens,
+        ),
+      ),
     TokenFooterItem.speed when speed != null => l.tokenDetailSpeed(
       speed!.toStringAsFixed(1),
     ),

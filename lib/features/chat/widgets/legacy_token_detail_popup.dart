@@ -61,14 +61,15 @@ class LegacyTokenDetailPopup extends StatelessWidget {
             : l.tokenDetailCompletionTokens(u.completionTokens),
       );
     }
-    if (u.promptTokens > 0 &&
-        u.cachedTokens > 0 &&
-        shows(TokenDetailRow.cacheHitRate)) {
-      // Share of the prompt served from cache, to two decimals so a nearly
-      // full hit does not round up into a misleading flat 100%.
-      final hitRate = (u.cachedTokens * 100 / u.promptTokens).toStringAsFixed(
-        2,
-      );
+    if (shows(TokenDetailRow.cacheHitRate) &&
+        data.cacheRateUsage.promptTokens > 0) {
+      // Share of the prompt served from cache, measured over the whole turn:
+      // the last request frequently reports no cache counters at all. Two
+      // decimals so a nearly full hit does not round up to a flat 100%.
+      final hitRate =
+          (data.cacheRateUsage.cachedTokens * 100 /
+                  data.cacheRateUsage.promptTokens)
+              .toStringAsFixed(2);
       add(Lucide.Database, l.tokenDetailCacheHitRate(hitRate));
     }
     if (data.speed case final speed? when shows(TokenDetailRow.speed)) {

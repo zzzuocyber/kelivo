@@ -232,6 +232,17 @@ class _TokenDetailPopupState extends State<TokenDetailPopup> {
                         ? input
                         : const [],
                   ),
+                if (data.cacheRateUsage.promptTokens > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: _UsageRow(
+                      label: l.tokenUsageCacheRate,
+                      value: tokenPercent(
+                        data.cacheRateUsage.cachedTokens,
+                        data.cacheRateUsage.promptTokens,
+                      ),
+                    ),
+                  ),
                 if (u.completionTokens > 0 || u.reasoningTokens > 0)
                   _Breakdown(
                     label: l.statsPageOutputColumn,
