@@ -1604,17 +1604,12 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 if (userBar != null) SidebarBlock.user: userBar,
               },
               assistantsExpanded: _assistantsExpanded,
-              assistantList: _MobileAssistantList(
+              assistantList: Builder(
                 key: _mobileBlockKeys[SidebarBlock.assistant],
-                belowList: assistantBelow,
-                expanded: _assistantsExpanded,
-                list: Builder(
-                  key: const ValueKey('assistants-inline'),
-                  builder: (context) => _buildAssistantsList(
-                    context,
-                    loadingAssistantIds: loadingAssistantIds,
-                    inlineMode: true,
-                  ),
+                builder: (context) => _buildAssistantsList(
+                  context,
+                  loadingAssistantIds: loadingAssistantIds,
+                  inlineMode: true,
                 ),
               ),
               buildConversations: buildList,
@@ -4028,29 +4023,4 @@ class _SidebarAssistantHeaderState extends State<_SidebarAssistantHeader> {
       ),
     );
   }
-}
-
-class _MobileAssistantList extends StatelessWidget {
-  const _MobileAssistantList({
-    super.key,
-    required this.belowList,
-    required this.expanded,
-    required this.list,
-  });
-
-  final bool belowList, expanded;
-  final Widget list;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(16, belowList ? 12 : 0, 16, 0),
-    child: AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 380),
-      curve: sidebarExpandCurve,
-      alignment: belowList ? Alignment.bottomCenter : Alignment.topCenter,
-      child: expanded ? list : const SizedBox.shrink(),
-    ),
-  );
 }
