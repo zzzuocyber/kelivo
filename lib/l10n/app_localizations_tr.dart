@@ -18910,7 +18910,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get creationCopyPrompt => 'İstemi kopyala';
 
   @override
-  String get creationReuseSettings => 'Üretim ayarlarını yeniden kullan';
+  String get creationReuseSettings => 'Girdileri yeniden kullan';
 
   @override
   String creationReuseSkippedReferences(int count) {
