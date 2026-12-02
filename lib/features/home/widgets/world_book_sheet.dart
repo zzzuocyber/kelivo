@@ -872,7 +872,7 @@ class _BookCard extends StatelessWidget {
                             thickness: 0.6,
                             indent: 30,
                             endIndent: 12,
-                            color: surfaces.divider.withValues(alpha: 0.7),
+                            color: surfaces.divider,
                           ),
                       ],
                     ],
