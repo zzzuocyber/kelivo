@@ -1412,7 +1412,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       textBase,
       topicsOnly: topicsOnly,
     );
-    Widget buildList({bool shrinkWrap = false}) => _buildListArea(
+    final conversationList = _buildListArea(
       context,
       cs,
       textBase,
@@ -1420,7 +1420,6 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       topicsOnly: topicsOnly,
       useTabs: useTabs,
       loadingAssistantIds: loadingAssistantIds,
-      shrinkWrap: shrinkWrap,
     );
     final search = AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
@@ -1568,7 +1567,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
-                Expanded(child: buildList()),
+                Expanded(child: conversationList),
                 footer,
               ],
             )
@@ -1612,7 +1611,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                   inlineMode: true,
                 ),
               ),
-              buildConversations: buildList,
+              conversations: conversationList,
               footer: _selectionMode ? footer : null,
               fade: !_selectionMode && !widget.embedded
                   ? IgnorePointer(
@@ -1684,7 +1683,6 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
     required bool assistOnly,
     required bool topicsOnly,
     required Set<String> loadingAssistantIds,
-    required bool shrinkWrap,
   }) {
     if (assistOnly) {
       return ListView(
@@ -1759,7 +1757,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
             rows,
 
             controller: _listController,
-            shrinkWrap: shrinkWrap,
+            shrinkWrap: !isDesktop,
             padding: EdgeInsets.fromLTRB(10, topPad, 10, 16),
           );
         }
@@ -2947,15 +2945,14 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       );
     }
 
-    // Light transition signature (cache plan measure 16): changes on the same
-    // membership/order events as the previous id-join string without
-    // allocating it.
-    var listSignature = 0;
-    for (final row in rows) {
-      if (row is _SidebarTileRow) {
-        listSignature = Object.hash(listSignature, row.chat.id);
-      }
-    }
+    // Keep mobile history in place as topics arrive or change order.
+    final listKey = _isDesktop
+        ? ValueKey(
+            Object.hashAll(
+              rows.whereType<_SidebarTileRow>().map((row) => row.chat.id),
+            ),
+          )
+        : ValueKey(context.read<AssistantProvider>().currentAssistantId);
 
     final showDates = context.watch<SettingsProvider>().showChatListDate;
     final visibleRows = <_SidebarRow>[
@@ -3003,12 +3000,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         );
       },
       child: ListView.builder(
-        key: ValueKey((
-          _isDesktop
-              ? null
-              : context.read<AssistantProvider>().currentAssistantId,
-          listSignature,
-        )),
+        key: listKey,
         controller: controller,
         shrinkWrap: shrinkWrap,
         padding: padding ?? EdgeInsets.zero,
@@ -3024,77 +3016,77 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
               )!.sideDrawerPinnedLabel,
               _SidebarHeaderKind.date => _dateLabel(context, row.dateBucket!),
             };
+            final label = Text(
+              headerLabel,
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: AppFontWeights.semibold,
+                color: cs.primary,
+              ),
+            );
             return Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 0, 6),
-              child:
-                  Text(
-                        headerLabel,
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFontWeights.semibold,
-                          color: cs.primary,
-                        ),
-                      )
-                      .animate()
-                      .fadeIn(duration: 180.ms)
-                      .moveY(
-                        begin: 4,
-                        end: 0,
-                        duration: 220.ms,
-                        curve: Curves.easeOutCubic,
-                      ),
+              child: _isDesktop
+                  ? label
+                        .animate()
+                        .fadeIn(duration: 180.ms)
+                        .moveY(
+                          begin: 4,
+                          end: 0,
+                          duration: 220.ms,
+                          curve: Curves.easeOutCubic,
+                        )
+                  : label,
             );
           }
 
           final tile = row as _SidebarTileRow;
           final isPinnedSection = tile.kind == _SidebarHeaderKind.pinned;
-          // Cap absolute-index stagger to the first ~8 visual items so
-          // virtualized far rows (e.g. index 1000) never wait multiple seconds.
-          final staggerDelay = SideDrawer.debugSidebarTileStaggerDelay(
-            indexInSection: tile.indexInSection,
-            pinnedSection: isPinnedSection,
+          Widget chatTile = _ChatTile(
+            key: ValueKey(tile.chat.id),
+            chat: tile.chat,
+            textColor: textBase,
+            loading: widget.loadingConversationIds.contains(tile.chat.id),
+            selectionMode: _selectionMode,
+            selected: _selectedConversationIds.contains(tile.chat.id),
+            onToggleSelect: () => _toggleConversationSelected(tile.chat.id),
+            onTap: () {
+              final keepOpen = context
+                  .read<SettingsProvider>()
+                  .keepSidebarOpenOnTopicTap;
+              final closeDrawer = keepOpen == false;
+              widget.onSelectConversation?.call(
+                tile.chat.id,
+                closeDrawer: closeDrawer,
+              );
+            },
+            onLongPress: () => _showChatMenu(context, tile.chat),
+            onSecondaryTap: (pos) =>
+                _showChatMenu(context, tile.chat, anchor: pos),
           );
-          final chatTile =
-              _ChatTile(
-                    chat: tile.chat,
-                    textColor: textBase,
-                    loading: widget.loadingConversationIds.contains(
-                      tile.chat.id,
-                    ),
-                    selectionMode: _selectionMode,
-                    selected: _selectedConversationIds.contains(tile.chat.id),
-                    onToggleSelect: () =>
-                        _toggleConversationSelected(tile.chat.id),
-                    onTap: () {
-                      final keepOpen = context
-                          .read<SettingsProvider>()
-                          .keepSidebarOpenOnTopicTap;
-                      final closeDrawer = keepOpen == false;
-                      widget.onSelectConversation?.call(
-                        tile.chat.id,
-                        closeDrawer: closeDrawer,
-                      );
-                    },
-                    onLongPress: () => _showChatMenu(context, tile.chat),
-                    onSecondaryTap: (pos) =>
-                        _showChatMenu(context, tile.chat, anchor: pos),
-                  )
-                  .animate(
-                    key: ValueKey(
-                      isPinnedSection
-                          ? 'pin-${tile.chat.id}'
-                          : 'grp-${_sidebarDateBucketKey(tile.dateBucket)}-${tile.chat.id}',
-                    ),
-                  )
-                  .fadeIn(duration: 220.ms, delay: staggerDelay)
-                  .moveY(
-                    begin: isPinnedSection ? 8 : 6,
-                    end: 0,
-                    duration: (isPinnedSection ? 260 : 240).ms,
-                    curve: Curves.easeOutCubic,
-                    delay: staggerDelay,
-                  );
+          if (_isDesktop) {
+            final staggerDelay = SideDrawer.debugSidebarTileStaggerDelay(
+              indexInSection: tile.indexInSection,
+              pinnedSection: isPinnedSection,
+            );
+            chatTile = chatTile
+                .animate(
+                  key: ValueKey(
+                    isPinnedSection
+                        ? 'pin-${tile.chat.id}'
+                        : 'grp-${_sidebarDateBucketKey(tile.dateBucket)}-${tile.chat.id}',
+                  ),
+                )
+                .fadeIn(duration: 220.ms, delay: staggerDelay)
+                .moveY(
+                  begin: isPinnedSection ? 8 : 6,
+                  end: 0,
+                  duration: (isPinnedSection ? 260 : 240).ms,
+                  curve: Curves.easeOutCubic,
+                  delay: staggerDelay,
+                );
+          }
 
           final isLastInSection =
               rowIndex + 1 >= visibleRows.length ||
@@ -3168,6 +3160,7 @@ class _SidebarTileRow extends _SidebarRow {
 
 class _ChatTile extends StatefulWidget {
   const _ChatTile({
+    super.key,
     required this.chat,
     required this.textColor,
     this.onTap,
