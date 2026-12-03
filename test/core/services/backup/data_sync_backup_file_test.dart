@@ -180,6 +180,7 @@ class _PausedSnapshotChatService extends ChatService {
     File destinationFile, {
     BackupProgressSink? onProgress,
     BackupCancelToken? cancelToken,
+    bool recovery = false,
     Duration timeout = const Duration(minutes: 10),
   }) async {
     if (!snapshotStarted.isCompleted) snapshotStarted.complete();
@@ -187,6 +188,7 @@ class _PausedSnapshotChatService extends ChatService {
     if (snapshotFailure case final error?) throw error;
     return super.createBackupDatabaseSnapshot(
       destinationFile,
+      recovery: recovery,
       onProgress: onProgress,
       cancelToken: cancelToken,
       timeout: timeout,
@@ -597,10 +599,7 @@ void main() {
           businessDatabase,
           databaseFile: file,
         );
-        final chat = ChatService(
-          existingRepository: repository,
-          safeLaunch: true,
-        );
+        final chat = ChatService(existingRepository: repository);
         final preferences = BusinessPreferences(businessRepository);
         final safe = SafeLaunchData(chat, businessRepository, preferences);
         await businessDatabase.customStatement(
@@ -656,6 +655,7 @@ void main() {
         );
         final backup = await sync.prepareBackupFile(
           const WebDavConfig(),
+          recovery: true,
           password: 'recovery-password',
         );
         addTearDown(() => DataSync.cleanupTemporaryBackupFile(backup));

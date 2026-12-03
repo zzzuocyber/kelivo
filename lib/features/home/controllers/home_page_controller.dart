@@ -279,6 +279,8 @@ class HomePageController extends ChangeNotifier {
   bool _openingNotificationConversation = false;
   String? _pendingNotificationConversationId;
   bool _safeLaunchMenuOpen = false;
+  Future<Conversation?>? _startupNewEntry;
+  Future<void>? _chatBindings;
 
   // Sidebar state (tablet/desktop)
   bool _tabletSidebarOpen = true;
@@ -1218,7 +1220,9 @@ class HomePageController extends ChangeNotifier {
   }
 
   String? _visibleBackgroundConversation() =>
-      _context.mounted && _homeRouteVisible ? currentConversation?.id : null;
+      _context.mounted && _homeRouteVisible && !_safeLaunchMenuOpen
+      ? currentConversation?.id
+      : null;
 
   void _handleNotificationConversationTap(String conversationId) {
     if (_safeLaunchMenuOpen) return;
@@ -1238,6 +1242,7 @@ class HomePageController extends ChangeNotifier {
 
   Future<void> _openPendingNotificationConversation() async {
     if (!_chatInitialized ||
+        _safeLaunchMenuOpen ||
         !_homeRouteVisible ||
         _openingNotificationConversation) {
       return;
@@ -1245,6 +1250,7 @@ class HomePageController extends ChangeNotifier {
     _openingNotificationConversation = true;
     try {
       while (_pendingNotificationConversationId != null &&
+          !_safeLaunchMenuOpen &&
           _homeRouteVisible &&
           _context.mounted) {
         final conversationId = _pendingNotificationConversationId!;
@@ -1259,6 +1265,7 @@ class HomePageController extends ChangeNotifier {
         }
         onRevealConversation?.call();
         await switchConversationAnimated(conversationId);
+        if (_safeLaunchMenuOpen || !_context.mounted) return;
         if (currentConversation?.id == conversationId) {
           final composerText = NotificationService.takePendingComposerText(
             conversationId,
@@ -1490,8 +1497,12 @@ class HomePageController extends ChangeNotifier {
 
   void setSafeLaunchMenuOpen(bool open) {
     _safeLaunchMenuOpen = open;
+    _streamController.setPresentationEnabled(
+      _homePresentationVisible && _homeAppVisible && !open,
+    );
     if (!open) return;
-    _pendingNotificationConversationId = null;
+    _releaseInactiveMessageCaches();
+    _discardPendingNavigationForSafeChat();
     _switchSerial++;
     _warmupSerial++;
     _startupWarmupDeferred = false;
@@ -1499,8 +1510,26 @@ class HomePageController extends ChangeNotifier {
     _chatController.cancelPendingWindowLoad();
   }
 
+  void _discardPendingNavigationForSafeChat() {
+    _pendingNotificationConversationId = null;
+    ScheduledTasksService.instance.discardPendingNotificationNavigation();
+  }
+
   Future<void> startSafeChat(String? assistantId) async {
+    _discardPendingNavigationForSafeChat();
     final assistants = _context.read<AssistantProvider>();
+    await Future.wait([assistants.loaded, _chatService.init()]);
+    // A startup that is already committing a default draft owns that write.
+    // A history window read or a failed draft restore does not gate a fresh chat.
+    final pendingEntry = _startupNewEntry;
+    if (pendingEntry != null) {
+      try {
+        await pendingEntry;
+      } catch (_) {
+        // The old draft stays on disk. The new conversation gets its own id.
+      }
+    }
+    if (!_context.mounted) return;
     if (assistantId != null) await assistants.setCurrentAssistant(assistantId);
     if (!_context.mounted) return;
     await _flushComposerDraft();
@@ -1511,31 +1540,48 @@ class HomePageController extends ChangeNotifier {
     if (conversation == null) throw StateError('safe_launch_new_conversation');
     await _activateComposerDraft();
     _convoFadeController.value = 1;
+    // The blank chat and its draft are usable now. A scheduled-task setup
+    // failure must not turn a completed insertion into another retry/insert.
+    _discardPendingNavigationForSafeChat();
+    _chatInitialized = true;
+    unawaited(
+      _finishChatStartup().catchError((Object error) {
+        debugPrint('Scheduled chat setup failed: $error');
+      }),
+    );
+    if (_startupConversationPending && _context.mounted) {
+      _startupConversationPending = false;
+      notifyListeners();
+    }
   }
 
   Future<void> initChat({SafeChatStart? safeStart}) async {
     final prefs = _context.read<SettingsProvider>();
     final assistantProvider = _context.read<AssistantProvider>();
+    final initialSwitch = _switchSerial;
     try {
-      // The two startups are independent of each other.
-      await Future.wait([assistantProvider.loaded, _chatService.init()]);
       if (safeStart != null) {
         _pendingNotificationConversationId = null;
         await startSafeChat(safeStart.assistantId);
-      } else if (_safeLaunchMenuOpen) {
-        // The shortcut was tapped while normal startup was still in flight.
-        // Let the recovery menu choose the first conversation.
-      } else if (prefs.newChatOnLaunch) {
-        await _createNewConversation();
-      } else {
+        return;
+      }
+      await Future.wait([assistantProvider.loaded, _chatService.init()]);
+      if (!_context.mounted) return;
+      if (!_safeLaunchMenuOpen && initialSwitch == _switchSerial) {
         // 小手机三块隐藏容器不能当聊天打开，否则启动会落进一条空白对话。
-        final conversations = visibleConversations(_chatService);
-        if (conversations.isNotEmpty) {
-          final recent = conversations.first;
+        final recent = prefs.newChatOnLaunch
+            ? null
+            : visibleConversations(_chatService).firstOrNull;
+        if (recent == null) {
+          await (_startupNewEntry = _createNewConversation());
+        } else {
           _chatService.setCurrentConversation(recent.id);
-          // Assistant restore and window load are independent; the message
-          // list already tolerates a one-frame missing-assistant fallback.
           final restoreAssistant = Future<void>(() async {
+            if (_safeLaunchMenuOpen ||
+                initialSwitch != _switchSerial ||
+                !_context.mounted) {
+              return;
+            }
             final assistant = assistantProvider.resolveConversationAssistant(
               recent.assistantId,
             );
@@ -1548,53 +1594,64 @@ class HomePageController extends ChangeNotifier {
           final loadWindow = _chatController.setCurrentConversationAndLoad(
             recent,
           );
-          // Rebuild while the window load is in flight so a cold load shows
-          // the skeleton instead of a blank list.
           notifyListeners();
           await Future.wait([restoreAssistant, loadWindow]);
-          if (!_safeLaunchMenuOpen) {
+          if (!_context.mounted) return;
+          if (!_safeLaunchMenuOpen && initialSwitch == _switchSerial) {
             _restoreMessageUiState();
             _scrollCtrl.positionAtBottomOnOpen();
             notifyListeners();
             _scheduleStartupWarmup();
           }
-        } else {
-          // No conversations exist — create a new empty one so the UI
-          // correctly shows the temporary-chat toggle button instead of
-          // falling back to "new conversation" button.
-          await _createNewConversation();
         }
       }
-      await _activateComposerDraft();
-      _chatInitialized = true;
-      if (ScheduledTasksService.supported) {
-        if (ScheduledTasksService.instance.isIOS) {
-          final binding = _scheduledPreparation =
-              ScheduledTaskPreparationBinding(ScheduledTasksService.instance);
-          if (!_context.mounted) return;
-          await binding.attach(
-            _context,
-            _messageBuilderService,
-            _chatController,
-          );
-        }
-        final executor = _scheduledExecutor =
-            (task, cancellation, onConversation) => runScheduledTask(
-              _context,
-              _viewModel,
-              task,
-              cancellation,
-              onConversation,
-            );
-        await ScheduledTasksService.instance.attach(executor);
+      if (!_safeLaunchMenuOpen) {
+        await _activateComposerDraft();
+        await _finishChatStartup();
       }
     } finally {
+      _startupNewEntry = null;
       _startupConversationPending = false;
       if (safeStart != null) _pendingNotificationConversationId = null;
-      notifyListeners();
-      if (_chatInitialized) {
-        unawaited(_openPendingNotificationConversation());
+      if (_context.mounted) {
+        notifyListeners();
+        if (_chatInitialized) unawaited(_openPendingNotificationConversation());
       }
+    }
+  }
+
+  Future<void> _finishChatStartup() =>
+      _chatBindings ??= _attachChatBindings().then<void>(
+        (_) {
+          _chatInitialized = true;
+        },
+        onError: (Object error, StackTrace stack) {
+          _chatBindings = null;
+          _scheduledPreparation?.dispose();
+          _scheduledPreparation = null;
+          Error.throwWithStackTrace(error, stack);
+        },
+      );
+
+  Future<void> _attachChatBindings() async {
+    if (!_context.mounted) return;
+    if (ScheduledTasksService.supported) {
+      if (ScheduledTasksService.instance.isIOS) {
+        final binding = _scheduledPreparation = ScheduledTaskPreparationBinding(
+          ScheduledTasksService.instance,
+        );
+        await binding.attach(_context, _messageBuilderService, _chatController);
+        if (_composerDisposed || !_context.mounted) return;
+      }
+      final executor = _scheduledExecutor =
+          (task, cancellation, onConversation) => runScheduledTask(
+            _context,
+            _viewModel,
+            task,
+            cancellation,
+            onConversation,
+          );
+      await ScheduledTasksService.instance.attach(executor);
     }
   }
 
@@ -4408,7 +4465,7 @@ class HomePageController extends ChangeNotifier {
       _releaseInactiveMessageCaches();
     }
     _streamController.setPresentationEnabled(
-      _homePresentationVisible && _homeAppVisible,
+      _homePresentationVisible && _homeAppVisible && !_safeLaunchMenuOpen,
     );
     if (state == AppLifecycleState.resumed ||
         state == AppLifecycleState.paused) {
@@ -4450,7 +4507,9 @@ class HomePageController extends ChangeNotifier {
 
   void onHomeVisibilityChanged(bool visible) {
     _homePresentationVisible = visible;
-    _streamController.setPresentationEnabled(visible && _homeAppVisible);
+    _streamController.setPresentationEnabled(
+      visible && _homeAppVisible && !_safeLaunchMenuOpen,
+    );
   }
 
   // ============================================================================
@@ -4613,8 +4672,8 @@ class HomePageController extends ChangeNotifier {
     _mediaController.onDraftChanged = null;
     _mediaController.onBeginSubmission = null;
     unawaited(_composerDrafts?.flush().catchError((Object _) {}));
+    _scheduledPreparation?.dispose();
     if (_scheduledExecutor case final executor?) {
-      _scheduledPreparation?.dispose();
       ScheduledTasksService.instance.detach(executor);
     }
     final background = MobileBackgroundCoordinator.instance;
