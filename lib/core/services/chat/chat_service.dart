@@ -117,6 +117,7 @@ class ChatService extends ChangeNotifier {
   ChatService({
     ChatDatabaseGateway? databaseGateway,
     ChatDatabaseRepository? existingRepository,
+    this.safeLaunch = false,
     AssetContentHash? assetContentHash,
   }) : _databaseGateway = databaseGateway ?? ChatDatabaseGateway.instance,
        // Public injection name intentionally omits the private-field prefix.
@@ -152,6 +153,7 @@ class ChatService extends ChangeNotifier {
 
   late File _databaseFile;
   final ChatDatabaseGateway _databaseGateway;
+  final bool safeLaunch;
   final ChatDatabaseRepository? _existingRepository;
   final AssetContentHash _assetContentHash;
   ChatDatabaseLease? _databaseLease;
@@ -573,6 +575,7 @@ class ChatService extends ChangeNotifier {
         active: () => hasTransientGeneration,
       );
       notifyListeners();
+      if (safeLaunch) return;
       late final Future<void> postStartupMaintenance;
       postStartupMaintenance =
           _runAssetReferenceMaintenance(
@@ -3285,9 +3288,14 @@ class ChatService extends ChangeNotifier {
     BackupCancelToken? cancelToken,
     Duration timeout = const Duration(minutes: 10),
   }) async {
-    if (!_initialized) await init();
+    // Only the recovery menu exports before chat starts. An ordinary backup
+    // still waits for initialization and any in-flight chat migrations.
+    final recoveryFile = safeLaunch && !_initialized && _initFuture == null
+        ? _existingRepository?.databaseFile
+        : null;
+    if (!_initialized && recoveryFile == null) await init();
     await flushAcceptedUiState();
-    final sourcePath = _databaseFile.path;
+    final sourcePath = (recoveryFile ?? _databaseFile).path;
     final destinationPath = destinationFile.path;
     try {
       return await runBackupIsolate<ChatDatabaseSnapshotInfo, List<String>>(
