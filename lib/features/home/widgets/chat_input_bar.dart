@@ -906,6 +906,9 @@ class _ChatInputBarState extends State<ChatInputBar>
   // sits inside TextFieldTapRegion so the tap never drops focus nor the
   // keyboard. Mobile only; the text column always reserves the width.
   static const double _quickSymbolButtonExtent = 30;
+  // 四格符号条离输入框侧边的空档（收到的那张截图里红框右缘到框边约 88）。
+  // 只有这一个数管横向位置，觉得靠边/靠里改它就行；镜像布局时自动翻到另一边。
+  static const double _symbolBarEdgeInset = 88;
   bool get _quickSymbolsEnabled => PlatformUtils.isMobile;
   bool _isExpanded = false;
   bool _canExpand = false;
@@ -917,6 +920,12 @@ class _ChatInputBarState extends State<ChatInputBar>
   InteractiveDrawerController? _hostDrawer;
   final GlobalKey _composerKey = GlobalKey();
   final GlobalKey _textAreaKey = GlobalKey();
+
+  // 四格快捷符号条挂在上层 Overlay 里：它要浮在输入框上沿之外，而 Flutter
+  // 的命中测试不会把父盒之外的子节点算进来（负偏移能画出来，但点不到），
+  // 所以只能借 Overlay 这一层来放，锚点用 LayerLink 跟着输入框走。
+  final LayerLink _symbolBarLink = LayerLink();
+  final OverlayPortalController _symbolBarPortal = OverlayPortalController();
   var _longEditorKey = GlobalKey<LongMessageEditorState>();
 
   void _resetInputHistory() {
@@ -1627,6 +1636,12 @@ class _ChatInputBarState extends State<ChatInputBar>
     if (widget.mediaController == null) _ownedNativeMedia._bind(this);
     widget.asrProvider?.addListener(_handleAsrChanged);
     WidgetsBinding.instance.addObserver(this);
+    // 符号条整块生命周期都在 Overlay 里，只在首帧后 show 一次；显不显示由
+    // overlayChildBuilder 按设置决定，省得反复 show/hide 折腾 z 序。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _symbolBarPortal.show();
+    });
   }
 
   @override
@@ -3455,30 +3470,63 @@ class _ChatInputBarState extends State<ChatInputBar>
 
   /// 输入框上沿外侧的四格快捷符号条：点一下就把该符号插到光标处。
   /// 每一格都套在编辑器点击区域内，所以点它不会收键盘、不会丢焦点。
-  Widget _buildComposerSymbolBar(
-    BuildContext context,
-    SettingsProvider settings,
-  ) {
+  ///
+  /// 尺寸跟着内容走（[MainAxisSize.min]），位置交给 [_buildSymbolBarOverlay]
+  /// 按 LayerLink 贴住输入框上沿，不占任何布局高度。
+  Widget? _buildComposerSymbolBar(SettingsProvider settings) {
     final slots = [
       for (final slot in settings.composerSymbolSlots)
         if (slot.trim().isNotEmpty) slot,
     ];
-    if (slots.isEmpty) return const SizedBox.shrink();
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < slots.length; i++) ...[
-            if (i > 0) const SizedBox(width: 5),
-            _ComposerSymbolChip(
-              symbol: slots[i],
-              onTap: _composerLocked
-                  ? null
-                  : () => _insertQuickSymbol(slots[i]),
-            ),
-          ],
+    if (slots.isEmpty) return null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < slots.length; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          _ComposerSymbolChip(
+            symbol: slots[i],
+            onTap: _composerLocked ? null : () => _insertQuickSymbol(slots[i]),
+          ),
         ],
+      ],
+    );
+  }
+
+  /// 符号条在 Overlay 里的壳：以输入框上沿为锚点，横向上离边留
+  /// [_symbolBarEdgeInset] 的空档。
+  ///
+  /// 镜像布局（[SettingsProvider.composerMirrorLayout]）时锚点、行内顺序一起
+  /// 翻面，和输入框里的图标、发送键保持一致；Overlay 的 Context 拿不到对话
+  /// 局部的 Directionality 和 Theme，所以这两个都显式传进来。
+  Widget _buildSymbolBarOverlay({
+    required Widget bar,
+    required bool mirrored,
+    required ThemeData theme,
+  }) {
+    final Alignment targetAnchor = mirrored
+        ? Alignment.topLeft
+        : Alignment.topRight;
+    final Alignment followerAnchor = mirrored
+        ? Alignment.bottomLeft
+        : Alignment.bottomRight;
+    return CompositedTransformFollower(
+      link: _symbolBarLink,
+      showWhenUnlinked: false,
+      targetAnchor: targetAnchor,
+      followerAnchor: followerAnchor,
+      offset: Offset(mirrored ? _symbolBarEdgeInset : -_symbolBarEdgeInset, -4),
+      // Overlay 的 Theater 给的是铺满屏幕的紧约束，所以这里必须自己用 Align
+      // 把内容压到一个角上，否则整条 Row 会被撑成满屏、格子跑到屏幕另一头。
+      child: Align(
+        alignment: mirrored ? Alignment.bottomLeft : Alignment.bottomRight,
+        child: Theme(
+          data: theme,
+          child: Directionality(
+            textDirection: mirrored ? TextDirection.rtl : TextDirection.ltr,
+            child: bar,
+          ),
+        ),
       ),
     );
   }
@@ -4838,6 +4886,10 @@ class _ChatInputBarState extends State<ChatInputBar>
     final bool isMobileLayout =
         MediaQuery.sizeOf(context).width < AppBreakpoints.tablet;
     final isDesktop = PlatformUtils.isDesktopTarget;
+    // 四格条开着时，输入框里那个单格符号键就不再画了：两条路都能插符号，
+    // 留着它既重复又会在框内圈出一块看不见的点击区。
+    final showSingleSymbolKey =
+        _quickSymbolsEnabled && !settings.composerSymbolBarEnabled;
     final showContextUsage =
         (isDesktop || !isMobileLayout) &&
         (widget.conversationId?.isNotEmpty ?? false);
@@ -5122,7 +5174,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                 isDesktop
                                                     ? AppSpacing.xs
                                                     : AppSpacing.xxs,
-                                                _quickSymbolsEnabled
+                                                showSingleSymbolKey
                                                     ? _quickSymbolButtonExtent +
                                                           AppSpacing.xs
                                                     : expandedLayout ||
@@ -5350,7 +5402,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                         // symbol; a long press replaces it. Same
                                         // TapRegion wrapping as above, so the tap
                                         // never drops focus nor the keyboard.
-                                        if (_quickSymbolsEnabled)
+                                        if (showSingleSymbolKey)
                                           PositionedDirectional(
                                             bottom: 16,
                                             end: 6,
@@ -5567,13 +5619,39 @@ class _ChatInputBarState extends State<ChatInputBar>
                         ),
                       ),
                     ),
-                    if (settings.composerSymbolBarEnabled &&
-                        _quickSymbolsEnabled)
-                      Positioned(
-                        top: -24,
-                        right: 2,
-                        child: _buildComposerSymbolBar(context, settings),
-                      ),
+                    // 四格符号条走 Overlay 浮层（见 _buildSymbolBarOverlay）：
+                    // 不占布局高度，也就能被点到。对象本身铺 0 尺寸，只当门牌。
+                    // 用最近的 Overlay（贴着当前路由），抽屉/弹层压上来时它自然
+                    // 被盖住，不会像 rootOverlay 那样浮在最上层。
+                    OverlayPortal(
+                      controller: _symbolBarPortal,
+                      overlayChildBuilder: (_) {
+                        final showBar =
+                            settings.composerSymbolBarEnabled &&
+                            _quickSymbolsEnabled &&
+                            !_isExpanded;
+                        if (!showBar) return const SizedBox.shrink();
+                        final bar = _buildComposerSymbolBar(settings);
+                        if (bar == null) return const SizedBox.shrink();
+                        final overlay = _buildSymbolBarOverlay(
+                          bar: bar,
+                          mirrored: settings.composerMirrorLayout,
+                          theme: theme,
+                        );
+                        // 浮层画在整条路由之上，抽屉拉出来会盖不住它：抽屉一动
+                        // 就把符号条收起来，等抽屉关回去再出现。只重建这一小块。
+                        final drawer = _hostDrawer;
+                        if (drawer == null) return overlay;
+                        return ListenableBuilder(
+                          listenable: drawer,
+                          builder: (_, child) => drawer.isClosed
+                              ? child!
+                              : const SizedBox.shrink(),
+                          child: overlay,
+                        );
+                      },
+                      child: const SizedBox.shrink(),
+                    ),
                   ],
                 ),
               ),
@@ -5632,7 +5710,13 @@ class _ChatInputBarState extends State<ChatInputBar>
                 : null,
             child: child,
           ),
-          child: RepaintBoundary(child: composer),
+          child: RepaintBoundary(
+            // 锚点跟着输入框本体走，四格符号条靠它定位（见 _buildSymbolBarOverlay）。
+            child: CompositedTransformTarget(
+              link: _symbolBarLink,
+              child: composer,
+            ),
+          ),
         );
       },
     );
