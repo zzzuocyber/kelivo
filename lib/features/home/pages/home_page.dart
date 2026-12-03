@@ -576,8 +576,8 @@ class _HomePageState extends State<HomePage>
       safeStart: widget.safeChat,
     );
     widget.safeChat?.trackInitialization(initial);
-    if (Platform.isIOS) {
-      IosSafeLaunchShortcut.listen(_requestSafeMenu);
+    if (PlatformUtils.isMobile) {
+      SafeLaunchShortcut.listen(_requestSafeMenu);
       unawaited(
         initial.then<void>(
           (_) {},
@@ -642,7 +642,7 @@ class _HomePageState extends State<HomePage>
 
   @override
   void dispose() {
-    if (Platform.isIOS) IosSafeLaunchShortcut.listen(null);
+    if (PlatformUtils.isMobile) SafeLaunchShortcut.listen(null);
     unawaited(_navigationSub?.cancel());
     try {
       WidgetsBinding.instance.removeObserver(this);
@@ -863,13 +863,18 @@ class _HomePageState extends State<HomePage>
     AndroidProcessText.ensureInitialized();
     _processTextSub = AndroidProcessText.stream.listen(_handleProcessText);
     AndroidProcessText.getInitialText().then((text) {
-      if (text != null) {
+      if (text != null &&
+          mounted &&
+          widget.safeChat == null &&
+          !_safeMenuOpen) {
         _handleProcessText(text);
       }
     });
   }
 
   bool _safeMenuOpen = false;
+  // An explicit Android text selection made during recovery belongs to the new draft.
+  StringBuffer? _recoveryProcessText;
 
   void _requestSafeMenu({SafeChatStart? failedStart}) {
     if (_safeMenuOpen || !mounted) return;
@@ -898,6 +903,9 @@ class _HomePageState extends State<HomePage>
         if (mounted) {
           _safeMenuOpen = false;
           _controller.setSafeLaunchMenuOpen(false);
+          final selected = _recoveryProcessText;
+          _recoveryProcessText = null;
+          if (selected != null) _handleProcessText(selected.toString());
         }
       }
     });
@@ -1018,6 +1026,10 @@ class _HomePageState extends State<HomePage>
     if (!mounted) return;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    if (_safeMenuOpen) {
+      (_recoveryProcessText ??= StringBuffer()).write(trimmed);
+      return;
+    }
     _insertTextAtCursor(trimmed);
   }
 
@@ -1044,7 +1056,7 @@ class _HomePageState extends State<HomePage>
       composing: TextRange.empty,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || _safeMenuOpen) return;
       _controller.forceScrollToBottomSoon(animate: false);
       _inputFocus.requestFocus();
     });
