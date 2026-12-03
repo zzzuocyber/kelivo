@@ -443,6 +443,10 @@ class AssistantProvider extends ChangeNotifier {
                       ),
                     )
                     .toList(),
+          // 正则库规则是共享的，复制助手直接沿用同一批引用。
+          regexLibraryRefs: options.regexRules
+              ? source.regexLibraryRefs
+              : const <String>[],
         );
 
         final assistants = List<Assistant>.of(_assistants)
@@ -637,6 +641,97 @@ class AssistantProvider extends ChangeNotifier {
     final item = list.removeAt(oldIndex);
     list.insert(newIndex, item);
     _assistants[idx] = _assistants[idx].copyWith(regexRules: list);
+    notifyListeners();
+    await _persist();
+  }
+
+  /// 替换某个助手对正则库规则的引用（有序）。
+  Future<void> setRegexLibraryRefs(
+    String assistantId,
+    List<String> refs,
+  ) async {
+    if (!_isLoaded) await loaded;
+    final idx = _assistants.indexWhere((a) => a.id == assistantId);
+    if (idx == -1) return;
+    _assistants[idx] = _assistants[idx].copyWith(
+      regexLibraryRefs: List<String>.of(refs),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  /// 往助手的引用里追加库规则，已经在列表里的跳过。
+  Future<void> addRegexLibraryRefs(
+    String assistantId,
+    List<String> ruleIds,
+  ) async {
+    final assistant = getById(assistantId);
+    if (assistant == null) return;
+    final refs = List<String>.of(assistant.regexLibraryRefs);
+    var changed = false;
+    for (final id in ruleIds) {
+      if (id.isEmpty || refs.contains(id)) continue;
+      refs.add(id);
+      changed = true;
+    }
+    if (!changed) return;
+    await setRegexLibraryRefs(assistantId, refs);
+  }
+
+  /// 从助手里移除一条库规则引用。库规则本身不动，别的助手也不受影响。
+  Future<void> removeRegexLibraryRef(
+    String assistantId,
+    String ruleId,
+  ) async {
+    final assistant = getById(assistantId);
+    if (assistant == null) return;
+    if (!assistant.regexLibraryRefs.contains(ruleId)) return;
+    await setRegexLibraryRefs(
+      assistantId,
+      assistant.regexLibraryRefs.where((id) => id != ruleId).toList(),
+    );
+  }
+
+  /// 正则库删规则后清理所有助手的悬空引用。
+  Future<void> removeRegexLibraryRefFromAll(String ruleId) async {
+    if (!_isLoaded) await loaded;
+    var changed = false;
+    for (var i = 0; i < _assistants.length; i++) {
+      final refs = _assistants[i].regexLibraryRefs;
+      if (!refs.contains(ruleId)) continue;
+      _assistants[i] = _assistants[i].copyWith(
+        regexLibraryRefs: refs.where((id) => id != ruleId).toList(),
+      );
+      changed = true;
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _persist();
+  }
+
+  /// 正在引用这条库规则的助手名字，删规则前提示用。
+  List<String> assistantNamesUsingRegexLibraryRule(String ruleId) => [
+    for (final assistant in _assistants)
+      if (assistant.regexLibraryRefs.contains(ruleId)) assistant.name,
+  ];
+
+  /// 迁移用：一次把多个助手的本地规则换成库引用，只落一次盘。
+  Future<void> applyRegexLibraryMigration(
+    Map<String, List<String>> refsByAssistant,
+  ) async {
+    if (!_isLoaded) await loaded;
+    if (refsByAssistant.isEmpty) return;
+    var changed = false;
+    for (var i = 0; i < _assistants.length; i++) {
+      final refs = refsByAssistant[_assistants[i].id];
+      if (refs == null) continue;
+      _assistants[i] = _assistants[i].copyWith(
+        regexRules: const <AssistantRegex>[],
+        regexLibraryRefs: List<String>.of(refs),
+      );
+      changed = true;
+    }
+    if (!changed) return;
     notifyListeners();
     await _persist();
   }

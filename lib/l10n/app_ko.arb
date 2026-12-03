@@ -2358,6 +2358,7 @@
   "assistantEditDeleteSummaryContent": "이 요약을 지우시겠습니까?",
   "homePageProcessingFiles": "파일 처리 중...",
   "settingsPageWorldBook": "세계관",
+  "settingsPageRegexLibrary": "정규식 라이브러리",
   "settingsPageMemory": "메모리",
   "memorySettingsPageTitle": "메모리",
   "memorySettingsGlobalSubtitle": "메모리 모드, 모델 및 프롬프트",

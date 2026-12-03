@@ -7755,6 +7755,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsPageWorldBook => '세계관';
 
   @override
+  String get settingsPageRegexLibrary => '정규식 라이브러리';
+
+  @override
   String get settingsPageMemory => '메모리';
 
   @override

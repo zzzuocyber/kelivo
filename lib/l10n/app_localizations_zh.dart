@@ -7629,6 +7629,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPageWorldBook => '世界书';
 
   @override
+  String get settingsPageRegexLibrary => '正则库';
+
+  @override
   String get settingsPageMemory => '记忆';
 
   @override
@@ -26662,6 +26665,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsPageWorldBook => '世界书';
+
+  @override
+  String get settingsPageRegexLibrary => '正则库';
 
   @override
   String get settingsPageMemory => '记忆';
@@ -45701,6 +45707,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsPageWorldBook => '世界書';
+
+  @override
+  String get settingsPageRegexLibrary => '正則庫';
 
   @override
   String get settingsPageMemory => '記憶';

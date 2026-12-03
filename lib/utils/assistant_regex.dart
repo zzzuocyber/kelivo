@@ -4,6 +4,7 @@ import 'markdown_code_spans.dart';
 import 'protected_text.dart';
 import '../core/models/assistant.dart';
 import '../core/models/assistant_regex.dart';
+import '../core/services/regex_library_snapshot.dart';
 
 final Map<String, RegExp?> _compiledPatternCache = <String, RegExp?>{};
 const int _maxCompiledPatternCacheSize = 256;
@@ -19,6 +20,48 @@ enum AssistantRegexTransformTarget {
   send,
 }
 
+/// 这个助手有没有任何可能生效的正则（本地规则或引用自正则库的规则）。
+///
+/// 各处「要不要走正则管线」的判断都得用这个，不能再只看 `regexRules`：
+/// 迁移之后规则全在正则库里，`regexRules` 是空的。
+bool assistantHasRegexRules(Assistant? assistant) {
+  if (assistant == null) return false;
+  return assistant.regexRules.isNotEmpty ||
+      assistant.regexLibraryRefs.isNotEmpty;
+}
+
+/// 引用到的库规则的内容签名，用于缓存失效判断。
+///
+/// 库规则是共享的，库里改一个字，引用它的助手渲染缓存必须跟着失效。
+String assistantRegexLibrarySignature(Assistant? assistant) {
+  final refs = assistant?.regexLibraryRefs ?? const <String>[];
+  if (refs.isEmpty) return '';
+  final buffer = StringBuffer();
+  for (final id in refs) {
+    final rule = RegexLibrarySnapshot.byId[id];
+    buffer.write(id);
+    if (rule == null) {
+      buffer.write(':missing;');
+      continue;
+    }
+    buffer
+      ..write('|')
+      ..write(rule.enabled)
+      ..write('|')
+      ..write(rule.pattern)
+      ..write('|')
+      ..write(rule.replacement)
+      ..write('|')
+      ..write(rule.visualOnly)
+      ..write('|')
+      ..write(rule.replaceOnly)
+      ..write('|')
+      ..write(rule.scopes.map((scope) => scope.index).join(','))
+      ..write(';');
+  }
+  return buffer.toString();
+}
+
 String applyAssistantRegexes(
   String input, {
   required Assistant? assistant,
@@ -27,7 +70,9 @@ String applyAssistantRegexes(
 }) {
   if (input.isEmpty) return input;
   if (assistant == null) return input;
-  if (assistant.regexRules.isEmpty) return input;
+  if (assistant.regexRules.isEmpty && assistant.regexLibraryRefs.isEmpty) {
+    return input;
+  }
 
   var out = input;
   for (final (regex, replacement) in _activeRules(assistant, scope, target)) {
@@ -45,7 +90,8 @@ ProtectedText applyAssistantRegexesProtected(
   required AssistantRegexScope scope,
   required AssistantRegexTransformTarget target,
 }) {
-  if (input.text.isEmpty || assistant == null || assistant.regexRules.isEmpty) {
+  if (input.text.isEmpty || assistant == null) return input;
+  if (assistant.regexRules.isEmpty && assistant.regexLibraryRefs.isEmpty) {
     return input;
   }
   var out = target == AssistantRegexTransformTarget.visual
@@ -65,7 +111,12 @@ Iterable<(RegExp, String)> _activeRules(
   AssistantRegexScope scope,
   AssistantRegexTransformTarget target,
 ) sync* {
-  for (final rule in assistant.regexRules) {
+  // 先跑正则库里引用的规则（按助手里排好的顺序），再跑助手本地的。
+  final rules = <AssistantRegex>[
+    ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs),
+    ...assistant.regexRules,
+  ];
+  for (final rule in rules) {
     if (!rule.enabled) continue;
     if (!rule.scopes.contains(scope)) continue;
     if (rule.visualOnly) {

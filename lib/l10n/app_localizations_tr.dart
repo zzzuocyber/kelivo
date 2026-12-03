@@ -8032,6 +8032,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsPageWorldBook => 'Dünya Kitabı';
 
   @override
+  String get settingsPageRegexLibrary => 'Regex kitaplığı';
+
+  @override
   String get settingsPageMemory => 'Bellek';
 
   @override

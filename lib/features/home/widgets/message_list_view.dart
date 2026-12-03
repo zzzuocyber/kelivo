@@ -26,6 +26,8 @@ import '../../../core/providers/settings_provider.dart'
 import '../../../core/models/message_part.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/providers/regex_library_provider.dart';
+import '../../../core/services/regex_library_snapshot.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../utils/protected_text.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
@@ -1817,6 +1819,8 @@ class _MessageListViewState extends State<MessageListView> {
 
   @override
   Widget build(BuildContext context) {
+    // 订阅正则库：库里改了规则，消息上的视觉替换要立刻重算。
+    context.watch<RegexLibraryProvider>();
     // Items render at the system scale times the chat scale (see the MediaQuery
     // override in _buildMessageItem), so the estimate has to use both.
     _systemTextScale = MediaQuery.textScalerOf(context).scale(1);
@@ -2830,9 +2834,12 @@ class _MessageListViewState extends State<MessageListView> {
   }
 
   int _visualRegexEstimateSignature(Assistant? assistant) {
-    if (assistant == null || assistant.regexRules.isEmpty) return 0;
+    if (!assistantHasRegexRules(assistant)) return 0;
     return Object.hashAll([
-      for (final rule in assistant.regexRules)
+      for (final rule in <AssistantRegex>[
+        ...RegexLibrarySnapshot.resolve(assistant!.regexLibraryRefs),
+        ...assistant.regexRules,
+      ])
         Object.hash(
           rule.enabled,
           rule.pattern,

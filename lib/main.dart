@@ -45,6 +45,8 @@ import 'core/providers/assistant_provider.dart';
 import 'features/search/controllers/conversation_search_controller.dart';
 import 'core/providers/tag_provider.dart';
 import 'core/providers/quick_phrase_provider.dart';
+import 'core/providers/regex_library_provider.dart';
+import 'core/services/regex_library_migration.dart';
 import 'core/providers/instruction_injection_provider.dart';
 import 'core/providers/instruction_injection_group_provider.dart';
 import 'core/providers/world_book_provider.dart';
@@ -1032,6 +1034,10 @@ class MyApp extends StatelessWidget {
           create: (_) => QuickPhraseProvider(preferences: businessPreferences),
         ),
         ChangeNotifierProvider(
+          create: (_) =>
+              RegexLibraryProvider(preferences: businessPreferences),
+        ),
+        ChangeNotifierProvider(
           create: (_) => InstructionInjectionGroupProvider(
             preferences: businessPreferences,
           ),
@@ -1270,6 +1276,17 @@ class MyApp extends StatelessWidget {
                   if (isDesktop) {
                     await context.read<HotkeyProvider>().initialize();
                   }
+                } catch (_) {}
+              });
+
+              // 一次性：把各助手原有的正则搬进全局正则库（标记过就跳过）。
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                try {
+                  await runRegexLibraryMigration(
+                    regexLibrary: context.read<RegexLibraryProvider>(),
+                    assistants: context.read<AssistantProvider>(),
+                    preferences: context.read<BusinessPreferences>(),
+                  );
                 } catch (_) {}
               });
 

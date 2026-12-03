@@ -115,6 +115,12 @@ class Assistant {
   // Regex replacement rules
   final List<AssistantRegex> regexRules;
 
+  /// 引用的正则库规则 id，按执行顺序排列。
+  ///
+  /// 规则本体存在全局正则库里（`RegexLibraryProvider`），两边改的是同一份，
+  /// 所以助手这边只记 id。执行时先用这些，再用本地的 [regexRules]。
+  final List<String> regexLibraryRefs;
+
   const Assistant({
     required this.id,
     required this.name,
@@ -166,6 +172,7 @@ class Assistant {
     this.useIso8601TimeFormat = false,
     this.presetMessages = const <PresetMessage>[],
     this.regexRules = const <AssistantRegex>[],
+    this.regexLibraryRefs = const <String>[],
   });
 
   Assistant copyWith({
@@ -218,6 +225,7 @@ class Assistant {
     bool? useIso8601TimeFormat,
     List<PresetMessage>? presetMessages,
     List<AssistantRegex>? regexRules,
+    List<String>? regexLibraryRefs,
     bool clearChatModel = false,
     bool clearDefaultWorkspaceId = false,
     bool clearSkillIds = false,
@@ -310,6 +318,7 @@ class Assistant {
       useIso8601TimeFormat: useIso8601TimeFormat ?? this.useIso8601TimeFormat,
       presetMessages: presetMessages ?? this.presetMessages,
       regexRules: regexRules ?? this.regexRules,
+      regexLibraryRefs: regexLibraryRefs ?? this.regexLibraryRefs,
     );
   }
 
@@ -365,6 +374,7 @@ class Assistant {
     'useIso8601TimeFormat': useIso8601TimeFormat,
     'presetMessages': PresetMessage.encodeList(presetMessages),
     'regexRules': regexRules.map((e) => e.toJson()).toList(),
+    'regexLibraryRefs': regexLibraryRefs,
   };
 
   static ReasoningRequest? _readReasoning(Object? value) {
@@ -525,6 +535,16 @@ class Assistant {
             .toList();
       }
       return const <AssistantRegex>[];
+    })(),
+    regexLibraryRefs: (() {
+      final raw = json['regexLibraryRefs'];
+      if (raw is List) {
+        return raw
+            .whereType<String>()
+            .where((id) => id.isNotEmpty)
+            .toList(growable: false);
+      }
+      return const <String>[];
     })(),
   );
 

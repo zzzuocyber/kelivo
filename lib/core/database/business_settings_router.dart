@@ -112,6 +112,8 @@ final class BusinessKeyRegistry {
     WorldBookGrouping.preferenceKey,
     'world_book_group_collapsed_v1',
     'composer_quick_symbol_v1',
+    'regex_library_groups_v1',
+    'regex_library_rules_v1',
     'moment_book_id_v1',
     'moment_system_prompt_v1',
     'moment_extra_instruction_v1',

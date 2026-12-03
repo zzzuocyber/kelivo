@@ -2358,6 +2358,7 @@
   "assistantEditDeleteSummaryContent": "確定要清除此摘要嗎？",
   "homePageProcessingFiles": "正在解析檔案……",
   "settingsPageWorldBook": "世界書",
+  "settingsPageRegexLibrary": "正則庫",
   "settingsPageMemory": "記憶",
   "memorySettingsPageTitle": "記憶",
   "memorySettingsGlobalSubtitle": "記憶模式、模型與提示詞",

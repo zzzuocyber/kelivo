@@ -89,6 +89,7 @@ import '../../../theme/chat_bubble_style.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/services/regex_library_snapshot.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
 import '../../../shared/widgets/ios_tactile.dart';
@@ -1643,7 +1644,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   String _visualRegexSignature(Assistant assistant) {
     // String signature (not a hash) so rule edits can never collide into a
     // stale memo hit.
-    return assistant.regexRules
+    return <AssistantRegex>[
+          ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs),
+          ...assistant.regexRules,
+        ]
         .map(
           (rule) =>
               '${rule.enabled}|${rule.pattern}|${rule.replacement}|'
@@ -1660,7 +1664,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   }) {
     if (input.isEmpty ||
         assistant == null ||
-        assistant.regexRules.isEmpty ||
+        !assistantHasRegexRules(assistant) ||
         widget.message.isStreaming) {
       // 生成过程中不做缓存，但仍然要保护代码区间，否则半截代码会被改写。
       return applyAssistantRegexesProtected(
@@ -3238,6 +3242,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         parts is MessagePartSnapshot &&
         parts.arrivalOrdered &&
         (assistant?.regexRules.isEmpty ?? true) &&
+        (assistant?.regexLibraryRefs.isEmpty ?? true) &&
         !_legacyInlineThinkingFor(widget).hasThinking &&
         !UiMessageSource.of(parts).hasCandidate) {
       return (_incrementalTimeline ??= IncrementalTimelineProjection()).project(

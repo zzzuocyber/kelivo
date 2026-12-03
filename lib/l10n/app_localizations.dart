@@ -14359,6 +14359,8 @@ abstract class AppLocalizations {
   /// **'World Book'**
   String get settingsPageWorldBook;
 
+  String get settingsPageRegexLibrary;
+
   /// Settings menu item label opening the memory settings page.
   ///
   /// In en, this message translates to:

@@ -246,7 +246,7 @@ class MessageGenerationService {
           : null,
     );
 
-    if (assistant != null && assistant.regexRules.isNotEmpty) {
+    if (assistantHasRegexRules(assistant)) {
       for (int i = 0; i < apiMessages.length; i++) {
         final role = (apiMessages[i]['role'] ?? '').toString();
         if (role != 'assistant' ||

@@ -8079,6 +8079,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsPageWorldBook => 'Книга мира';
 
   @override
+  String get settingsPageRegexLibrary => 'Библиотека regex';
+
+  @override
   String get settingsPageMemory => 'Память';
 
   @override

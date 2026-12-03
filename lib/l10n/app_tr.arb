@@ -2358,6 +2358,7 @@
   "assistantEditDeleteSummaryContent": "Bu özeti temizlemek istediğinizden emin misiniz?",
   "homePageProcessingFiles": "Dosyalar işleniyor...",
   "settingsPageWorldBook": "Dünya Kitabı",
+  "settingsPageRegexLibrary": "Regex kitaplığı",
   "settingsPageMemory": "Bellek",
   "memorySettingsPageTitle": "Hafıza",
   "memorySettingsGlobalSubtitle": "Hafıza modu, model ve istemler",

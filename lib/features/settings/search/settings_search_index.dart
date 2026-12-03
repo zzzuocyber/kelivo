@@ -33,6 +33,7 @@ enum SettingsSearchDestination {
   quickPhrases,
   instructionInjection,
   worldBook,
+  regexLibrary,
   memory,
   networkProxy,
   backup,
@@ -78,6 +79,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.instructionInjection =>
       l.settingsPageInstructionInjection,
     SettingsSearchDestination.worldBook => l.settingsPageWorldBook,
+    SettingsSearchDestination.regexLibrary => l.settingsPageRegexLibrary,
     SettingsSearchDestination.memory => l.settingsPageMemory,
     SettingsSearchDestination.networkProxy => l.settingsPageNetworkProxy,
     SettingsSearchDestination.backup => l.settingsPageBackup,
@@ -117,6 +119,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.quickPhrases => LucideIcons.zap,
     SettingsSearchDestination.instructionInjection => LucideIcons.layers,
     SettingsSearchDestination.worldBook => LucideIcons.bookOpen,
+    SettingsSearchDestination.regexLibrary => LucideIcons.fileCode,
     SettingsSearchDestination.memory => LucideIcons.brain,
     SettingsSearchDestination.networkProxy => LucideIcons.ethernetPort,
     SettingsSearchDestination.backup => LucideIcons.database,
@@ -426,6 +429,13 @@ class SettingsSearchIndex {
       (l) => l.settingsPageWorldBook,
       page: true,
       keywords: 'world book lorebook 世界书 世界書 知识 知識 角色',
+    );
+    add(
+      'regexLibrary',
+      SettingsSearchDestination.regexLibrary,
+      (l) => l.settingsPageRegexLibrary,
+      page: true,
+      keywords: 'regex regular expression 正则 正則 替换 替換 规则 規則 库 庫',
     );
     add(
       'memory',

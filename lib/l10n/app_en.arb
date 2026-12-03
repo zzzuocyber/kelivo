@@ -3754,6 +3754,7 @@
   "assistantEditDeleteSummaryContent": "Are you sure you want to clear this summary?",
   "homePageProcessingFiles": "Processing files...",
   "settingsPageWorldBook": "World Book",
+  "settingsPageRegexLibrary": "Regex library",
   "settingsPageMemory": "Memory",
   "memorySettingsPageTitle": "Memory",
   "memorySettingsGlobalSubtitle": "Memory mode, model, and prompts",

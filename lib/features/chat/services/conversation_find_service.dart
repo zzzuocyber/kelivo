@@ -3,6 +3,7 @@ import 'package:markstream/markstream_core.dart';
 
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/services/regex_library_snapshot.dart';
 import '../../../shared/cache/byte_lru_cache.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../utils/protected_text.dart';
@@ -98,8 +99,14 @@ class ConversationFindService {
   final String translationPlaceholder;
 
   ConversationFindPrefilter? previewPrefilter(String query) {
-    if (assistant?.regexRules.any((rule) => rule.enabled && rule.visualOnly) ==
-        true) {
+    final hasVisualLibraryRule = assistant?.regexLibraryRefs.any((id) {
+          final rule = RegexLibrarySnapshot.byId[id];
+          return rule != null && rule.enabled && rule.visualOnly;
+        }) ??
+        false;
+    if (hasVisualLibraryRule ||
+        assistant?.regexRules.any((rule) => rule.enabled && rule.visualOnly) ==
+            true) {
       return null;
     }
     return ConversationFindPrefilter.forQuery(query);
@@ -112,7 +119,13 @@ class ConversationFindService {
       reasoningMarkdown == other.reasoningMarkdown &&
       parserOptions == other.parserOptions &&
       translationPlaceholder == other.translationPlaceholder &&
-      listEquals(assistant?.regexRules, other.assistant?.regexRules);
+      listEquals(assistant?.regexRules, other.assistant?.regexRules) &&
+      listEquals(
+        assistant?.regexLibraryRefs,
+        other.assistant?.regexLibraryRefs,
+      ) &&
+      assistantRegexLibrarySignature(assistant) ==
+          assistantRegexLibrarySignature(other.assistant);
 
   Future<Map<String, List<ConversationFindHit>>> search(
     Stream<List<ConversationFindCandidate>> candidates,

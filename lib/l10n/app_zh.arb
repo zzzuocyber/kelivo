@@ -2885,6 +2885,7 @@
   "assistantEditDeleteSummaryContent": "确定要清除此摘要吗？",
   "homePageProcessingFiles": "正在解析文件……",
   "settingsPageWorldBook": "世界书",
+  "settingsPageRegexLibrary": "正则库",
   "settingsPageMemory": "记忆",
   "memorySettingsPageTitle": "记忆",
   "memorySettingsGlobalSubtitle": "记忆模式、模型与提示词",

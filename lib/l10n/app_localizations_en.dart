@@ -7961,6 +7961,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPageWorldBook => 'World Book';
 
   @override
+  String get settingsPageRegexLibrary => 'Regex library';
+
+  @override
   String get settingsPageMemory => 'Memory';
 
   @override

@@ -2358,6 +2358,7 @@
   "assistantEditDeleteSummaryContent": "Вы уверены, что хотите очистить эту сводку?",
   "homePageProcessingFiles": "Обработка файлов...",
   "settingsPageWorldBook": "Книга мира",
+  "settingsPageRegexLibrary": "Библиотека regex",
   "settingsPageMemory": "Память",
   "memorySettingsPageTitle": "Память",
   "memorySettingsGlobalSubtitle": "Режим памяти, модель и промпты",

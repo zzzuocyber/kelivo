@@ -5,8 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/models/regex_library.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/regex_library_provider.dart';
+import '../../regex_library/widgets/regex_library_editor_sheet.dart';
+import '../../regex_library/widgets/regex_library_picker_sheet.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
@@ -34,14 +39,129 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
         .toList(growable: false);
   }
 
-  void _reorder(int oldIndex, int newIndex) {
+  /// 列表里的一行：要么是引用自正则库的规则，要么是助手自己的规则。
+  List<_RegexRow> _rowsFor(
+    Assistant? assistant,
+    RegexLibraryProvider library,
+  ) {
+    if (assistant == null) return const <_RegexRow>[];
+    final rows = <_RegexRow>[];
+    for (final id in assistant.regexLibraryRefs) {
+      final rule = library.ruleById(id);
+      if (rule != null) rows.add(_RegexRow.library(rule));
+    }
+    for (final rule in assistant.regexRules) {
+      rows.add(_RegexRow.local(rule));
+    }
+    return rows;
+  }
+
+  /// 拖拽只允许在同一段里调整：库引用一段、本地规则一段。
+  /// 跨段直接忽略，免得把「谁先执行」搞乱。
+  Future<void> _reorder(int oldIndex, int newIndex) async {
     final ap = context.read<AssistantProvider>();
     final assistant = ap.getById(widget.assistantId);
     if (assistant == null) return;
-    ap.reorderAssistantRegex(
+    final libCount = assistant.regexLibraryRefs.length;
+    final total = libCount + assistant.regexRules.length;
+    if (oldIndex < 0 || newIndex < 0) return;
+    if (oldIndex >= total || newIndex >= total) return;
+    final oldInLibrary = oldIndex < libCount;
+    final newInLibrary = newIndex < libCount;
+    if (oldInLibrary != newInLibrary) return;
+    if (oldInLibrary) {
+      final refs = List<String>.of(assistant.regexLibraryRefs);
+      final item = refs.removeAt(oldIndex);
+      refs.insert(newIndex.clamp(0, refs.length), item);
+      await ap.setRegexLibraryRefs(assistant.id, refs);
+      return;
+    }
+    await ap.reorderAssistantRegex(
       assistantId: widget.assistantId,
-      oldIndex: oldIndex,
-      newIndex: newIndex,
+      oldIndex: oldIndex - libCount,
+      newIndex: newIndex - libCount,
+    );
+  }
+
+  Future<void> _toggleRow(_RegexRow row, bool enabled) async {
+    if (row.library != null) {
+      await context.read<RegexLibraryProvider>().setRuleEnabled(
+        row.id,
+        enabled,
+      );
+      return;
+    }
+    await _toggleRule(row.local!, enabled);
+  }
+
+  Future<void> _deleteRow(_RegexRow row) async {
+    if (row.library != null) {
+      final ap = context.read<AssistantProvider>();
+      final assistant = ap.getById(widget.assistantId);
+      if (assistant == null) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('移除引用'),
+          content: Text(
+            '只从这个助手里移除「${row.library!.name}」，'
+            '正则库里的规则还在，别的助手不受影响。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('移除'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await ap.removeRegexLibraryRef(assistant.id, row.id);
+      return;
+    }
+    await _deleteRule(row.local!);
+  }
+
+  Future<void> _editRow(_RegexRow row) async {
+    final local = row.local;
+    if (local != null) {
+      await _addOrEdit(rule: local);
+      return;
+    }
+    final library = context.read<RegexLibraryProvider>();
+    final current = library.ruleById(row.id) ?? row.library!;
+    final updated = await showRegexLibraryRuleEditor(
+      context,
+      rule: current,
+      groups: library.groups,
+    );
+    if (updated == null || !mounted) return;
+    // 改的是库里那一份，两端联动。
+    await library.updateRule(updated);
+  }
+
+  Future<void> _addFromLibrary() async {
+    final library = context.read<RegexLibraryProvider>();
+    await library.initialize();
+    if (!mounted) return;
+    final assistant = context.read<AssistantProvider>().getById(
+      widget.assistantId,
+    );
+    if (assistant == null) return;
+    final picked = await showRegexLibraryPicker(
+      context,
+      groups: library.groups,
+      rulesOf: library.rulesInGroup,
+      already: assistant.regexLibraryRefs.toSet(),
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    await context.read<AssistantProvider>().addRegexLibraryRefs(
+      assistant.id,
+      picked,
     );
   }
 
@@ -104,9 +224,11 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
       widget.assistantId,
     );
     if (assistant == null) return const SizedBox.shrink();
-    final rules = assistant.regexRules;
+    // watch 一下正则库：在库里改了某条规则，这页的卡片要立刻跟着变。
+    final library = context.watch<RegexLibraryProvider>();
+    final rows = _rowsFor(assistant, library);
 
-    if (rules.isEmpty) {
+    if (rows.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -130,30 +252,68 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
               const SizedBox(height: 24),
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 200),
-                child: IosCardPress(
-                  onTap: () => _addOrEdit(),
-                  borderRadius: BorderRadius.circular(12),
-                  baseColor: cs.primary.withValues(alpha: isDark ? 0.18 : 0.12),
-                  pressedBlendStrength: 0.18,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Lucide.Plus, size: 18, color: cs.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.assistantEditAddRegexButton,
-                        style: TextStyle(
-                          color: cs.primary,
-                          fontWeight: AppFontWeights.emphasis,
-                        ),
+                child: Column(
+                  children: [
+                    IosCardPress(
+                      onTap: () => _addOrEdit(),
+                      borderRadius: BorderRadius.circular(12),
+                      baseColor: cs.primary.withValues(
+                        alpha: isDark ? 0.18 : 0.12,
                       ),
-                    ],
-                  ),
+                      pressedBlendStrength: 0.18,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Lucide.Plus, size: 18, color: cs.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.assistantEditAddRegexButton,
+                            style: TextStyle(
+                              color: cs.primary,
+                              fontWeight: AppFontWeights.emphasis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    IosCardPress(
+                      onTap: _addFromLibrary,
+                      borderRadius: BorderRadius.circular(12),
+                      baseColor: cs.surface.withValues(
+                        alpha: isDark ? 0.3 : 0.6,
+                      ),
+                      pressedBlendStrength: 0.18,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Lucide.FileCode,
+                            size: 18,
+                            color: cs.onSurface.withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '从正则库添加',
+                            style: TextStyle(
+                              color: cs.onSurface.withValues(alpha: 0.8),
+                              fontWeight: AppFontWeights.emphasis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -166,7 +326,7 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
       children: [
         ReorderableListView.builder(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
-          itemCount: rules.length,
+          itemCount: rows.length + 1,
           buildDefaultDragHandles: false,
           proxyDecorator: (child, index, animation) {
             return AnimatedBuilder(
@@ -179,18 +339,28 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
           },
           onReorderItem: _reorder,
           itemBuilder: (context, index) {
-            final rule = rules[index];
+            if (index == rows.length) {
+              return Padding(
+                key: const ValueKey('assistant-regex-add-from-library'),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _AddFromLibraryTile(onTap: _addFromLibrary),
+              );
+            }
+            final row = rows[index];
             return KeyedSubtree(
-              key: ValueKey('assistant-regex-${rule.id}'),
+              key: ValueKey(
+                'assistant-regex-${row.isLibrary ? 'lib' : 'local'}-${row.id}',
+              ),
               child: ReorderableDelayedDragStartListener(
                 index: index,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _RegexRuleCard(
-                    rule: rule,
-                    onTap: () => _addOrEdit(rule: rule),
-                    onDelete: () => _deleteRule(rule),
-                    onToggle: (v) => _toggleRule(rule, v),
+                    rule: row.rule,
+                    fromLibrary: row.isLibrary,
+                    onTap: () => _editRow(row),
+                    onDelete: () => _deleteRow(row),
+                    onToggle: (v) => _toggleRow(row, v),
                     desktop: false,
                   ),
                 ),
@@ -427,6 +597,7 @@ class _RegexRuleCard extends StatefulWidget {
     required this.onDelete,
     required this.onToggle,
     required this.desktop,
+    this.fromLibrary = false,
   });
 
   final AssistantRegex rule;
@@ -434,6 +605,9 @@ class _RegexRuleCard extends StatefulWidget {
   final VoidCallback onDelete;
   final ValueChanged<bool> onToggle;
   final bool desktop;
+
+  /// 来自正则库的规则：名字旁边挂个「库」标记，删是「移除引用」。
+  final bool fromLibrary;
 
   @override
   State<_RegexRuleCard> createState() => _RegexRuleCardState();
@@ -478,16 +652,44 @@ class _RegexRuleCardState extends State<_RegexRuleCard> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        widget.rule.name.isEmpty
-                            ? l10n.assistantRegexUntitled
-                            : widget.rule.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: AppFontWeights.emphasis,
-                        ),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.rule.name.isEmpty
+                                  ? l10n.assistantRegexUntitled
+                                  : widget.rule.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: AppFontWeights.emphasis,
+                              ),
+                            ),
+                          ),
+                          if (widget.fromLibrary) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: cs.primary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                '库',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.2,
+                                  fontWeight: AppFontWeights.medium,
+                                  color: cs.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1582,6 +1784,68 @@ class _ScopeChoiceCardState extends State<_ScopeChoiceCard> {
               color: fg,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 助手正则列表里的一行：引用自正则库，或者是助手自己的规则。
+class _RegexRow {
+  const _RegexRow.library(this.library) : local = null;
+
+  const _RegexRow.local(this.local) : library = null;
+
+  final RegexLibraryRule? library;
+  final AssistantRegex? local;
+
+  bool get isLibrary => library != null;
+
+  String get id => library?.id ?? local!.id;
+
+  AssistantRegex get rule => library?.toAssistantRegex() ?? local!;
+}
+
+/// 列表末尾的「从正则库添加」入口。
+class _AddFromLibraryTile extends StatelessWidget {
+  const _AddFromLibraryTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return IosCardPress(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      baseColor: context.appColors.surfaceCard,
+      pressedBlendStrength: 0.16,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: cs.outlineVariant.withValues(alpha: isDark ? 0.14 : 0.2),
+            width: 0.7,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            Icon(
+              Lucide.FileCode,
+              size: 18,
+              color: cs.onSurface.withValues(alpha: 0.55),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              '从正则库添加',
+              style: TextStyle(
+                fontSize: 14,
+                color: cs.onSurface.withValues(alpha: 0.75),
+              ),
+            ),
+          ],
         ),
       ),
     );
