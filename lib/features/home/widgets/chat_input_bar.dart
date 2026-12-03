@@ -3470,7 +3470,7 @@ class _ChatInputBarState extends State<ChatInputBar>
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < slots.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 5),
             _ComposerSymbolChip(
               symbol: slots[i],
               onTap: _composerLocked
@@ -4930,16 +4930,6 @@ class _ChatInputBarState extends State<ChatInputBar>
                 ),
                 const SizedBox(height: AppSpacing.xs),
               ],
-              if (settings.composerSymbolBarEnabled && _quickSymbolsEnabled)
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.xs,
-                    0,
-                    AppSpacing.xs,
-                    4,
-                  ),
-                  child: _buildComposerSymbolBar(context, settings),
-                ),
               Flexible(
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -5577,6 +5567,13 @@ class _ChatInputBarState extends State<ChatInputBar>
                         ),
                       ),
                     ),
+                    if (settings.composerSymbolBarEnabled &&
+                        _quickSymbolsEnabled)
+                      Positioned(
+                        top: -24,
+                        right: 2,
+                        child: _buildComposerSymbolBar(context, settings),
+                      ),
                   ],
                 ),
               ),
@@ -6306,8 +6303,17 @@ class _ComposerSymbolChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final enabled = onTap != null;
+    final radius = BorderRadius.circular(6);
+    // 磨砂底取自**局部** scheme（对话可单独切深浅），跟输入框同一套观感：
+    // 半透明 + 模糊，不再用 overlaySurface（那个走全局主题，对话局部深色时
+    // 会算出白底，配局部浅色字=看不清）。
+    final fillColor = cs.surface.withValues(
+      alpha: isDark ? 0.55 : 0.62,
+    );
     return CodeEditorTapRegion(
       child: TextFieldTapRegion(
         child: Semantics(
@@ -6316,37 +6322,38 @@ class _ComposerSymbolChip extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 30),
-              height: 26,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: context.overlaySurface,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(
-                  color: cs.onSurface.withValues(alpha: 0.10),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: cs.shadow.withValues(alpha: 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 20),
+                  height: 20,
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: fillColor,
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: isDark
+                          ? cs.onSurface.withValues(alpha: 0.10)
+                          : cs.outline.withValues(alpha: 0.20),
+                      width: 1,
+                    ),
                   ),
-                ],
-              ),
-              child: Text(
-                symbol,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.15,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface.withValues(
-                    alpha: enabled ? 0.72 : 0.35,
+                  child: Text(
+                    symbol,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.05,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface.withValues(
+                        alpha: enabled ? 0.88 : 0.30,
+                      ),
+                    ),
                   ),
                 ),
               ),
