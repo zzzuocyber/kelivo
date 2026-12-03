@@ -906,9 +906,9 @@ class _ChatInputBarState extends State<ChatInputBar>
   // sits inside TextFieldTapRegion so the tap never drops focus nor the
   // keyboard. Mobile only; the text column always reserves the width.
   static const double _quickSymbolButtonExtent = 30;
-  // 四格符号条离输入框侧边的空档（收到的那张截图里红框右缘到框边约 88）。
-  // 只有这一个数管横向位置，觉得靠边/靠里改它就行；镜像布局时自动翻到另一边。
-  static const double _symbolBarEdgeInset = 88;
+  // 四格符号条离输入框侧边的空档。贴边就写 2，想往里挪加大这个数；
+  // 镜像布局时自动翻到另一边。
+  static const double _symbolBarEdgeInset = 2;
   bool get _quickSymbolsEnabled => PlatformUtils.isMobile;
   bool _isExpanded = false;
   bool _canExpand = false;
