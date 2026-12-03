@@ -5860,6 +5860,8 @@
   "messageStyleMarkdownTableText": "表格文字",
   "messageStyleMarkdownQuoteBar": "引用豎線",
   "messageStyleMarkdownQuoteText": "引用區塊文字",
+  "composerSymbolBarTitle": "對話快捷符號",
+  "composerSymbolBarSlotHint": "留空則不顯示",
   "messageStyleMarkdownRule": "分隔線",
   "messageStyleMarkdownLink": "連結文字",
   "messageStyleMarkdownNoticeBackground": "提示框底色",

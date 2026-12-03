@@ -9993,6 +9993,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messageStyleMarkdownQuoteText => 'Quote text';
 
   @override
+  String get composerSymbolBarTitle => 'Composer quick symbols';
+
+  @override
+  String get composerSymbolBarSlotHint => 'Leave empty to hide';
+
+  @override
   String get messageStyleMarkdownRule => 'Divider';
 
   @override

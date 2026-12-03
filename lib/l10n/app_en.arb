@@ -26329,6 +26329,8 @@
   "messageStyleMarkdownTableText": "Table text",
   "messageStyleMarkdownQuoteBar": "Quote bar",
   "messageStyleMarkdownQuoteText": "Quote text",
+  "composerSymbolBarTitle": "Composer quick symbols",
+  "composerSymbolBarSlotHint": "Leave empty to hide",
   "messageStyleMarkdownRule": "Divider",
   "messageStyleMarkdownLink": "Link text",
   "messageStyleMarkdownNoticeBackground": "Notice background",

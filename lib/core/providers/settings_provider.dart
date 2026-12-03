@@ -355,6 +355,9 @@ class SettingsProvider extends ChangeNotifier {
       'display_enter_to_send_on_mobile_v1';
   // 「」 key in the composer: what a single tap inserts.
   static const String _composerQuickSymbolKey = 'composer_quick_symbol_v1';
+  // 输入框上方四格快捷符号条：开关 + 四格各存一个符号。
+  static const String _composerSymbolBarKey = 'composer_symbol_bar_v1';
+  static const String _composerSymbolSlotsKey = 'composer_symbol_slots_v1';
   // 对话颜色模式的「以后新建的对话」默认值：light / dark / follow。
   static const String _newConversationColorModeKey =
       'new_conversation_color_mode_v1';
@@ -1391,6 +1394,11 @@ class SettingsProvider extends ChangeNotifier {
     if (quickSymbolPref != null && quickSymbolPref.isNotEmpty) {
       _composerQuickSymbol = quickSymbolPref;
     }
+    _composerSymbolBarEnabled =
+        prefs.getBool(_composerSymbolBarKey) ?? false;
+    _composerSymbolSlots = _decodeSymbolSlots(
+      prefs.getString(_composerSymbolSlotsKey),
+    );
     _momentBookId = prefs.getString(_momentBookIdKey) ?? '';
     _momentBookIds = _decodeBookIds(prefs.getString(_momentBookIdsKey));
     if (_momentBookIds.isEmpty && _momentBookId.trim().isNotEmpty) {
@@ -6437,6 +6445,62 @@ Requirements:
     notifyListeners();
     final prefs = _preferences;
     await prefs.setString(_composerQuickSymbolKey, value);
+  }
+
+  // 输入框上方的四格快捷符号条：默认关闭，四格符号可各自替换。
+  static const List<String> defaultComposerSymbolSlots = <String>[
+    '：',
+    '？',
+    '！',
+    '>',
+  ];
+  bool _composerSymbolBarEnabled = false;
+  bool get composerSymbolBarEnabled => _composerSymbolBarEnabled;
+  Future<void> setComposerSymbolBarEnabled(bool value) async {
+    if (_composerSymbolBarEnabled == value) return;
+    _composerSymbolBarEnabled = value;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setBool(_composerSymbolBarKey, value);
+  }
+
+  List<String> _composerSymbolSlots = List<String>.of(
+    defaultComposerSymbolSlots,
+  );
+  List<String> get composerSymbolSlots =>
+      List<String>.unmodifiable(_composerSymbolSlots);
+
+  /// 改第 [index] 格的符号。留空表示这一格不显示，最多收 4 个字符。
+  Future<void> setComposerSymbolSlot(int index, String value) async {
+    if (index < 0 || index >= _composerSymbolSlots.length) return;
+    final trimmed = value.trim();
+    final runes = trimmed.runes.toList();
+    final slotValue = runes.length > 4
+        ? String.fromCharCodes(runes.take(4))
+        : trimmed;
+    if (_composerSymbolSlots[index] == slotValue) return;
+    final next = List<String>.of(_composerSymbolSlots);
+    next[index] = slotValue;
+    _composerSymbolSlots = next;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setString(_composerSymbolSlotsKey, jsonEncode(next));
+  }
+
+  static List<String> _decodeSymbolSlots(String? raw) {
+    final slots = List<String>.of(defaultComposerSymbolSlots);
+    if (raw == null || raw.trim().isEmpty) return slots;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        for (var i = 0; i < slots.length && i < decoded.length; i++) {
+          slots[i] = decoded[i].toString();
+        }
+      }
+    } catch (_) {
+      return slots;
+    }
+    return slots;
   }
 
   bool _composerMirrorLayout = false;

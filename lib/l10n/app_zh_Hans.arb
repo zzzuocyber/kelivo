@@ -7160,6 +7160,8 @@
   "messageStyleMarkdownTableText": "表格文字",
   "messageStyleMarkdownQuoteBar": "引用竖线",
   "messageStyleMarkdownQuoteText": "引用块文字",
+  "composerSymbolBarTitle": "对话快捷符号",
+  "composerSymbolBarSlotHint": "留空则不显示",
   "messageStyleMarkdownRule": "分割线",
   "messageStyleMarkdownLink": "链接文字",
   "messageStyleMarkdownNoticeBackground": "提示框底色",

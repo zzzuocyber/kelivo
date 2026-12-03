@@ -22,6 +22,7 @@ import '../../home/widgets/world_book_sheet.dart';
 import '../../instruction_injection/pages/instruction_injection_page.dart';
 import '../../world_book/pages/world_book_page.dart';
 import 'composer_asset_picker_sheet.dart';
+import 'composer_symbol_bar_sheet.dart';
 import 'tools_drawer_sheet.dart';
 import '../../workspace/pages/skills_page.dart';
 import '../../workspace/widgets/skills/conversation_skills_sheet.dart';
@@ -218,6 +219,20 @@ class BottomToolsSheet extends StatelessWidget {
                         },
                       ),
                     ],
+                    const SizedBox(height: 8),
+                    ToolsSheetRow(
+                      key: const ValueKey('bottom-tools-composer-symbols'),
+                      icon: Lucide.Type,
+                      label: l10n.composerSymbolBarTitle,
+                      onTap: () {
+                        Haptics.light();
+                        final navigatorContext = Navigator.of(context).context;
+                        onClose?.call();
+                        unawaited(
+                          showComposerSymbolBarSheet(navigatorContext),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),

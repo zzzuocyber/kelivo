@@ -9423,6 +9423,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleMarkdownQuoteText => '引用块文字';
 
   @override
+  String get composerSymbolBarTitle => '对话快捷符号';
+
+  @override
+  String get composerSymbolBarSlotHint => '留空则不显示';
+
+  @override
   String get messageStyleMarkdownRule => '分割线';
 
   @override
@@ -28450,6 +28456,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownQuoteText => '引用块文字';
+
+  @override
+  String get composerSymbolBarTitle => '对话快捷符号';
+
+  @override
+  String get composerSymbolBarSlotHint => '留空则不显示';
 
   @override
   String get messageStyleMarkdownRule => '分割线';
@@ -47483,6 +47495,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownQuoteText => '引用區塊文字';
+
+  @override
+  String get composerSymbolBarTitle => '對話快捷符號';
+
+  @override
+  String get composerSymbolBarSlotHint => '留空則不顯示';
 
   @override
   String get messageStyleMarkdownRule => '分隔線';

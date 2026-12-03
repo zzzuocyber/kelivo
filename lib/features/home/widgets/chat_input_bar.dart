@@ -3453,6 +3453,36 @@ class _ChatInputBarState extends State<ChatInputBar>
     widget.focusNode?.requestFocus();
   }
 
+  /// 输入框上沿外侧的四格快捷符号条：点一下就把该符号插到光标处。
+  /// 每一格都套在编辑器点击区域内，所以点它不会收键盘、不会丢焦点。
+  Widget _buildComposerSymbolBar(
+    BuildContext context,
+    SettingsProvider settings,
+  ) {
+    final slots = [
+      for (final slot in settings.composerSymbolSlots)
+        if (slot.trim().isNotEmpty) slot,
+    ];
+    if (slots.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < slots.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            _ComposerSymbolChip(
+              symbol: slots[i],
+              onTap: _composerLocked
+                  ? null
+                  : () => _insertQuickSymbol(slots[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Future<File> _reservePastedTextFile(Directory dir) async {
     final baseName = 'pasted_${DateTime.now().millisecondsSinceEpoch}';
     var counter = 0;
@@ -4900,6 +4930,16 @@ class _ChatInputBarState extends State<ChatInputBar>
                 ),
                 const SizedBox(height: AppSpacing.xs),
               ],
+              if (settings.composerSymbolBarEnabled && _quickSymbolsEnabled)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.xs,
+                    0,
+                    AppSpacing.xs,
+                    4,
+                  ),
+                  child: _buildComposerSymbolBar(context, settings),
+                ),
               Flexible(
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -6250,6 +6290,67 @@ class _QuickSymbolChip extends StatelessWidget {
             color: selected
                 ? theme.colorScheme.primary
                 : theme.colorScheme.onSurface.withValues(alpha: 0.80),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 输入框上方快捷符号条里的一格：半透明小方片，点一下插入符号。
+class _ComposerSymbolChip extends StatelessWidget {
+  const _ComposerSymbolChip({required this.symbol, this.onTap});
+
+  final String symbol;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    return CodeEditorTapRegion(
+      child: TextFieldTapRegion(
+        child: Semantics(
+          button: true,
+          label: symbol,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 30),
+              height: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.overlaySurface,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: cs.onSurface.withValues(alpha: 0.10),
+                  width: 0.8,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: cs.shadow.withValues(alpha: 0.05),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                symbol,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.clip,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface.withValues(
+                    alpha: enabled ? 0.72 : 0.35,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -17581,6 +17581,10 @@ abstract class AppLocalizations {
   String get messageStyleMarkdownTableText;
   String get messageStyleMarkdownQuoteBar;
   String get messageStyleMarkdownQuoteText;
+
+  String get composerSymbolBarTitle;
+
+  String get composerSymbolBarSlotHint;
   String get messageStyleMarkdownRule;
   String get messageStyleMarkdownLink;
   String get messageStyleMarkdownNoticeBackground;
