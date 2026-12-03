@@ -28,6 +28,10 @@ class RegexLibraryPage extends StatefulWidget {
 class _RegexLibraryPageState extends State<RegexLibraryPage> {
   final Set<String> _collapsed = <String>{};
 
+  /// 多选删除：进模式后点卡片是勾选，不再打开编辑器。
+  bool _selecting = false;
+  final Set<String> _selected = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +77,80 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
     if (ok != true || !mounted) return;
     await lib.deleteRule(rule.id);
     await assistants.removeRegexLibraryRefFromAll(rule.id);
+  }
+
+  // ---- 多选删除 ----
+
+  void _enterSelection() {
+    Haptics.light();
+    setState(() {
+      _selecting = true;
+      _selected.clear();
+    });
+  }
+
+  void _exitSelection() {
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+  }
+
+  void _toggleSelected(String id) {
+    Haptics.light();
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  /// 选择模式下点分组头 = 整组选中/取消。
+  void _toggleGroupSelection(List<RegexLibraryRule> rules) {
+    if (rules.isEmpty) return;
+    final ids = <String>{for (final rule in rules) rule.id};
+    Haptics.light();
+    setState(() {
+      if (ids.every(_selected.contains)) {
+        _selected.removeAll(ids);
+      } else {
+        _selected.addAll(ids);
+      }
+    });
+  }
+
+  void _selectAll() {
+    final all = <String>{for (final rule in _library.rules) rule.id};
+    Haptics.light();
+    setState(() {
+      if (_selected.length >= all.length) {
+        _selected.clear();
+      } else {
+        _selected
+          ..clear()
+          ..addAll(all);
+      }
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    if (_selected.isEmpty) return;
+    final lib = _library;
+    final assistants = context.read<AssistantProvider>();
+    final ids = Set<String>.of(_selected);
+    final names = <String>{
+      for (final id in ids)
+        ...assistants.assistantNamesUsingRegexLibraryRule(id),
+    };
+    final message = names.isEmpty
+        ? '删除选中的 ${ids.length} 条规则？这个操作不可撤销。'
+        : '删除选中的 ${ids.length} 条规则？其中正被 ${names.length} 个助手引用'
+              '（${names.join('、')}）。删除后它们也会移除对应的引用。';
+    final ok = await _confirm(title: '删除规则', message: message, danger: true);
+    if (ok != true || !mounted) return;
+    await lib.deleteRules(ids);
+    await assistants.removeRegexLibraryRefsFromAll(ids);
+    if (!mounted) return;
+    _exitSelection();
+    _toast('已删除 ${ids.length} 条');
   }
 
   Future<void> _showRuleMenu(RegexLibraryRule rule) async {
@@ -331,58 +409,116 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
     final ungrouped = lib.rulesInGroup('');
     final isEmpty = lib.rules.isEmpty && groups.isEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Lucide.ArrowLeft, color: cs.onSurface),
-          onPressed: () => Navigator.of(context).maybePop(),
+    return PopScope(
+      // 多选时系统返回先退选择模式，别一下退出整页。
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selecting) _exitSelection();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _selecting
+              ? IconButton(
+                  tooltip: '退出多选',
+                  icon: Icon(Lucide.X, color: cs.onSurface),
+                  onPressed: _exitSelection,
+                )
+              : IconButton(
+                  icon: Icon(Lucide.ArrowLeft, color: cs.onSurface),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+          title: _selecting
+              ? Text('已选 ${_selected.length} 条')
+              : const Text('正则库'),
+          actions: _selecting
+              ? [
+                  TextButton(
+                    onPressed: lib.rules.isEmpty ? null : _selectAll,
+                    child: Text(
+                      _selected.length >= lib.rules.length ? '取消全选' : '全选',
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ]
+              : [
+                  IconButton(
+                    tooltip: '分组管理',
+                    icon: Icon(Lucide.FolderOpen, color: cs.onSurface),
+                    onPressed: _showManageGroups,
+                  ),
+                  IconButton(
+                    tooltip: '粘贴 JSON 批量导入',
+                    icon: Icon(Lucide.ClipboardPaste, color: cs.onSurface),
+                    onPressed: _batchImport,
+                  ),
+                  IconButton(
+                    tooltip: '多选删除',
+                    icon: Icon(Lucide.ListChecks, color: cs.onSurface),
+                    onPressed: lib.rules.isEmpty ? null : _enterSelection,
+                  ),
+                  const SizedBox(width: 4),
+                ],
         ),
-        title: const Text('正则库'),
-        actions: [
-          IconButton(
-            tooltip: '分组管理',
-            icon: Icon(Lucide.FolderOpen, color: cs.onSurface),
-            onPressed: _showManageGroups,
-          ),
-          IconButton(
-            tooltip: '粘贴 JSON 批量导入',
-            icon: Icon(Lucide.ClipboardPaste, color: cs.onSurface),
-            onPressed: _batchImport,
-          ),
-          const SizedBox(width: 4),
-        ],
+        body: isEmpty
+            ? _EmptyState(onAdd: () => _addRule())
+            : ListView(
+                padding: const EdgeInsets.only(top: 8, bottom: 96),
+                children: [
+                  if (ungrouped.isNotEmpty)
+                    ..._buildGroupSection(
+                      context,
+                      id: '',
+                      name: '未分组',
+                      rules: ungrouped,
+                      locked: true,
+                    ),
+                  for (final group in groups)
+                    ..._buildGroupSection(
+                      context,
+                      id: group.id,
+                      name: group.name,
+                      rules: lib.rulesInGroup(group.id),
+                      group: group,
+                    ),
+                ],
+              ),
+        bottomNavigationBar: _selecting
+            ? SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: SizedBox(
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: _selected.isEmpty ? null : _deleteSelected,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cs.error,
+                        foregroundColor: cs.onError,
+                        disabledBackgroundColor: cs.error.withValues(alpha: 0.3),
+                        disabledForegroundColor: cs.onError.withValues(
+                          alpha: 0.6,
+                        ),
+                      ),
+                      icon: const Icon(Lucide.Trash2, size: 18),
+                      label: Text(
+                        _selected.isEmpty
+                            ? '删除'
+                            : '删除选中的 ${_selected.length} 条',
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        floatingActionButton: isEmpty || _selecting
+            ? null
+            : FloatingActionButton(
+                onPressed: () => _addRule(),
+                backgroundColor: cs.primary,
+                foregroundColor: cs.onPrimary,
+                child: const Icon(Lucide.Plus),
+              ),
       ),
-      body: isEmpty
-          ? _EmptyState(onAdd: () => _addRule())
-          : ListView(
-              padding: const EdgeInsets.only(top: 8, bottom: 96),
-              children: [
-                if (ungrouped.isNotEmpty)
-                  ..._buildGroupSection(
-                    context,
-                    id: '',
-                    name: '未分组',
-                    rules: ungrouped,
-                    locked: true,
-                  ),
-                for (final group in groups)
-                  ..._buildGroupSection(
-                    context,
-                    id: group.id,
-                    name: group.name,
-                    rules: lib.rulesInGroup(group.id),
-                    group: group,
-                  ),
-              ],
-            ),
-      floatingActionButton: isEmpty
-          ? null
-          : FloatingActionButton(
-              onPressed: () => _addRule(),
-              backgroundColor: cs.primary,
-              foregroundColor: cs.onPrimary,
-              child: const Icon(Lucide.Plus),
-            ),
     );
   }
 
@@ -395,7 +531,10 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
     bool locked = false,
   }) {
     final cs = Theme.of(context).colorScheme;
-    final collapsed = _collapsed.contains(id);
+    // 多选时不让折叠，省得勾了的规则被藏起来找不着；点组头 = 整组勾选。
+    final collapsed = !_selecting && _collapsed.contains(id);
+    final allInGroup =
+        rules.isNotEmpty && rules.every((rule) => _selected.contains(rule.id));
     return [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
@@ -404,22 +543,37 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() {
-                  if (collapsed) {
-                    _collapsed.remove(id);
-                  } else {
-                    _collapsed.add(id);
+                onTap: () {
+                  if (_selecting) {
+                    _toggleGroupSelection(rules);
+                    return;
                   }
-                }),
+                  setState(() {
+                    if (collapsed) {
+                      _collapsed.remove(id);
+                    } else {
+                      _collapsed.add(id);
+                    }
+                  });
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
-                      Icon(
-                        collapsed ? Lucide.ChevronRight : Lucide.ChevronDown,
-                        size: 16,
-                        color: cs.onSurface.withValues(alpha: 0.45),
-                      ),
+                      if (_selecting)
+                        Icon(
+                          allInGroup ? Lucide.CircleCheck : Lucide.Circle,
+                          size: 17,
+                          color: allInGroup
+                              ? cs.primary
+                              : cs.onSurface.withValues(alpha: 0.3),
+                        )
+                      else
+                        Icon(
+                          collapsed ? Lucide.ChevronRight : Lucide.ChevronDown,
+                          size: 16,
+                          color: cs.onSurface.withValues(alpha: 0.45),
+                        ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -446,34 +600,38 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
                 ),
               ),
             ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: '在此组新建',
-              icon: Icon(
-                Lucide.Plus,
-                size: 17,
-                color: cs.onSurface.withValues(alpha: 0.55),
-              ),
-              onPressed: () => _addRule(groupId: id),
-            ),
-            if (!locked && group != null)
-              PopupMenuButton<String>(
+            if (_selecting)
+              const SizedBox(width: 8)
+            else ...[
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: '在此组新建',
                 icon: Icon(
-                  Lucide.Ellipsis,
-                  size: 18,
+                  Lucide.Plus,
+                  size: 17,
                   color: cs.onSurface.withValues(alpha: 0.55),
                 ),
-                onSelected: (value) {
-                  if (value == 'rename') _renameGroup(group);
-                  if (value == 'delete') _deleteGroup(group);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'rename', child: Text('重命名分组')),
-                  PopupMenuItem(value: 'delete', child: Text('删除分组')),
-                ],
-              )
-            else
-              const SizedBox(width: 8),
+                onPressed: () => _addRule(groupId: id),
+              ),
+              if (!locked && group != null)
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    Lucide.Ellipsis,
+                    size: 18,
+                    color: cs.onSurface.withValues(alpha: 0.55),
+                  ),
+                  onSelected: (value) {
+                    if (value == 'rename') _renameGroup(group);
+                    if (value == 'delete') _deleteGroup(group);
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'rename', child: Text('重命名分组')),
+                    PopupMenuItem(value: 'delete', child: Text('删除分组')),
+                  ],
+                )
+              else
+                const SizedBox(width: 8),
+            ],
           ],
         ),
       ),
@@ -514,6 +672,7 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
       if (rule.replaceOnly) '仅发送',
     ].join(' · ');
 
+    final picked = _selecting && _selected.contains(rule.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
@@ -522,21 +681,29 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
+            if (_selecting) {
+              _toggleSelected(rule.id);
+              return;
+            }
             Haptics.light();
             _editRule(rule);
           },
-          onLongPress: () {
-            Haptics.light();
-            _showRuleMenu(rule);
-          },
+          onLongPress: _selecting
+              ? null
+              : () {
+                  Haptics.light();
+                  _showRuleMenu(rule);
+                },
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: cs.outlineVariant.withValues(
-                  alpha: isDark ? 0.1 : 0.08,
-                ),
-                width: 0.6,
+                color: picked
+                    ? cs.primary.withValues(alpha: 0.7)
+                    : cs.outlineVariant.withValues(
+                        alpha: isDark ? 0.1 : 0.08,
+                      ),
+                width: picked ? 1.2 : 0.6,
               ),
             ),
             padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
@@ -583,10 +750,23 @@ class _RegexLibraryPageState extends State<RegexLibraryPage> {
                     ],
                   ),
                 ),
-                Switch.adaptive(
-                  value: rule.enabled,
-                  onChanged: (value) => _library.setRuleEnabled(rule.id, value),
-                ),
+                if (_selecting)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6, left: 4),
+                    child: Icon(
+                      picked ? Lucide.CircleCheck : Lucide.Circle,
+                      size: 22,
+                      color: picked
+                          ? cs.primary
+                          : cs.onSurface.withValues(alpha: 0.22),
+                    ),
+                  )
+                else
+                  Switch.adaptive(
+                    value: rule.enabled,
+                    onChanged: (value) =>
+                        _library.setRuleEnabled(rule.id, value),
+                  ),
               ],
             ),
           ),

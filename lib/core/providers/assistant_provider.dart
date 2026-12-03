@@ -715,6 +715,28 @@ class AssistantProvider extends ChangeNotifier {
       if (assistant.regexLibraryRefs.contains(ruleId)) assistant.name,
   ];
 
+  /// 批量删库规则时用：一次把所有助手里这些 id 的引用摘掉，只落一次盘。
+  Future<void> removeRegexLibraryRefsFromAll(Iterable<String> ruleIds) async {
+    final targets = <String>{
+      for (final id in ruleIds)
+        if (id.isNotEmpty) id,
+    };
+    if (targets.isEmpty) return;
+    if (!_isLoaded) await loaded;
+    var changed = false;
+    for (var i = 0; i < _assistants.length; i++) {
+      final refs = _assistants[i].regexLibraryRefs;
+      if (!refs.any(targets.contains)) continue;
+      _assistants[i] = _assistants[i].copyWith(
+        regexLibraryRefs: refs.where((id) => !targets.contains(id)).toList(),
+      );
+      changed = true;
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _persist();
+  }
+
   /// 迁移用：一次把多个助手的本地规则换成库引用，只落一次盘。
   ///
   /// 同一笔写入里给助手打上 [Assistant.regexLibraryMigrated]：标记和

@@ -129,7 +129,7 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
   Future<void> _editRow(_RegexRow row) async {
     final local = row.local;
     if (local != null) {
-      await _addOrEdit(rule: local);
+      await _editLocalRule(local);
       return;
     }
     final library = context.read<RegexLibraryProvider>();
@@ -185,7 +185,31 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
     await ap.updateAssistant(assistant.copyWith(regexRules: list));
   }
 
-  Future<void> _addOrEdit({AssistantRegex? rule}) async {
+  /// 新建规则：直接写进正则库，然后给当前助手挂上引用。
+  ///
+  /// 助手侧不再产生“只有本助手有、库里查不到”的私有规则，所以只要在助手
+  /// 这里建过一条，正则库页面一定看得到，别的助手也能引用。
+  Future<void> _addToLibrary() async {
+    final library = context.read<RegexLibraryProvider>();
+    await library.initialize();
+    if (!mounted) return;
+    final created = await showRegexLibraryRuleEditor(
+      context,
+      groups: library.groups,
+    );
+    if (created == null || !mounted) return;
+    await library.addRule(created);
+    if (!mounted) return;
+    await context.read<AssistantProvider>().addRegexLibraryRefs(
+      widget.assistantId,
+      <String>[created.id],
+    );
+    if (!mounted) return;
+    showAppSnackBar(context, message: '已存入正则库，并添加到本助手');
+  }
+
+  /// 改历史遗留的助手私有规则。新规则一律入库，这条路径只服务迁移前的老数据。
+  Future<void> _editLocalRule(AssistantRegex rule) async {
     final ap = context.read<AssistantProvider>();
     final data = await _showRegexEditor(context, rule: rule);
     if (data == null) return;
@@ -193,24 +217,20 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
     if (assistant == null) return;
     final list = List<AssistantRegex>.of(assistant.regexRules);
     final updated = AssistantRegex(
-      id: rule?.id ?? const Uuid().v4(),
+      id: rule.id,
       name: data.name,
       pattern: data.pattern,
       replacement: data.replacement,
       scopes: _normalizeScopes(data.scopes),
       visualOnly: data.visualOnly,
       replaceOnly: data.replaceOnly,
-      enabled: rule?.enabled ?? true,
+      enabled: rule.enabled,
     );
-    if (rule == null) {
+    final idx = list.indexWhere((r) => r.id == rule.id);
+    if (idx == -1) {
       list.add(updated);
     } else {
-      final idx = list.indexWhere((r) => r.id == rule.id);
-      if (idx == -1) {
-        list.add(updated);
-      } else {
-        list[idx] = updated;
-      }
+      list[idx] = updated;
     }
     await ap.updateAssistant(assistant.copyWith(regexRules: list));
   }
@@ -255,7 +275,7 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
                 child: Column(
                   children: [
                     IosCardPress(
-                      onTap: () => _addOrEdit(),
+                      onTap: () => _addToLibrary(),
                       borderRadius: BorderRadius.circular(12),
                       baseColor: cs.primary.withValues(
                         alpha: isDark ? 0.18 : 0.12,
@@ -376,7 +396,7 @@ class _AssistantRegexTabState extends State<AssistantRegexTab> {
             child: _GlassCircleButton(
               icon: Lucide.Plus,
               color: cs.primary,
-              onTap: () => _addOrEdit(),
+              onTap: () => _addToLibrary(),
             ),
           ),
         ),
@@ -721,12 +741,18 @@ class _RegexRuleCardState extends State<_RegexRuleCard> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Lucide.Trash2, size: 16, color: cs.error),
+                          // 助手这边只是“不再用这条”，不是删数据，所以不用垃圾桶、
+                          // 不标红：库里的规则原样留着，本地规则也只是从本助手摘掉。
+                          Icon(
+                            Lucide.X,
+                            size: 16,
+                            color: cs.onSurface.withValues(alpha: 0.5),
+                          ),
                           const SizedBox(width: 6),
                           Text(
-                            l10n.assistantRegexDeleteButton,
+                            '移除',
                             style: TextStyle(
-                              color: cs.error,
+                              color: cs.onSurface.withValues(alpha: 0.6),
                               fontWeight: AppFontWeights.emphasis,
                             ),
                           ),

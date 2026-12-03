@@ -199,6 +199,21 @@ class RegexLibraryProvider extends ChangeNotifier {
     await _ruleStore.save(_rules);
   }
 
+  /// 批量删除：列表和磁盘各只动一次，删几十条也不会卡。
+  Future<void> deleteRules(Iterable<String> ids) async {
+    final targets = <String>{
+      for (final id in ids)
+        if (id.isNotEmpty) id,
+    };
+    if (targets.isEmpty) return;
+    final next = _rules.where((rule) => !targets.contains(rule.id)).toList();
+    if (next.length == _rules.length) return;
+    _rules = next;
+    notifyListeners();
+    RegexLibrarySnapshot.update(_rules);
+    await _ruleStore.save(_rules);
+  }
+
   Future<void> clear() async {
     _groups = <RegexLibraryGroup>[];
     _rules = <RegexLibraryRule>[];
