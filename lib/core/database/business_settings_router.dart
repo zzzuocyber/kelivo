@@ -114,6 +114,8 @@ final class BusinessKeyRegistry {
     'composer_quick_symbol_v1',
     'regex_library_groups_v1',
     'regex_library_rules_v1',
+    // 正则库一次性迁移的开关：跟着备份/恢复走，否则恢复旧档后会再搬一次。
+    'regex_library_migrated_v1',
     'moment_book_id_v1',
     'moment_system_prompt_v1',
     'moment_extra_instruction_v1',

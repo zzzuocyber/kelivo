@@ -121,6 +121,13 @@ class Assistant {
   /// 所以助手这边只记 id。执行时先用这些，再用本地的 [regexRules]。
   final List<String> regexLibraryRefs;
 
+  /// 本地正则是否已经被「搬进正则库」过。
+  ///
+  /// 一次性迁移除了全局标记（`regex_library_migrated_v1`）之外，还在每个助手
+  /// 自己身上留一笔：即使全局偏好因为备份恢复、库表重建之类的原因丢了，这个
+  /// 助手也不会被第二次扫走，用户后来手动加的独立规则也不会被“又归类一次”。
+  final bool regexLibraryMigrated;
+
   const Assistant({
     required this.id,
     required this.name,
@@ -173,6 +180,7 @@ class Assistant {
     this.presetMessages = const <PresetMessage>[],
     this.regexRules = const <AssistantRegex>[],
     this.regexLibraryRefs = const <String>[],
+    this.regexLibraryMigrated = false,
   });
 
   Assistant copyWith({
@@ -226,6 +234,7 @@ class Assistant {
     List<PresetMessage>? presetMessages,
     List<AssistantRegex>? regexRules,
     List<String>? regexLibraryRefs,
+    bool? regexLibraryMigrated,
     bool clearChatModel = false,
     bool clearDefaultWorkspaceId = false,
     bool clearSkillIds = false,
@@ -319,6 +328,8 @@ class Assistant {
       presetMessages: presetMessages ?? this.presetMessages,
       regexRules: regexRules ?? this.regexRules,
       regexLibraryRefs: regexLibraryRefs ?? this.regexLibraryRefs,
+      regexLibraryMigrated:
+          regexLibraryMigrated ?? this.regexLibraryMigrated,
     );
   }
 
@@ -375,6 +386,7 @@ class Assistant {
     'presetMessages': PresetMessage.encodeList(presetMessages),
     'regexRules': regexRules.map((e) => e.toJson()).toList(),
     'regexLibraryRefs': regexLibraryRefs,
+    if (regexLibraryMigrated) 'regexLibraryMigrated': true,
   };
 
   static ReasoningRequest? _readReasoning(Object? value) {
@@ -546,6 +558,7 @@ class Assistant {
       }
       return const <String>[];
     })(),
+    regexLibraryMigrated: json['regexLibraryMigrated'] == true,
   );
 
   static String memorySmartAddModeToString(MemorySmartAddMode mode) {

@@ -716,6 +716,10 @@ class AssistantProvider extends ChangeNotifier {
   ];
 
   /// 迁移用：一次把多个助手的本地规则换成库引用，只落一次盘。
+  ///
+  /// 同一笔写入里给助手打上 [Assistant.regexLibraryMigrated]：标记和
+  /// “本地规则已清空”是同一次持久化，任一环节失败都不会留下“搬了一半又
+  /// 被再搬一次”的中间态。
   Future<void> applyRegexLibraryMigration(
     Map<String, List<String>> refsByAssistant,
   ) async {
@@ -728,7 +732,24 @@ class AssistantProvider extends ChangeNotifier {
       _assistants[i] = _assistants[i].copyWith(
         regexRules: const <AssistantRegex>[],
         regexLibraryRefs: List<String>.of(refs),
+        regexLibraryMigrated: true,
       );
+      changed = true;
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _persist();
+  }
+
+  /// 迁移兜底用：只给助手补「已归类」标记，不动规则和引用。
+  Future<void> markRegexLibraryMigrated(Set<String> assistantIds) async {
+    if (!_isLoaded) await loaded;
+    if (assistantIds.isEmpty) return;
+    var changed = false;
+    for (var i = 0; i < _assistants.length; i++) {
+      if (!assistantIds.contains(_assistants[i].id)) continue;
+      if (_assistants[i].regexLibraryMigrated) continue;
+      _assistants[i] = _assistants[i].copyWith(regexLibraryMigrated: true);
       changed = true;
     }
     if (!changed) return;
