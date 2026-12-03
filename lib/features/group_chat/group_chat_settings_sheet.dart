@@ -15,6 +15,7 @@ import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../chat/widgets/conversation_background_sheet.dart';
+import '../chat/widgets/composer_symbol_bar_sheet.dart';
 import '../chat/widgets/reasoning_level_sheet.dart';
 import '../model/widgets/model_select_sheet.dart';
 import '../../../core/providers/world_book_provider.dart';
@@ -365,6 +366,14 @@ class _ExtensionEntrySheet extends StatelessWidget {
                 context,
                 conversationId: conversationId,
               ),
+            ),
+            const SizedBox(height: 4),
+            ToolsSheetRow(
+              key: const ValueKey('extension-composer-symbols-entry'),
+              icon: Lucide.Type,
+              label: '对话快捷符号',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () => showComposerSymbolBarSheet(context),
             ),
             const SizedBox(height: 4),
           ],
