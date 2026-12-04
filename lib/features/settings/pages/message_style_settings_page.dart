@@ -121,8 +121,8 @@ enum _StyleTab {
   ChatBubbleStyleTarget get bubbleTarget => switch (this) {
     _StyleTab.user => ChatBubbleStyleTarget.user,
     _StyleTab.thinkingTool => ChatBubbleStyleTarget.thinkingToolCard,
-    _StyleTab.assistant || _StyleTab.markdown =>
-      ChatBubbleStyleTarget.assistant,
+    _StyleTab.assistant ||
+    _StyleTab.markdown => ChatBubbleStyleTarget.assistant,
   };
 }
 
@@ -273,6 +273,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       }
       await settings.setChatBubbleStyleOverridesFor(tab.bubbleTarget, value);
     }
+
     final editingDark = _isEditingDark;
     final isDefault = style == ChatMessageBackgroundStyle.defaultStyle;
     final previewThemes = _previewThemes(context);
@@ -287,17 +288,11 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
     );
 
     // Three rows with subtitles took a third of the screen on a phone; the
-    // same three choices fit in one segmented row, with the subtitle of the
-    // active choice underneath.
+    // same three choices fit in one segmented row.
     final styleLabels = <String>[
       l10n.displaySettingsPageChatMessageBackgroundDefault,
       l10n.displaySettingsPageChatMessageBackgroundFrosted,
       l10n.displaySettingsPageChatMessageBackgroundSolid,
-    ];
-    final styleSubtitles = <String>[
-      l10n.messageStyleSettingsPageStyleDefaultSubtitle,
-      l10n.messageStyleSettingsPageStyleFrostedSubtitle,
-      l10n.messageStyleSettingsPageStyleSolidSubtitle,
     ];
     // Light/dark used to be its own two-cell segment. It is a single button
     // now: same 40pt height as the style segments beside it, showing the theme
@@ -346,7 +341,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       ],
     );
 
-
     // Takes its height from the layout so a short phone can give the settings
     // list a little more room without ever hiding the preview.
     Widget previewOf(double height) => _PreviewPanel(
@@ -364,10 +358,10 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       thinkingToolOverrides: debugScheme
           ? _draftThinkingTool
           : (customCards
-              ? settings.chatBubbleStyleOverridesFor(
-                  ChatBubbleStyleTarget.thinkingToolCard,
-                )
-              : null),
+                ? settings.chatBubbleStyleOverridesFor(
+                    ChatBubbleStyleTarget.thinkingToolCard,
+                  )
+                : null),
     );
 
     final params = SectionCard(
@@ -580,18 +574,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
               previewOf(previewHeight),
               const SizedBox(height: 10),
               styleRow,
-              const SizedBox(height: 6),
-              Text(
-                styleSubtitles[style.index],
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.3,
-                  color: cs.onSurface.withValues(alpha: 0.52),
-                ),
-              ),
               if (!isDefault) ...[
                 const SizedBox(height: 8),
                 _SegmentedToggle(
@@ -612,20 +594,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                   ],
                   index: tabs.indexOf(tab),
                   onChanged: (index) => setState(() => _tab = tabs[index]),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tab == _StyleTab.markdown
-                      ? l10n.messageStyleMarkdownTabHint
-                      : l10n.messageStyleSettingsPageRoleAssistantHint,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.3,
-                    color: cs.onSurface.withValues(alpha: 0.5),
-                  ),
                 ),
               ],
             ],
@@ -807,7 +775,8 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       add(
         _SwitchRow(
           label: l10n.messageStyleSettingsPageShowAssistantBodyBubble,
-          subtitle: l10n.messageStyleSettingsPageShowAssistantBodyBubbleSubtitle,
+          subtitle:
+              l10n.messageStyleSettingsPageShowAssistantBodyBubbleSubtitle,
           value: settings.assistantBodyBubbleVisible,
           onChanged: settings.setShowAssistantBodyBubble,
         ),
@@ -862,6 +831,8 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
 
   /// Two color rows side by side: the bubble panel owns only three colors, and
   /// stacking them one per row costs a thumb-length of scrolling for nothing.
+  /// A lone row keeps the full width instead of leaving an empty half and a
+  /// divider hanging in mid-air.
   Widget _colorPair(
     BuildContext context, {
     required Widget left,
@@ -873,11 +844,13 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: left),
-          Container(
-            width: 0.6,
-            color: cs.outlineVariant.withValues(alpha: 0.45),
-          ),
-          Expanded(child: right ?? const SizedBox.shrink()),
+          if (right != null) ...[
+            Container(
+              width: 0.6,
+              color: cs.outlineVariant.withValues(alpha: 0.45),
+            ),
+            Expanded(child: right),
+          ],
         ],
       ),
     );
@@ -895,23 +868,17 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
   ) {
     final cs = Theme.of(context).colorScheme;
 
-    Widget row(
-      String label,
-      MarkdownColorSlot slot,
-      Color fallback,
-    ) {
+    Widget row(String label, MarkdownColorSlot slot, Color fallback) {
       final current = settings.markdownColorOverrides.colorFor(
         slot,
         dark: dark,
       );
-      final custom = settings.markdownColorOverrides.hasColor(
-        slot,
-        dark: dark,
-      );
+      final custom = settings.markdownColorOverrides.hasColor(slot, dark: dark);
       return _ColorRow(
         label: label,
         color: current ?? fallback,
         inherited: !custom,
+        compact: true,
         onTap: () => _pickColor(
           context,
           title: label,
@@ -932,15 +899,26 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       String title,
       List<({String label, MarkdownColorSlot slot, Color fallback})> rows,
     ) {
+      // Two colors per row, as in the bubble panel: fifteen full-width rows
+      // would need most of a screen of scrolling for the same information.
+      final children = <Widget>[];
+      for (var i = 0; i < rows.length; i += 2) {
+        if (i > 0) children.add(_iosDivider(context));
+        final next = i + 1 < rows.length ? rows[i + 1] : null;
+        children.add(
+          _colorPair(
+            context,
+            left: row(rows[i].label, rows[i].slot, rows[i].fallback),
+            right: next == null
+                ? null
+                : row(next.label, next.slot, next.fallback),
+          ),
+        );
+      }
       return CollapsibleSectionCard(
         title: title,
         initiallyExpanded: true,
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) _iosDivider(context),
-            row(rows[i].label, rows[i].slot, rows[i].fallback),
-          ],
-        ],
+        children: children,
       );
     }
 
@@ -1396,6 +1374,7 @@ class _ColorRow extends StatelessWidget {
     required this.onTap,
     this.inherited = false,
     this.onReset,
+    this.compact = false,
   });
 
   final String label;
@@ -1408,30 +1387,38 @@ class _ColorRow extends StatelessWidget {
   /// 已经设过时给一个还原入口，回到「跟随主题」。
   final VoidCallback? onReset;
 
+  /// 半宽两列时收紧内边距、字号与色块，免得标签被挤成省略号。
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final swatch = compact ? 24.0 : 28.0;
     return IosCardPress(
       onTap: onTap,
       borderRadius: BorderRadius.zero,
       padding: EdgeInsets.zero,
       baseColor: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(11, 10, 8, 10)
+            : const EdgeInsets.fromLTRB(14, 11, 12, 11),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: compact ? 14 : 15,
                   color: cs.onSurface.withValues(alpha: 0.9),
                 ),
               ),
             ),
             if (onReset != null)
               Padding(
-                padding: const EdgeInsets.only(right: 4),
+                padding: EdgeInsets.only(right: compact ? 2 : 4),
                 child: InkResponse(
                   onTap: onReset,
                   radius: 16,
@@ -1439,15 +1426,15 @@ class _ColorRow extends StatelessWidget {
                     padding: const EdgeInsets.all(4),
                     child: Icon(
                       Lucide.RotateCcw,
-                      size: 16,
+                      size: compact ? 14 : 16,
                       color: cs.onSurface.withValues(alpha: 0.45),
                     ),
                   ),
                 ),
               ),
             Container(
-              width: 28,
-              height: 28,
+              width: swatch,
+              height: swatch,
               decoration: BoxDecoration(
                 color: inherited ? Colors.transparent : color,
                 shape: BoxShape.circle,
@@ -1461,7 +1448,7 @@ class _ColorRow extends StatelessWidget {
               child: inherited
                   ? Icon(
                       Lucide.Minus,
-                      size: 14,
+                      size: compact ? 12 : 14,
                       color: cs.onSurface.withValues(alpha: 0.35),
                     )
                   : null,
@@ -1662,11 +1649,7 @@ class _MarkdownPreview extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // 和聊天里同一套装配逻辑，预览看到的就是真实效果。
     final md = mapMarkdownTheme(context, settings, null);
-    final prose = TextStyle(
-      fontSize: 11.5,
-      height: 1.45,
-      color: cs.onSurface,
-    );
+    final prose = TextStyle(fontSize: 11.5, height: 1.45, color: cs.onSurface);
     Color inkOn(Color background) =>
         background.computeLuminance() > .5 ? Colors.black : Colors.white;
 
@@ -1839,10 +1822,7 @@ class _MarkdownPreview extends StatelessWidget {
                           '  print("hi");',
                           style: md.code.text.copyWith(fontSize: 10.5),
                         ),
-                        Text(
-                          '}',
-                          style: md.code.text.copyWith(fontSize: 10.5),
-                        ),
+                        Text('}', style: md.code.text.copyWith(fontSize: 10.5)),
                       ],
                     ),
                   ),
