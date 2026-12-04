@@ -136,10 +136,6 @@ class MessageStyleSettingsBody extends StatefulWidget {
 
 class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
   bool? _editingDark;
-
-  /// Whether the pinned header's layout card is open. Expanded it can outgrow
-  /// a short phone, so the header switches to an internally scrolling box.
-  bool _layoutExpanded = false;
   _StyleTab _tab = _StyleTab.assistant;
   ThemeData? _cachedLightTheme;
   ThemeData? _cachedDarkTheme;
@@ -303,85 +299,53 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
       l10n.messageStyleSettingsPageStyleFrostedSubtitle,
       l10n.messageStyleSettingsPageStyleSolidSubtitle,
     ];
-    final stylePicker = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SegmentedToggle(
-          segments: <({String label, IconData? icon})>[
-            for (final label in styleLabels) (label: label, icon: null),
-          ],
-          index: style.index,
-          onChanged: (index) => settings.setChatMessageBackgroundStyle(
-            ChatMessageBackgroundStyle.values[index],
+    // Light/dark used to be its own two-cell segment. It is a single button
+    // now: same 40pt height as the style segments beside it, showing the theme
+    // being edited, and one tap flips to the other.
+    final themeToggle = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Haptics.soft();
+        setState(() => _editingDark = !editingDark);
+      },
+      child: Container(
+        width: 48,
+        height: 40,
+        decoration: BoxDecoration(
+          color: context.appColors.surfaceCard,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.appColors.hairline, width: 0.6),
+        ),
+        alignment: Alignment.center,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 160),
+          child: Icon(
+            editingDark ? Lucide.Moon : Lucide.Sun,
+            key: ValueKey<bool>(editingDark),
+            size: 18,
+            color: cs.onSurface.withValues(alpha: 0.85),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          styleSubtitles[style.index],
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.3,
-            color: cs.onSurface.withValues(alpha: 0.52),
+      ),
+    );
+    final styleRow = Row(
+      children: [
+        themeToggle,
+        const SizedBox(width: 8),
+        Expanded(
+          child: _SegmentedToggle(
+            segments: <({String label, IconData? icon})>[
+              for (final label in styleLabels) (label: label, icon: null),
+            ],
+            index: style.index,
+            onChanged: (index) => settings.setChatMessageBackgroundStyle(
+              ChatMessageBackgroundStyle.values[index],
+            ),
           ),
         ),
       ],
     );
 
-    final layoutCard = SectionCard(
-      children: [
-        if (!isDefault)
-          _SwitchRow(
-            label: l10n.messageStyleSettingsPageShowAssistantBodyBubble,
-            subtitle:
-                l10n.messageStyleSettingsPageShowAssistantBodyBubbleSubtitle,
-            value: settings.assistantBodyBubbleVisible,
-            onChanged: settings.setShowAssistantBodyBubble,
-          ),
-        if (settings.assistantBubbleLayoutEnabled) ...[
-          if (!isDefault) _iosDivider(context),
-          _SwitchRow(
-            label: l10n.messageStyleSettingsPageAssistantFitContent,
-            subtitle: l10n.messageStyleSettingsPageAssistantFitContentSubtitle,
-            value: settings.assistantBubbleFitContent,
-            onChanged: settings.setAssistantBubbleFitContent,
-          ),
-          _iosDivider(context),
-          _SwitchRow(
-            label: l10n.messageStyleSettingsPageAssistantSplitParagraphs,
-            subtitle:
-                l10n.messageStyleSettingsPageAssistantSplitParagraphsSubtitle,
-            value: settings.assistantBubbleSplitParagraphs,
-            onChanged: settings.setAssistantBubbleSplitParagraphs,
-          ),
-        ],
-        if (settings.canCustomizeThinkingToolCards) ...[
-          _iosDivider(context),
-          _SwitchRow(
-            label: l10n.messageStyleSettingsPageCustomizeThinkingToolCards,
-            subtitle:
-                l10n.messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle,
-            value: customCards,
-            onChanged: (enabled) async {
-              if (enabled) {
-                setState(() => _tab = _StyleTab.thinkingTool);
-              }
-              await settings.setCustomizeThinkingToolCards(enabled);
-            },
-          ),
-        ],
-        if (!isDefault) _iosDivider(context),
-        _SwitchRow(
-          label: l10n.messageStyleMarkdownSwitch,
-          subtitle: l10n.messageStyleMarkdownSwitchSubtitle,
-          value: markdownOn,
-          onChanged: (enabled) async {
-            if (enabled) setState(() => _tab = _StyleTab.markdown);
-            await settings.setCustomizeMarkdownColors(enabled);
-          },
-        ),
-      ],
-    );
 
     // Takes its height from the layout so a short phone can give the settings
     // list a little more room without ever hiding the preview.
@@ -570,31 +534,64 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                           .clamp(140.0, 190.0)
                           .toDouble()
               : (markdownPreview ? 240.0 : 190.0);
-          // Header stays put while the colour panel scrolls underneath it.
+          // One pinned entry replaces the five layout switches: inline they
+          // were taller than a short phone, which forced the header to scroll
+          // inside itself. They live in a sheet now instead.
           final fixedHeader = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              CollapsibleSectionCard(
-                title: l10n.messageStyleBubbleLayoutTitle,
-                initiallyExpanded: false,
-                onToggle: (expanded) =>
-                    setState(() => _layoutExpanded = expanded),
-                children: layoutCard.children ?? const <Widget>[],
+              SectionCard(
+                padding: EdgeInsets.zero,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showMessageLayoutSheet(context),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Lucide.SlidersHorizontal,
+                          size: 18,
+                          color: cs.onSurface,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.messageStyleBubbleLayoutTitle,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFontWeights.semibold,
+                              color: cs.onSurface.withValues(alpha: 0.9),
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Lucide.ChevronRight,
+                          size: 16,
+                          color: cs.onSurface.withValues(alpha: 0.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
-              stylePicker,
-              const SizedBox(height: 10),
-              _SegmentedToggle(
-                segments: [
-                  (label: l10n.messageStyleSettingsPageLight, icon: Lucide.Sun),
-                  (label: l10n.messageStyleSettingsPageDark, icon: Lucide.Moon),
-                ],
-                index: editingDark ? 1 : 0,
-                onChanged: (index) => setState(() => _editingDark = index == 1),
-              ),
-              const SizedBox(height: 8),
               previewOf(previewHeight),
+              const SizedBox(height: 10),
+              styleRow,
+              const SizedBox(height: 6),
+              Text(
+                styleSubtitles[style.index],
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.3,
+                  color: cs.onSurface.withValues(alpha: 0.52),
+                ),
+              ),
               if (!isDefault) ...[
                 const SizedBox(height: 8),
                 _SegmentedToggle(
@@ -634,32 +631,24 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             ],
           );
 
-          // Expanded, the five switches alone are taller than a short phone.
-          // Cap the header and let it scroll inside instead of pushing the
-          // colour panel completely off the screen.
-          final headerMax = constraints.hasBoundedHeight
-              ? (constraints.maxHeight - 140).clamp(
-                  220.0,
-                  constraints.maxHeight,
-                ).toDouble()
-              : double.infinity;
-
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: _layoutExpanded
-                    ? ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: headerMax),
-                        child: SingleChildScrollView(child: fixedHeader),
-                      )
-                    : fixedHeader,
+                child: fixedHeader,
               ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   child: Column(
                     children: [
+                      // Saved schemes sit above the detail panel: they are the
+                      // fastest way to try a palette before tuning numbers.
+                      BubbleSchemeSection(
+                        collapsible: true,
+                        onEditScheme: (scheme) => loadSchemeForEditing(scheme),
+                      ),
+                      const SizedBox(height: 12),
                       if (isDefault) ...[
                         if (markdownOn) ...[
                           ..._buildMarkdownCards(
@@ -719,10 +708,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                           children: params.children ?? const <Widget>[],
                         ),
                       ],
-                      const SizedBox(height: 12),
-                      BubbleSchemeSection(
-                        onEditScheme: (scheme) => loadSchemeForEditing(scheme),
-                      ),
                     ],
                   ),
                 ),
@@ -732,6 +717,147 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         },
       ),
     );
+  }
+
+  /// The layout switches live in a sheet instead of the page: keeping all five
+  /// inline needed more height than a short phone has, and the alternatives
+  /// were an inner scroll or an overflow band.
+  Future<void> showMessageLayoutSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.overlaySurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      isScrollControlled: true,
+      builder: (_) => Consumer<SettingsProvider>(
+        builder: (ctx, settings, _) {
+          final l10n = AppLocalizations.of(ctx)!;
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.messageStyleBubbleLayoutTitle,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: AppFontWeights.semibold,
+                              color: Theme.of(ctx).colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        IosIconButton(
+                          icon: Lucide.X,
+                          tooltip: MaterialLocalizations.of(
+                            ctx,
+                          ).closeButtonTooltip,
+                          onTap: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                      child: SectionCard(
+                        children: _layoutSwitches(ctx, settings),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Builds the five switches from the *live* settings value so a tap inside
+  /// the sheet flips the row immediately. Dividers are inserted between
+  /// visible rows only, so no combination starts or ends with a hairline.
+  List<Widget> _layoutSwitches(
+    BuildContext context,
+    SettingsProvider settings,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDefault =
+        settings.chatMessageBackgroundStyle ==
+        ChatMessageBackgroundStyle.defaultStyle;
+    final customCards =
+        settings.canCustomizeThinkingToolCards &&
+        settings.customizeThinkingToolCards;
+    final rows = <Widget>[];
+    void add(Widget row) {
+      if (rows.isNotEmpty) rows.add(_iosDivider(context));
+      rows.add(row);
+    }
+
+    if (!isDefault) {
+      add(
+        _SwitchRow(
+          label: l10n.messageStyleSettingsPageShowAssistantBodyBubble,
+          subtitle: l10n.messageStyleSettingsPageShowAssistantBodyBubbleSubtitle,
+          value: settings.assistantBodyBubbleVisible,
+          onChanged: settings.setShowAssistantBodyBubble,
+        ),
+      );
+    }
+    if (settings.assistantBubbleLayoutEnabled) {
+      add(
+        _SwitchRow(
+          label: l10n.messageStyleSettingsPageAssistantFitContent,
+          subtitle: l10n.messageStyleSettingsPageAssistantFitContentSubtitle,
+          value: settings.assistantBubbleFitContent,
+          onChanged: settings.setAssistantBubbleFitContent,
+        ),
+      );
+      add(
+        _SwitchRow(
+          label: l10n.messageStyleSettingsPageAssistantSplitParagraphs,
+          subtitle:
+              l10n.messageStyleSettingsPageAssistantSplitParagraphsSubtitle,
+          value: settings.assistantBubbleSplitParagraphs,
+          onChanged: settings.setAssistantBubbleSplitParagraphs,
+        ),
+      );
+    }
+    if (settings.canCustomizeThinkingToolCards) {
+      add(
+        _SwitchRow(
+          label: l10n.messageStyleSettingsPageCustomizeThinkingToolCards,
+          subtitle:
+              l10n.messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle,
+          value: customCards,
+          onChanged: (enabled) async {
+            if (enabled) setState(() => _tab = _StyleTab.thinkingTool);
+            await settings.setCustomizeThinkingToolCards(enabled);
+          },
+        ),
+      );
+    }
+    add(
+      _SwitchRow(
+        label: l10n.messageStyleMarkdownSwitch,
+        subtitle: l10n.messageStyleMarkdownSwitchSubtitle,
+        value: settings.customizeMarkdownColors,
+        onChanged: (enabled) async {
+          if (enabled) setState(() => _tab = _StyleTab.markdown);
+          await settings.setCustomizeMarkdownColors(enabled);
+        },
+      ),
+    );
+    return rows;
   }
 
   /// Two color rows side by side: the bubble panel owns only three colors, and

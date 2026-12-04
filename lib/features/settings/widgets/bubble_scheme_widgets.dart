@@ -19,6 +19,7 @@ class CollapsibleSectionCard extends StatefulWidget {
   const CollapsibleSectionCard({
     super.key,
     required this.title,
+    this.icon = Lucide.SlidersHorizontal,
     this.initiallyExpanded = false,
     this.trailing,
     this.onToggle,
@@ -26,6 +27,7 @@ class CollapsibleSectionCard extends StatefulWidget {
   });
 
   final String title;
+  final IconData icon;
   final bool initiallyExpanded;
   final List<Widget>? trailing;
 
@@ -64,7 +66,7 @@ class _CollapsibleSectionCardState extends State<CollapsibleSectionCard> {
                   },
                   child: Row(
                     children: [
-                      Icon(Lucide.SlidersHorizontal, size: 18, color: cs.onSurface),
+                      Icon(widget.icon, size: 18, color: cs.onSurface),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -97,17 +99,71 @@ class _CollapsibleSectionCardState extends State<CollapsibleSectionCard> {
 
 /// Saved bubble color schemes library, styled after the custom themes section.
 class BubbleSchemeSection extends StatelessWidget {
-  const BubbleSchemeSection({super.key, this.onEditScheme});
+  const BubbleSchemeSection({
+    super.key,
+    this.onEditScheme,
+    this.collapsible = false,
+  });
 
   /// Called when the pencil action is tapped: load the scheme's values into
   /// the bubble-detail panel for editing.
   final void Function(BubbleColorScheme scheme)? onEditScheme;
+
+  /// Fold the library into a collapsible card. The message style page keeps a
+  /// tall pinned header, so the scheme list folds away when not in use.
+  final bool collapsible;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = context.watch<SettingsProvider>();
     final schemes = settings.bubbleColorSchemes;
+    final actions = <Widget>[
+      _headerAction(
+        context,
+        icon: Lucide.Plus,
+        tooltip: l10n.bubbleSchemeNew,
+        onTap: () => showBubbleSchemeEditor(context),
+      ),
+      _headerAction(
+        context,
+        icon: Lucide.Download,
+        tooltip: l10n.bubbleSchemeImport,
+        onTap: () => showBubbleSchemeImportDialog(context),
+      ),
+      _headerAction(
+        context,
+        icon: Lucide.Share2,
+        tooltip: l10n.bubbleSchemeExportAll,
+        onTap: () => _exportAll(context, settings),
+      ),
+    ];
+    final rows = <Widget>[
+      for (int i = 0; i < schemes.length; i++) ...[
+        _schemeRow(context, schemes[i]),
+        if (i != schemes.length - 1) _divider(context),
+      ],
+    ];
+    final emptyHint = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Text(
+        l10n.bubbleSchemeEmptyHint,
+        style: TextStyle(
+          fontSize: 13,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+        ),
+      ),
+    );
+
+    if (collapsible) {
+      return CollapsibleSectionCard(
+        title: l10n.bubbleSchemeSectionTitle,
+        icon: Lucide.Palette,
+        initiallyExpanded: true,
+        trailing: actions,
+        children: [if (schemes.isEmpty) emptyHint else ...rows],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,49 +171,9 @@ class BubbleSchemeSection extends StatelessWidget {
         _sectionHeader(
           context,
           title: l10n.bubbleSchemeSectionTitle,
-          actions: [
-            _headerAction(
-              context,
-              icon: Lucide.Plus,
-              tooltip: l10n.bubbleSchemeNew,
-              onTap: () => showBubbleSchemeEditor(context),
-            ),
-            _headerAction(
-              context,
-              icon: Lucide.Download,
-              tooltip: l10n.bubbleSchemeImport,
-              onTap: () => showBubbleSchemeImportDialog(context),
-            ),
-            _headerAction(
-              context,
-              icon: Lucide.Share2,
-              tooltip: l10n.bubbleSchemeExportAll,
-              onTap: () => _exportAll(context, settings),
-            ),
-          ],
+          actions: actions,
         ),
-        if (schemes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Text(
-              l10n.bubbleSchemeEmptyHint,
-              style: TextStyle(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurface.withValues(
-                  alpha: 0.6,
-                ),
-              ),
-            ),
-          )
-        else
-          SectionCard(
-            children: [
-              for (int i = 0; i < schemes.length; i++) ...[
-                _schemeRow(context, schemes[i]),
-                if (i != schemes.length - 1) _divider(context),
-              ],
-            ],
-          ),
+        if (schemes.isEmpty) emptyHint else SectionCard(children: rows),
       ],
     );
   }
