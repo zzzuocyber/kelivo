@@ -2094,51 +2094,6 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
               ),
             ],
           ),
-          _header(context, l10n.displaySettingsGroupSidebarList),
-          SectionCard(
-            children: [
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Calendar,
-                label: l10n.displaySettingsPageShowChatListDateTitle,
-                value: sp.showChatListDate,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setShowChatListDate(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.panelLeft,
-                label:
-                    l10n.displaySettingsPageKeepSidebarOpenOnAssistantTapTitle,
-                value: sp.keepSidebarOpenOnAssistantTap,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setKeepSidebarOpenOnAssistantTap(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.ListTree,
-                label: l10n.displaySettingsPageKeepSidebarOpenOnTopicTapTitle,
-                value: sp.keepSidebarOpenOnTopicTap,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setKeepSidebarOpenOnTopicTap(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.UnfoldVertical,
-                label: l10n
-                    .displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle,
-                value: sp.keepAssistantListExpandedOnSidebarClose,
-                onChanged: (v) => context
-                    .read<SettingsProvider>()
-                    .setKeepAssistantListExpandedOnSidebarClose(v),
-              ),
-            ],
-          ),
           _header(context, l10n.displaySettingsGroupInputAttachments),
           SectionCard(
             children: [

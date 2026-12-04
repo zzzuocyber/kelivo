@@ -16,6 +16,7 @@ enum SettingsSearchDestination {
   tokenUsage,
   rendering,
   behavior,
+  sidebar,
   image,
   messageStyle,
   autoRetry,
@@ -60,6 +61,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
       l.displaySettingsPageRenderingSettingsTitle,
     SettingsSearchDestination.behavior =>
       l.displaySettingsPageBehaviorStartupTitle,
+    SettingsSearchDestination.sidebar => l.sidebarSettingsTitle,
     SettingsSearchDestination.image => l.imageSettingsPageTitle,
     SettingsSearchDestination.messageStyle => l.messageStyleSettingsPageTitle,
     SettingsSearchDestination.autoRetry => l.settingsPageAutoRetry,
@@ -102,6 +104,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.tokenUsage => LucideIcons.calculator,
     SettingsSearchDestination.rendering => LucideIcons.textInitial,
     SettingsSearchDestination.behavior => LucideIcons.settings2,
+    SettingsSearchDestination.sidebar => LucideIcons.panelLeft,
     SettingsSearchDestination.image => LucideIcons.image,
     SettingsSearchDestination.messageStyle => LucideIcons.messageSquare,
     SettingsSearchDestination.autoRetry => LucideIcons.refreshCw,
@@ -140,6 +143,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.tokenUsage ||
     SettingsSearchDestination.rendering ||
     SettingsSearchDestination.behavior ||
+    SettingsSearchDestination.sidebar ||
     SettingsSearchDestination.image ||
     SettingsSearchDestination.messageStyle ||
     SettingsSearchDestination.autoRetry ||
@@ -837,27 +841,29 @@ class SettingsSearchIndex {
     );
     add(
       'displaySettingsPageShowChatListDateTitle',
-      SettingsSearchDestination.behavior,
+      desktop
+          ? SettingsSearchDestination.behavior
+          : SettingsSearchDestination.sidebar,
       (l) => l.displaySettingsPageShowChatListDateTitle,
     );
     if (!desktop) {
       add(
         'displaySettingsPageKeepSidebarOpenOnAssistantTapTitle',
-        SettingsSearchDestination.behavior,
+        SettingsSearchDestination.sidebar,
         (l) => l.displaySettingsPageKeepSidebarOpenOnAssistantTapTitle,
       );
     }
     if (!desktop) {
       add(
         'displaySettingsPageKeepSidebarOpenOnTopicTapTitle',
-        SettingsSearchDestination.behavior,
+        SettingsSearchDestination.sidebar,
         (l) => l.displaySettingsPageKeepSidebarOpenOnTopicTapTitle,
       );
     }
     if (!desktop) {
       add(
         'displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle',
-        SettingsSearchDestination.behavior,
+        SettingsSearchDestination.sidebar,
         (l) =>
             l.displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle,
       );

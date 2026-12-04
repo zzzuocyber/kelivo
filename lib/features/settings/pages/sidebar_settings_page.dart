@@ -158,6 +158,20 @@ class SidebarSettingsPage extends StatelessWidget {
                 ),
                 const IosRowDivider(indent: 12),
                 IosSwitchRow(
+                  label: l10n.displaySettingsPageKeepSidebarOpenOnTopicTapTitle,
+                  value: settings.keepSidebarOpenOnTopicTap,
+                  onChanged: settings.setKeepSidebarOpenOnTopicTap,
+                ),
+                const IosRowDivider(indent: 12),
+                IosSwitchRow(
+                  label: l10n
+                      .displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle,
+                  value: settings.keepAssistantListExpandedOnSidebarClose,
+                  onChanged:
+                      settings.setKeepAssistantListExpandedOnSidebarClose,
+                ),
+                const IosRowDivider(indent: 12),
+                IosSwitchRow(
                   label: l10n.displaySettingsPageNewChatOnAssistantSwitchTitle,
                   value: settings.newChatOnAssistantSwitch,
                   onChanged: settings.setNewChatOnAssistantSwitch,
@@ -203,6 +217,12 @@ class SidebarSettingsPage extends StatelessWidget {
                   subtitle: l10n.sidebarShowCustomizeInMoreHint,
                   value: settings.showSidebarCustomizeInMore,
                   onChanged: settings.setShowSidebarCustomizeInMore,
+                ),
+                const IosRowDivider(indent: 12),
+                IosSwitchRow(
+                  label: l10n.displaySettingsPageShowChatListDateTitle,
+                  value: settings.showChatListDate,
+                  onChanged: settings.setShowChatListDate,
                 ),
               ],
             ),
