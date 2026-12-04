@@ -55857,6 +55857,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       'macOS 拒絕存取備份密碼。如果出現系統提示，請允許 Kelivo 存取。你也可以在「鑰匙串存取」中檢查預設鑰匙串和備份密碼項目的權限。';
 
   @override
+  String get messageStyleBubbleLayoutTitle => '气泡布局';
+
+  @override
   String get messageStyleBubbleParamsTitle => '气泡详细设置';
 
   @override

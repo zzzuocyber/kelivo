@@ -18521,6 +18521,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'macOS yedek parolasına erişimi reddetti. Bir sistem istemi görünürse Kelivo\'nun erişmesine izin verin. Ayrıca Anahtar Zinciri Erişimi\'nde varsayılan anahtar zincirini ve parola öğesinin izinlerini kontrol edebilirsiniz.';
 
   @override
+  String get messageStyleBubbleLayoutTitle => 'Bubble layout';
+
+  @override
   String get messageStyleBubbleParamsTitle => '气泡详细设置';
 
   @override

@@ -18737,6 +18737,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'macOS запретила доступ к паролю резервной копии. Если появится системный запрос, разрешите Kelivo доступ к нему. Также можно проверить связку ключей по умолчанию и разрешения элемента пароля в «Связке ключей».';
 
   @override
+  String get messageStyleBubbleLayoutTitle => 'Bubble layout';
+
+  @override
   String get messageStyleBubbleParamsTitle => '气泡详细设置';
 
   @override

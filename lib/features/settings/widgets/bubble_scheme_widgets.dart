@@ -21,12 +21,17 @@ class CollapsibleSectionCard extends StatefulWidget {
     required this.title,
     this.initiallyExpanded = false,
     this.trailing,
+    this.onToggle,
     required this.children,
   });
 
   final String title;
   final bool initiallyExpanded;
   final List<Widget>? trailing;
+
+  /// Notifies the owner when the body is expanded or collapsed, so callers
+  /// that keep this card in a fixed header can reserve the extra height.
+  final ValueChanged<bool>? onToggle;
   final List<Widget> children;
 
   @override
@@ -53,7 +58,10 @@ class _CollapsibleSectionCardState extends State<CollapsibleSectionCard> {
                   borderRadius: BorderRadius.zero,
                   pressedBlendStrength: 0,
                   pressedScale: 1,
-                  onTap: () => setState(() => _expanded = !_expanded),
+                  onTap: () {
+                    setState(() => _expanded = !_expanded);
+                    widget.onToggle?.call(_expanded);
+                  },
                   child: Row(
                     children: [
                       Icon(Lucide.SlidersHorizontal, size: 18, color: cs.onSurface),

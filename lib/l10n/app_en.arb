@@ -23722,6 +23722,7 @@
   "@backupMacKeychainAccessDenied": {
     "description": "Backup password error when macOS denied access even though the default keychain was reported unlocked. Covers access denied by item permissions or an unusable login keychain without assuming that the user cancelled."
   },
+  "messageStyleBubbleLayoutTitle": "Bubble layout",
   "messageStyleBubbleParamsTitle": "气泡详细设置",
   "@messageStyleBubbleParamsTitle": {
     "description": "UI text for messageStyleBubbleParamsTitle in the bubble color scheme feature."

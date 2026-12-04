@@ -136,6 +136,10 @@ class MessageStyleSettingsBody extends StatefulWidget {
 
 class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
   bool? _editingDark;
+
+  /// Whether the pinned header's layout card is open. Expanded it can outgrow
+  /// a short phone, so the header switches to an internally scrolling box.
+  bool _layoutExpanded = false;
   _StyleTab _tab = _StyleTab.assistant;
   ThemeData? _cachedLightTheme;
   ThemeData? _cachedDarkTheme;
@@ -404,6 +408,65 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
 
     final params = SectionCard(
       children: [
+        _colorPair(
+          context,
+          left: _ColorRow(
+            label: l10n.messageStyleSettingsPageBackgroundColor,
+            color: resolved.background.withValues(alpha: 1),
+            onTap: () => _pickColor(
+              context,
+              title: l10n.messageStyleSettingsPageBackgroundColor,
+              initial: resolved.background.withValues(alpha: 1),
+              onPicked: (color) {
+                final argb = _opaqueArgb(color);
+                updateOverrides(
+                  editingDark
+                      ? overrides.copyWith(backgroundArgbDark: () => argb)
+                      : overrides.copyWith(backgroundArgbLight: () => argb),
+                );
+              },
+            ),
+          ),
+          right: _ColorRow(
+            label: l10n.messageStyleSettingsPageBorderColor,
+            color: resolved.border.withValues(alpha: 1),
+            onTap: () => _pickColor(
+              context,
+              title: l10n.messageStyleSettingsPageBorderColor,
+              initial: resolved.border.withValues(alpha: 1),
+              onPicked: (color) {
+                final argb = _opaqueArgb(color);
+                updateOverrides(
+                  editingDark
+                      ? overrides.copyWith(borderArgbDark: () => argb)
+                      : overrides.copyWith(borderArgbLight: () => argb),
+                );
+              },
+            ),
+          ),
+        ),
+        _iosDivider(context, indent: 14),
+        _colorPair(
+          context,
+          left: _ColorRow(
+            label: l10n.messageStyleSettingsPageTextColor,
+            color: resolved.text.withValues(alpha: 1),
+            onTap: () => _pickColor(
+              context,
+              title: l10n.messageStyleSettingsPageTextColor,
+              initial: resolved.text.withValues(alpha: 1),
+              onPicked: (color) {
+                final argb = _opaqueArgb(color);
+                updateOverrides(
+                  editingDark
+                      ? overrides.copyWith(textArgbDark: () => argb)
+                      : overrides.copyWith(textArgbLight: () => argb),
+                );
+              },
+            ),
+          ),
+        ),
+        _iosDivider(context, indent: 14),
         if (style == ChatMessageBackgroundStyle.frosted) ...[
           _SliderRow(
             label: l10n.messageStyleSettingsPageBlur,
@@ -430,24 +493,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
           ),
           _iosDivider(context, indent: 14),
         ],
-        _ColorRow(
-          label: l10n.messageStyleSettingsPageBackgroundColor,
-          color: resolved.background.withValues(alpha: 1),
-          onTap: () => _pickColor(
-            context,
-            title: l10n.messageStyleSettingsPageBackgroundColor,
-            initial: resolved.background.withValues(alpha: 1),
-            onPicked: (color) {
-              final argb = _opaqueArgb(color);
-              updateOverrides(
-                editingDark
-                    ? overrides.copyWith(backgroundArgbDark: () => argb)
-                    : overrides.copyWith(backgroundArgbLight: () => argb),
-              );
-            },
-          ),
-        ),
-        _iosDivider(context, indent: 14),
         _SliderRow(
           label: l10n.messageStyleSettingsPageBackgroundOpacity,
           valueText: '${((_styleOpacity(style, overrides) * 100).round())}%',
@@ -462,24 +507,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                 style == ChatMessageBackgroundStyle.frosted
                     ? overrides.copyWith(frostedOpacity: () => opacity)
                     : overrides.copyWith(solidOpacity: () => opacity),
-              );
-            },
-          ),
-        ),
-        _iosDivider(context, indent: 14),
-        _ColorRow(
-          label: l10n.messageStyleSettingsPageBorderColor,
-          color: resolved.border.withValues(alpha: 1),
-          onTap: () => _pickColor(
-            context,
-            title: l10n.messageStyleSettingsPageBorderColor,
-            initial: resolved.border.withValues(alpha: 1),
-            onPicked: (color) {
-              final argb = _opaqueArgb(color);
-              updateOverrides(
-                editingDark
-                    ? overrides.copyWith(borderArgbDark: () => argb)
-                    : overrides.copyWith(borderArgbLight: () => argb),
               );
             },
           ),
@@ -514,24 +541,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
           ),
         ),
         _iosDivider(context, indent: 14),
-        _ColorRow(
-          label: l10n.messageStyleSettingsPageTextColor,
-          color: resolved.text.withValues(alpha: 1),
-          onTap: () => _pickColor(
-            context,
-            title: l10n.messageStyleSettingsPageTextColor,
-            initial: resolved.text.withValues(alpha: 1),
-            onPicked: (color) {
-              final argb = _opaqueArgb(color);
-              updateOverrides(
-                editingDark
-                    ? overrides.copyWith(textArgbDark: () => argb)
-                    : overrides.copyWith(textArgbLight: () => argb),
-              );
-            },
-          ),
-        ),
-        _iosDivider(context, indent: 14),
         _SliderRow(
           label: l10n.messageStyleSettingsPageCornerRadius,
           valueText: resolved.radius.round().toString(),
@@ -561,93 +570,108 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                           .clamp(140.0, 190.0)
                           .toDouble()
               : (markdownPreview ? 240.0 : 190.0);
+          // Header stays put while the colour panel scrolls underneath it.
+          final fixedHeader = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CollapsibleSectionCard(
+                title: l10n.messageStyleBubbleLayoutTitle,
+                initiallyExpanded: false,
+                onToggle: (expanded) =>
+                    setState(() => _layoutExpanded = expanded),
+                children: layoutCard.children ?? const <Widget>[],
+              ),
+              const SizedBox(height: 12),
+              stylePicker,
+              const SizedBox(height: 10),
+              _SegmentedToggle(
+                segments: [
+                  (label: l10n.messageStyleSettingsPageLight, icon: Lucide.Sun),
+                  (label: l10n.messageStyleSettingsPageDark, icon: Lucide.Moon),
+                ],
+                index: editingDark ? 1 : 0,
+                onChanged: (index) => setState(() => _editingDark = index == 1),
+              ),
+              const SizedBox(height: 8),
+              previewOf(previewHeight),
+              if (!isDefault) ...[
+                const SizedBox(height: 8),
+                _SegmentedToggle(
+                  segments: [
+                    for (final option in tabs)
+                      (
+                        label: switch (option) {
+                          _StyleTab.user =>
+                            l10n.messageStyleSettingsPageRoleUser,
+                          _StyleTab.assistant =>
+                            l10n.messageStyleSettingsPageRoleAssistant,
+                          _StyleTab.thinkingTool =>
+                            l10n.messageStyleSettingsPageRoleThinkingTool,
+                          _StyleTab.markdown => l10n.messageStyleMarkdownTab,
+                        },
+                        icon: null,
+                      ),
+                  ],
+                  index: tabs.indexOf(tab),
+                  onChanged: (index) => setState(() => _tab = tabs[index]),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tab == _StyleTab.markdown
+                      ? l10n.messageStyleMarkdownTabHint
+                      : l10n.messageStyleSettingsPageRoleAssistantHint,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.3,
+                    color: cs.onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ],
+          );
+
+          // Expanded, the five switches alone are taller than a short phone.
+          // Cap the header and let it scroll inside instead of pushing the
+          // colour panel completely off the screen.
+          final headerMax = constraints.hasBoundedHeight
+              ? (constraints.maxHeight - 140).clamp(
+                  220.0,
+                  constraints.maxHeight,
+                ).toDouble()
+              : double.infinity;
+
           return Column(
             children: [
-              // The preview sits outside the scroll view: it is the only
-              // feedback these settings have, and on a phone it would otherwise
-              // scroll out of sight before the first slider is reached.
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    previewOf(previewHeight),
-                    const SizedBox(height: 8),
-                    _SegmentedToggle(
-                      segments: [
-                        (
-                          label: l10n.messageStyleSettingsPageLight,
-                          icon: Lucide.Sun,
-                        ),
-                        (
-                          label: l10n.messageStyleSettingsPageDark,
-                          icon: Lucide.Moon,
-                        ),
-                      ],
-                      index: editingDark ? 1 : 0,
-                      onChanged: (index) =>
-                          setState(() => _editingDark = index == 1),
-                    ),
-                    if (!isDefault) ...[
-                      const SizedBox(height: 8),
-                      _SegmentedToggle(
-                        segments: [
-                          for (final option in tabs)
-                            (
-                              label: switch (option) {
-                                _StyleTab.user =>
-                                  l10n.messageStyleSettingsPageRoleUser,
-                                _StyleTab.assistant =>
-                                  l10n.messageStyleSettingsPageRoleAssistant,
-                                _StyleTab.thinkingTool =>
-                                  l10n.messageStyleSettingsPageRoleThinkingTool,
-                                _StyleTab.markdown => l10n.messageStyleMarkdownTab,
-                              },
-                              icon: null,
-                            ),
-                        ],
-                        index: tabs.indexOf(tab),
-                        onChanged: (index) =>
-                            setState(() => _tab = tabs[index]),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        tab == _StyleTab.markdown
-                            ? l10n.messageStyleMarkdownTabHint
-                            : l10n.messageStyleSettingsPageRoleAssistantHint,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.3,
-                          color: cs.onSurface.withValues(alpha: 0.5),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                child: _layoutExpanded
+                    ? ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: headerMax),
+                        child: SingleChildScrollView(child: fixedHeader),
+                      )
+                    : fixedHeader,
               ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   child: Column(
                     children: [
-                      stylePicker,
-                      const SizedBox(height: 12),
-                      layoutCard,
                       if (isDefault) ...[
                         if (markdownOn) ...[
-                          const SizedBox(height: 12),
                           ..._buildMarkdownCards(
                             context,
                             settings,
                             l10n,
                             editingDark,
                           ),
+                          const SizedBox(height: 12),
                         ],
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
                           child: Text(
                             l10n.messageStyleSettingsPageDefaultHint,
                             textAlign: TextAlign.center,
@@ -659,7 +683,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                           ),
                         ),
                       ] else if (tab == _StyleTab.markdown) ...[
-                        const SizedBox(height: 12),
                         ..._buildMarkdownCards(
                           context,
                           settings,
@@ -667,7 +690,6 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
                           editingDark,
                         ),
                       ] else ...[
-                        const SizedBox(height: 12),
                         CollapsibleSectionCard(
                           title: debugScheme
                               ? l10n.bubbleSchemeDebugHint
@@ -708,6 +730,29 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Two color rows side by side: the bubble panel owns only three colors, and
+  /// stacking them one per row costs a thumb-length of scrolling for nothing.
+  Widget _colorPair(
+    BuildContext context, {
+    required Widget left,
+    Widget? right,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: left),
+          Container(
+            width: 0.6,
+            color: cs.outlineVariant.withValues(alpha: 0.45),
+          ),
+          Expanded(child: right ?? const SizedBox.shrink()),
+        ],
       ),
     );
   }

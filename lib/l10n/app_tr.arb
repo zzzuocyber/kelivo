@@ -5288,6 +5288,7 @@
   "backupMacKeychainNeedsUnlock": "macOS oturum açma anahtarlığının kilidini açamadı. Anahtar Zinciri Erişimi'ni açın, “oturum açma” anahtarlığının kilidini açın ve ardından Kelivo'da tekrar deneyin.",
   "backupMacOpenKeychainAccess": "Anahtar Zinciri Erişimi'ni aç",
   "backupMacKeychainAccessDenied": "macOS yedek parolasına erişimi reddetti. Bir sistem istemi görünürse Kelivo'nun erişmesine izin verin. Ayrıca Anahtar Zinciri Erişimi'nde varsayılan anahtar zincirini ve parola öğesinin izinlerini kontrol edebilirsiniz.",
+  "messageStyleBubbleLayoutTitle": "Bubble layout",
   "messageStyleBubbleParamsTitle": "气泡详细设置",
   "bubbleSchemeSectionTitle": "配色方案",
   "bubbleSchemeNew": "新建方案",

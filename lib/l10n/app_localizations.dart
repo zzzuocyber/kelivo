@@ -32012,6 +32012,9 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.'**
   String get backupMacKeychainAccessDenied;
+  /// In en, this message translates to:
+  /// **'Bubble layout'**
+  String get messageStyleBubbleLayoutTitle;
   String get messageStyleBubbleParamsTitle;
   String get bubbleSchemeSectionTitle;
   String get bubbleSchemeNew;

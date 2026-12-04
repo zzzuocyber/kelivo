@@ -18416,6 +18416,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.';
 
   @override
+  String get messageStyleBubbleLayoutTitle => 'Bubble layout';
+
+  @override
   String get messageStyleBubbleParamsTitle => 'Bubble details';
 
   @override

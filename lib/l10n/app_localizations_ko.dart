@@ -17859,6 +17859,9 @@ class AppLocalizationsKo extends AppLocalizations {
       'macOS에서 백업 비밀번호 접근이 거부되었습니다. 시스템 프롬프트가 나타나면 Kelivo의 접근을 허용해 주세요. 키체인 접근에서 기본 키체인과 비밀번호 항목의 권한을 확인할 수도 있습니다.';
 
   @override
+  String get messageStyleBubbleLayoutTitle => 'Bubble layout';
+
+  @override
   String get messageStyleBubbleParamsTitle => '气泡详细设置';
 
   @override
