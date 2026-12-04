@@ -22,10 +22,15 @@ class ChatSuggestionModule extends StatelessWidget {
     super.key,
     required this.conversationId,
     this.compact = false,
+    this.onContextManagement,
   });
 
   final String? conversationId;
   final bool compact;
+
+  /// Opens the context management sheet. Hosted here instead of the ＋ sheet
+  /// since 134, so the entry sits under 「备选建议设置」.
+  final VoidCallback? onContextManagement;
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +44,25 @@ class ChatSuggestionModule extends StatelessWidget {
         compact ? 12 : 16,
         compact ? 4 : 12,
       ),
-      child: ToolsSheetRow(
-        icon: Lucide.MessagesSquare,
-        label: '其他设置',
-        onTap: () => showChatSuggestionSheet(context, conversationId: id),
-        trailing: ToolsSheetRow.chevron(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ToolsSheetRow(
+            icon: Lucide.MessagesSquare,
+            label: '备选建议设置',
+            onTap: () => showChatSuggestionSheet(context, conversationId: id),
+            trailing: ToolsSheetRow.chevron(context),
+          ),
+          if (onContextManagement != null) ...[
+            const SizedBox(height: 8),
+            ToolsSheetRow(
+              icon: Lucide.workflow,
+              label: '上下文管理',
+              onTap: onContextManagement,
+              trailing: ToolsSheetRow.chevron(context),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -35,6 +35,7 @@ Future<void> showReasoningLevelSheet(
   required String modelId,
   Assistant? assistant,
   String? conversationId,
+  VoidCallback? onContextManagement,
 }) => showReasoningPickerSheet<void>(
   context: context,
   builder: (context) => ReasoningLevelPicker(
@@ -42,6 +43,7 @@ Future<void> showReasoningLevelSheet(
     modelId: modelId,
     assistant: assistant,
     conversationId: conversationId,
+    onContextManagement: onContextManagement,
   ),
 );
 
@@ -171,6 +173,7 @@ class ReasoningLevelPicker extends StatelessWidget {
     this.assistant,
     this.conversationId,
     this.compact = false,
+    this.onContextManagement,
   });
 
   final ProviderConfig config;
@@ -178,6 +181,7 @@ class ReasoningLevelPicker extends StatelessWidget {
   final Assistant? assistant;
   final String? conversationId;
   final bool compact;
+  final VoidCallback? onContextManagement;
 
   @override
   Widget build(BuildContext context) {
@@ -212,14 +216,22 @@ class ReasoningLevelPicker extends StatelessWidget {
           )
         else
           const _UnsupportedState(),
-        _SearchSettingsEntry(config: config, modelId: modelId, compact: compact),
+        _SearchSettingsEntry(
+          config: config,
+          modelId: modelId,
+          compact: compact,
+        ),
         if (assistant != null)
           _McpServersEntry(
             assistantId: assistant!.id,
             conversationId: conversationId,
             compact: compact,
           ),
-        ChatSuggestionModule(conversationId: conversationId, compact: compact),
+        ChatSuggestionModule(
+          conversationId: conversationId,
+          compact: compact,
+          onContextManagement: onContextManagement,
+        ),
       ],
     );
   }

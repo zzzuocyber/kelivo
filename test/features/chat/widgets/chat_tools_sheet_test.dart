@@ -19,6 +19,7 @@ import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/sandbox/environment_manager.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
 import 'package:Kelivo/features/chat/widgets/chat_tools_sheet.dart';
+import 'package:Kelivo/features/chat/widgets/local_tools_section.dart';
 import 'package:Kelivo/features/provider/pages/providers_page.dart';
 import 'package:Kelivo/desktop/tools_popover.dart';
 import 'package:Kelivo/features/home/services/local_tool_labels.dart';
@@ -201,6 +202,7 @@ void main() {
     List<McpServerConfig> servers = const [],
     Conversation? conversation,
     bool desktop = false,
+    Widget? body,
   }) async {
     mcp.fakeServers = servers;
     tester.view.physicalSize = const Size(800, 1600);
@@ -251,10 +253,11 @@ void main() {
                         ),
                       ),
                     )
-                  : ChatToolsSheet(
-                      assistantId: assistantId,
-                      conversationId: conversation?.id,
-                    ),
+                  : (body ??
+                        ChatToolsSheet(
+                          assistantId: assistantId,
+                          conversationId: conversation?.id,
+                        )),
             ),
           ),
         ),
@@ -263,6 +266,23 @@ void main() {
     if (desktop) await tester.tap(find.text('Open tools'));
     await tester.pump();
     return AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+  }
+
+  /// 134：本地工具整组搬到 ＋ 号面板，这里直接挂那一块。
+  Future<AppLocalizations> pumpLocalTools(
+    WidgetTester tester, {
+    bool expanded = true,
+  }) {
+    return pumpSheet(
+      tester,
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: LocalToolsSection(
+          assistantId: assistantId,
+          initiallyExpanded: expanded,
+        ),
+      ),
+    );
   }
 
   for (final desktop in [false, true]) {
@@ -319,21 +339,22 @@ void main() {
     testWidgets('local tools omit the image recall switch, desktop=$desktop', (
       tester,
     ) async {
-      final l10n = await pumpSheet(
-        tester,
-        conversation: Conversation(id: 'images', title: 'Images'),
-        desktop: desktop,
-      );
-      if (!desktop) {
-        await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
-      }
+      final l10n = desktop
+          ? await pumpSheet(
+              tester,
+              conversation: Conversation(id: 'images', title: 'Images'),
+              desktop: true,
+            )
+          : await pumpLocalTools(tester);
       await tester.pumpAndSettle();
       final lastTool = localToolTitle(l10n, availableLocalToolIds().last);
-      await tester.scrollUntilVisible(
-        find.text(lastTool),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
+      if (desktop) {
+        await tester.scrollUntilVisible(
+          find.text(lastTool),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
       expect(find.text(l10n.workspaceToolTitleViewImage), findsNothing);
       expect(find.text(l10n.imageContextAllowRecall), findsNothing);
     });
@@ -466,10 +487,9 @@ void main() {
         await tester.runAsync(
           () => settings.setProviderConfig(provider.id, provider),
         );
-        final l10n = await pumpSheet(tester, desktop: desktop);
-        if (!desktop) {
-          await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
-        }
+        final l10n = desktop
+            ? await pumpSheet(tester, desktop: true)
+            : await pumpLocalTools(tester);
         await tester.pumpAndSettle();
         final configure = find.text(l10n.creationSelectDefaultImage);
         expect(configure, findsOneWidget);
@@ -523,8 +543,7 @@ void main() {
           assistant.copyWith(localToolIds: [LocalToolNames.generateImage]),
         ),
       );
-      final l10n = await pumpSheet(tester);
-      await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+      final l10n = await pumpLocalTools(tester);
       await tester.pumpAndSettle();
       final row = find.byKey(
         ChatToolsSheet.localToolKey(LocalToolNames.generateImage),
@@ -555,7 +574,7 @@ void main() {
   testWidgets('shows the local tools group folded with an enabled count', (
     tester,
   ) async {
-    final l10n = await pumpSheet(tester);
+    final l10n = await pumpLocalTools(tester, expanded: false);
 
     expect(find.byKey(ChatToolsSheet.localGroupKey), findsOneWidget);
     expect(
@@ -574,7 +593,7 @@ void main() {
   testWidgets('unfolding local tools keeps the count alongside the rows', (
     tester,
   ) async {
-    final l10n = await pumpSheet(tester);
+    final l10n = await pumpLocalTools(tester, expanded: false);
     final count = '0/${availableLocalToolIds().length}';
     expect(find.text(count), findsOneWidget);
 
@@ -592,10 +611,10 @@ void main() {
     );
   });
 
-  testWidgets('reopening the sheet restores the last fold state', (
+  testWidgets('every visit to the ＋ sheet starts with local tools folded', (
     tester,
   ) async {
-    final l10n = await pumpSheet(tester);
+    final l10n = await pumpLocalTools(tester, expanded: false);
     final timeInfo = find.byKey(
       ChatToolsSheet.localToolKey(LocalToolNames.timeInfo),
     );
@@ -604,29 +623,22 @@ void main() {
     await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
     await tester.pumpAndSettle();
     expect(timeInfo, findsOneWidget);
-    // The write goes through SQLite, which the fake clock does not advance.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
 
-    // Tear the sheet down and open a fresh one, as reopening it would.
+    // Tear it down and build a fresh block, as reopening the sheet would.
     await tester.pumpWidget(const SizedBox.shrink());
-    await pumpSheet(tester);
+    await pumpLocalTools(tester, expanded: false);
 
     expect(
       timeInfo,
-      findsOneWidget,
-      reason: 'the group the user opened stays open next time',
+      findsNothing,
+      reason: 'the block opens folded no matter what was open last time',
     );
   });
 
   testWidgets('unfolding local tools and tapping one enables it', (
     tester,
   ) async {
-    final l10n = await pumpSheet(tester);
-
-    await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
-    await tester.pumpAndSettle();
+    final l10n = await pumpLocalTools(tester);
 
     final row = find.byKey(
       ChatToolsSheet.localToolKey(LocalToolNames.timeInfo),

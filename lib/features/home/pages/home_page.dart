@@ -2401,6 +2401,12 @@ class _HomePageState extends State<HomePage>
         modelId: modelId,
         assistant: assistant,
         conversationId: conversationId,
+        // 134：上下文管理从小灯泡面板下面走，先收起推理弹层再打开。
+        onContextManagement: () async {
+          await Navigator.of(context).maybePop();
+          if (!mounted) return;
+          _showContextManagementSheet();
+        },
       );
     }
   }
@@ -2517,10 +2523,6 @@ class _HomePageState extends State<HomePage>
                 onUpload: () {
                   Navigator.of(ctx).maybePop();
                   _controller.onPickFiles();
-                },
-                onClear: () async {
-                  await Navigator.of(ctx).maybePop();
-                  _showContextManagementSheet();
                 },
                 assistantId: assistantId,
                 conversationId: _controller.currentConversation?.id,

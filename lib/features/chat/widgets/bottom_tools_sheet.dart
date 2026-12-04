@@ -30,6 +30,7 @@ import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_font_weights.dart';
 import 'tools_sheet_row.dart';
+import 'local_tools_section.dart';
 import '../../browser/browser_navigation.dart';
 
 /// Row that opens the session skills picker, and pushes the skills library on
@@ -42,8 +43,6 @@ class BottomToolsSheet extends StatelessWidget {
     this.onCamera,
     this.onPhotos,
     this.onUpload,
-    this.onClear,
-    this.clearLabel,
     this.assistantId,
     this.conversationId,
     this.onClose,
@@ -54,8 +53,6 @@ class BottomToolsSheet extends StatelessWidget {
   final VoidCallback? onCamera;
   final VoidCallback? onPhotos;
   final VoidCallback? onUpload;
-  final VoidCallback? onClear;
-  final String? clearLabel;
   final String? assistantId;
   final String? conversationId;
   final VoidCallback? onClose;
@@ -195,8 +192,6 @@ class BottomToolsSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     _LearningAndClearSection(
-                      clearLabel: clearLabel,
-                      onClear: onClear,
                       assistantId: assistantId,
                       conversationId: conversationId,
                       onClose: onClose,
@@ -279,14 +274,10 @@ class BottomToolsSheet extends StatelessWidget {
 
 class _LearningAndClearSection extends StatefulWidget {
   const _LearningAndClearSection({
-    this.onClear,
-    this.clearLabel,
     this.assistantId,
     this.conversationId,
     this.onClose,
   });
-  final VoidCallback? onClear;
-  final String? clearLabel;
   final String? assistantId;
   final String? conversationId;
   final VoidCallback? onClose;
@@ -481,16 +472,11 @@ class _LearningAndClearSectionState extends State<_LearningAndClearSection> {
             ),
           ),
         ],
-        const SizedBox(height: 8),
-        ToolsSheetRow(
-          icon: Lucide.workflow,
-          label: l10n.contextManagement,
-          onTap: () {
-            Haptics.light();
-            widget.onClear?.call();
-          },
-          trailing: chevron,
-        ),
+        if (widget.assistantId != null) ...[
+          const SizedBox(height: 8),
+          // 134：本地工具从工具面板整组搬到世界书下面，折叠成一行。
+          LocalToolsSection(assistantId: widget.assistantId!),
+        ],
       ],
     );
   }

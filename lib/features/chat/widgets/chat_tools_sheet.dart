@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/database/business_preferences.dart';
-import 'package:Kelivo/core/models/assistant.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
@@ -12,21 +11,17 @@ import 'package:Kelivo/core/models/workspace.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/haptics.dart';
-import 'package:Kelivo/features/home/services/local_tool_labels.dart';
-import 'package:Kelivo/features/home/services/local_tool_toggle.dart';
-import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/workspace/widgets/workspace_section.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
-import 'package:Kelivo/shared/widgets/ios_switch.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
-import 'package:Kelivo/shared/widgets/section_card.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 import 'tools_sheet_row.dart';
 import 'local_path_picker.dart';
 import 'workspace_path_picker.dart';
+import 'local_tools_section.dart' as local_tools;
 
 /// Everything the model can call in this chat: device-local tools, the
 /// workspace binding and the local path pickers. MCP servers moved into the
@@ -81,7 +76,9 @@ class ChatToolsSheet extends StatefulWidget {
   /// Puts text into the composer at the cursor. Used by the local path pickers.
   final ValueChanged<String>? onInsertText;
 
-  static const Key localGroupKey = ValueKey<String>('chat-tools-group-local');
+  /// The local tool grid moved to the composer ＋ sheet (134). The keys stay
+  /// here so existing callers and tests keep compiling.
+  static const Key localGroupKey = local_tools.localToolsGroupKey;
   static const Key workspaceGroupKey = ValueKey<String>(
     'chat-tools-group-workspace',
   );
@@ -91,22 +88,21 @@ class ChatToolsSheet extends StatefulWidget {
   static const Key workspacePathsGroupKey = ValueKey<String>(
     'chat-tools-group-workspace-paths',
   );
-  static Key localToolKey(String id) =>
-      ValueKey<String>('chat-tools-local-$id');
+  static Key localToolKey(String id) => local_tools.localToolKey(id);
 
   @override
   State<ChatToolsSheet> createState() => _ChatToolsSheetState();
 }
 
-enum _ToolsGroupId { local, workspace, paths, workspacePaths }
+enum _ToolsGroupId { workspace, paths, workspacePaths }
 
 /// Which groups are open, remembered across sheets and restarts.
 const String _expandedGroupsKey = 'display_chat_tools_expanded_groups_v1';
 
-/// Until the user folds something themselves: local tools are the longest
-/// list, so they start folded; the two groups the sheet is usually opened for
-/// start open. The local path pickers are a short, three-row block and start
-/// open so they are visible without an extra tap.
+/// Until the user folds something themselves: the groups the sheet is usually
+/// opened for start open. The local path pickers are a short, three-row block
+/// and start open so they are visible without an extra tap. The local tool
+/// grid moved to the composer ＋ sheet (134).
 const Set<_ToolsGroupId> _defaultExpandedGroups = <_ToolsGroupId>{
   _ToolsGroupId.workspace,
   _ToolsGroupId.paths,
@@ -190,14 +186,8 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
                       sliver: SliverMainAxisGroup(
                         slivers: [
                           SliverToBoxAdapter(
-                            child: _LocalToolsGroup(
-                              assistantId: widget.assistantId,
-                              expanded: _expanded.contains(_ToolsGroupId.local),
-                              onToggle: () => _toggleGroup(_ToolsGroupId.local),
-                            ),
-                          ),
-                          SliverToBoxAdapter(
                             child: _WorkspaceGroup(
+                              isFirst: true,
                               assistantId: widget.assistantId,
                               conversationId: widget.conversationId,
                               expanded: _expanded.contains(
@@ -381,214 +371,6 @@ class _ToolsGroup extends StatelessWidget {
   }
 }
 
-class _LocalToolsGroup extends StatelessWidget {
-  const _LocalToolsGroup({
-    required this.assistantId,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  final String assistantId;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    if (DeviceLocalTools.iosDeviceToolsSupported) {
-      // Weather / health availability is only known after the capability
-      // prefetch resolves; rebuild once it does so those rows can appear.
-      return FutureBuilder<bool>(
-        future: DeviceLocalTools.prefetchIosCapabilities(),
-        builder: (context, _) => _build(context),
-      );
-    }
-    return _build(context);
-  }
-
-  Widget _build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final assistant = context.select<AssistantProvider, Assistant?>(
-      (provider) => provider.getById(assistantId),
-    );
-    if (assistant == null) return const SizedBox.shrink();
-    final ids = availableLocalToolIds();
-    final hasImageModel = watchHasDefaultImageModel(context);
-    final enabled = assistant.localToolIds.toSet();
-    if (!hasImageModel) enabled.remove(LocalToolNames.generateImage);
-    final enabledCount = ids.where(enabled.contains).length;
-
-    return _ToolsGroup(
-      key: ChatToolsSheet.localGroupKey,
-      isFirst: true,
-      title: l10n.assistantEditPageLocalToolsTab,
-      summary: '$enabledCount/${ids.length}',
-      expanded: expanded,
-      onToggle: onToggle,
-      children: _toolRows(
-        context,
-        l10n,
-        assistant,
-        ids,
-        enabled,
-        hasImageModel,
-      ),
-    );
-  }
-
-  /// Two tiles per row, always — the image tool included. When it still needs
-  /// a default model its hint shrinks into a second line under the label, so
-  /// every tile keeps the same footprint instead of breaking the grid.
-  List<Widget> _toolRows(
-    BuildContext context,
-    AppLocalizations l10n,
-    Assistant assistant,
-    List<String> ids,
-    Set<String> enabled,
-    bool hasImageModel,
-  ) {
-    final rows = <Widget>[];
-    for (var i = 0; i < ids.length; i += 2) {
-      final end = i + 2 > ids.length ? ids.length : i + 2;
-      rows.add(
-        _tileRow(
-          context,
-          l10n,
-          assistant,
-          ids.sublist(i, end),
-          enabled,
-          hasImageModel,
-        ),
-      );
-    }
-    return rows;
-  }
-
-  Widget _tileRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    Assistant assistant,
-    List<String> pair,
-    Set<String> enabled,
-    bool hasImageModel,
-  ) {
-    // IntrinsicHeight + stretch keeps the pair level when one tile carries a
-    // second line of hint text.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _tile(context, l10n, assistant, pair.first, enabled, hasImageModel),
-          const SizedBox(width: 8),
-          if (pair.length > 1)
-            _tile(context, l10n, assistant, pair[1], enabled, hasImageModel)
-          else
-            const Spacer(),
-        ],
-      ),
-    );
-  }
-
-  Widget _tile(
-    BuildContext context,
-    AppLocalizations l10n,
-    Assistant assistant,
-    String id,
-    Set<String> enabled,
-    bool hasImageModel,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    final isOn = enabled.contains(id);
-    final onColor = isOn ? cs.primary : cs.onSurface;
-    final hint = id == LocalToolNames.generateImage && !hasImageModel
-        ? l10n.creationSelectDefaultImage
-        : null;
-    final label = Text(
-      localToolTitle(l10n, id),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: AppFontWeights.medium,
-        color: onColor,
-      ),
-    );
-    return Expanded(
-      child: SizedBox(
-        key: ChatToolsSheet.localToolKey(id),
-        child: IosCardPress(
-          borderRadius: BorderRadius.circular(14),
-          baseColor: sheetTileColor(context),
-          duration: const Duration(milliseconds: 260),
-          onTap: () => unawaited(
-            setLocalToolEnabled(
-              context,
-              assistant: assistant,
-              toolId: id,
-              value: !isOn,
-            ),
-          ),
-          padding: const EdgeInsetsDirectional.only(
-            start: 10,
-            end: 8,
-            top: 11,
-            bottom: 11,
-          ),
-          child: Row(
-            children: [
-              Icon(localToolIcon(id), size: 18, color: onColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: hint == null
-                    ? label
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          label,
-                          Text(
-                            hint,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.2,
-                              color: cs.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-              const SizedBox(width: 4),
-              _toolSwitch(context, l10n, assistant, id, enabled),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _toolSwitch(
-    BuildContext context,
-    AppLocalizations l10n,
-    Assistant assistant,
-    String id,
-    Set<String> enabled,
-  ) {
-    return IosSwitch(
-      value: enabled.contains(id),
-      semanticLabel: localToolTitle(l10n, id),
-      onChanged: (value) => unawaited(
-        setLocalToolEnabled(
-          context,
-          assistant: assistant,
-          toolId: id,
-          value: value,
-        ),
-      ),
-    );
-  }
-}
-
 class _LocalPathGroup extends StatelessWidget {
   const _LocalPathGroup({
     required this.expanded,
@@ -660,7 +442,11 @@ class _WorkspacePathGroup extends StatelessWidget {
   final ValueChanged<String>? onInsertText;
   final VoidCallback? onClose;
 
-  Future<void> _pick(BuildContext context, LocalPathKind kind, Workspace workspace) async {
+  Future<void> _pick(
+    BuildContext context,
+    LocalPathKind kind,
+    Workspace workspace,
+  ) async {
     Haptics.light();
     final relative = await pickWorkspacePath(
       context,
@@ -690,9 +476,7 @@ class _WorkspacePathGroup extends StatelessWidget {
     if (workspaceId == null || workspaceId.isEmpty) {
       return const SizedBox.shrink();
     }
-    final workspace = context
-        .watch<WorkspaceProvider>()
-        .byId(workspaceId);
+    final workspace = context.watch<WorkspaceProvider>().byId(workspaceId);
     if (workspace == null) return const SizedBox.shrink();
 
     return _ToolsGroup(
@@ -707,7 +491,8 @@ class _WorkspacePathGroup extends StatelessWidget {
           icon: Lucide.Image,
           label: '图片链接',
           subtitle: '插入成图片，聊天里直接显示，不上传',
-          onTap: () => unawaited(_pick(context, LocalPathKind.image, workspace)),
+          onTap: () =>
+              unawaited(_pick(context, LocalPathKind.image, workspace)),
         ),
         ToolsSheetRow(
           key: const ValueKey<String>('chat-tools-workspace-paths-file'),
@@ -721,7 +506,8 @@ class _WorkspacePathGroup extends StatelessWidget {
           icon: Lucide.FolderOpen,
           label: '文件夹链接',
           subtitle: '把 /workspace 路径写进输入框',
-          onTap: () => unawaited(_pick(context, LocalPathKind.folder, workspace)),
+          onTap: () =>
+              unawaited(_pick(context, LocalPathKind.folder, workspace)),
         ),
       ],
     );
@@ -735,6 +521,7 @@ class _WorkspaceGroup extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     this.onClose,
+    this.isFirst = false,
   });
 
   final String assistantId;
@@ -742,13 +529,15 @@ class _WorkspaceGroup extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback? onClose;
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    // 134：整组改叫「工作目录」，原「工作区」与设置里的工作区页重名。
     return _ToolsGroup(
       key: ChatToolsSheet.workspaceGroupKey,
-      title: l10n.workspacesTitle,
+      isFirst: isFirst,
+      title: '工作目录',
       // Only read while folded, where the section's own first row is hidden.
       summary: expanded ? null : _boundName(context),
       expanded: expanded,
