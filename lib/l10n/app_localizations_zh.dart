@@ -3849,6 +3849,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelFetchAdded => '已添加';
 
   @override
+  String get modelTypeDecision => '决策';
+
+  @override
   String get modelFetchNotAdded => '未添加';
 
   @override
@@ -23046,6 +23049,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get modelFetchAdded => '已添加';
+
+  @override
+  String get modelTypeDecision => '决策';
 
   @override
   String get modelFetchNotAdded => '未添加';
@@ -42248,6 +42254,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get modelFetchAdded => '已新增';
+
+  @override
+  String get modelTypeDecision => '決策';
 
   @override
   String get modelFetchNotAdded => '未新增';

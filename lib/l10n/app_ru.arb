@@ -1192,6 +1192,7 @@
   "modelFetchTitle": "Получение моделей",
   "modelFetchSearchHint": "Поиск по названию модели или API ID",
   "modelFetchAdded": "Добавлено",
+  "modelTypeDecision": "Решение",
   "modelFetchNotAdded": "Не добавлено",
   "modelFetchRefresh": "Получить снова",
   "modelFetchFailed": "Не удалось получить модели",

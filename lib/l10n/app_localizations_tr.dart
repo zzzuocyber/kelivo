@@ -4045,6 +4045,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modelFetchAdded => 'Eklendi';
 
   @override
+  String get modelTypeDecision => 'Karar';
+
+  @override
   String get modelFetchNotAdded => 'Eklenmedi';
 
   @override
