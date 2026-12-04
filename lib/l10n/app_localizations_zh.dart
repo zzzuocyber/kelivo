@@ -3262,6 +3262,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sideDrawerSetNicknameTitle => '设置昵称';
 
   @override
+  String get sideDrawerProfileTitle => '个人资料';
+
+  @override
+  String get sideDrawerChangeAvatarHint => '点击头像更换';
+
+  @override
   String get sideDrawerNicknameLabel => '昵称';
 
   @override
@@ -22462,6 +22468,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sideDrawerSetNicknameTitle => '设置昵称';
+
+  @override
+  String get sideDrawerProfileTitle => '个人资料';
+
+  @override
+  String get sideDrawerChangeAvatarHint => '点击头像更换';
 
   @override
   String get sideDrawerNicknameLabel => '昵称';
@@ -41667,6 +41679,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sideDrawerSetNicknameTitle => '設定暱稱';
+
+  @override
+  String get sideDrawerProfileTitle => '個人資料';
+
+  @override
+  String get sideDrawerChangeAvatarHint => '點擊更換頭像';
 
   @override
   String get sideDrawerNicknameLabel => '暱稱';

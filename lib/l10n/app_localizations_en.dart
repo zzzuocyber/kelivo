@@ -3408,6 +3408,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sideDrawerSetNicknameTitle => 'Set Nickname';
 
   @override
+  String get sideDrawerProfileTitle => 'Profile';
+
+  @override
+  String get sideDrawerChangeAvatarHint => 'Tap to change avatar';
+
+  @override
   String get sideDrawerNicknameLabel => 'Nickname';
 
   @override
