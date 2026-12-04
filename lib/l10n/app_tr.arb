@@ -5023,6 +5023,7 @@
   "statsPageTabOverview": "Genel Bakış",
   "statsPageTabRequests": "İstekler",
   "statsPageHeatMessages": "Mesajlar",
+  "statsPageHeatmapDayDetails": "{date}\nMesajlar: {messages}\nTokenlar: {tokens}\nMaliyet: {cost}",
   "statsPageMetricTokens": "Token",
   "statsPageMetricCost": "Maliyet",
   "statsPageMetricRequests": "İstekler",

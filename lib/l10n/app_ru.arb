@@ -5023,6 +5023,7 @@
   "statsPageTabOverview": "Обзор",
   "statsPageTabRequests": "Запросы",
   "statsPageHeatMessages": "Сообщения",
+  "statsPageHeatmapDayDetails": "{date}\nСообщений: {messages}\nТокенов: {tokens}\nСтоимость: {cost}",
   "statsPageMetricTokens": "Токены",
   "statsPageMetricCost": "Стоимость",
   "statsPageMetricRequests": "Запросы",
