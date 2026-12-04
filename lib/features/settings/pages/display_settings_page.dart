@@ -239,6 +239,45 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 },
                 onTap: () => _showChatFontSizeSheet(context),
               ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.TextInitial,
+                label: l10n.displaySettingsPageMathFontTitle,
+                detailBuilder: (ctx) {
+                  final font = ctx.watch<SettingsProvider>().chatMathFont;
+                  return Text(
+                    l10n.displaySettingsPageMathFontName(font.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: cs.onSurface.withValues(alpha: 0.6),
+                      fontSize: 13,
+                    ),
+                  );
+                },
+                onTap: () async {
+                  final settings = context.read<SettingsProvider>();
+                  final picked = await showOptionSheet<ChatMathFont>(
+                    context,
+                    title: l10n.displaySettingsPageMathFontTitle,
+                    selected: settings.chatMathFont,
+                    items: [
+                      for (final font in ChatMathFont.values)
+                        OptionSheetItem(
+                          value: font,
+                          label: l10n.displaySettingsPageMathFontName(
+                            font.name,
+                          ),
+                        ),
+                    ],
+                  );
+                  if (picked != null && context.mounted) {
+                    await settings.setChatMathFont(picked);
+                  }
+                },
+              ),
 
             ],
           ),
@@ -1595,34 +1634,6 @@ class RenderingSettingsPage extends StatelessWidget {
                 value: sp.enableMathRendering,
                 onChanged: (v) =>
                     context.read<SettingsProvider>().setEnableMathRendering(v),
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Type,
-                label: l10n.displaySettingsPageMathFontTitle,
-                detailText: l10n.displaySettingsPageMathFontName(
-                  sp.chatMathFont.name,
-                ),
-                onTap: () async {
-                  final font = await showOptionSheet<ChatMathFont>(
-                    context,
-                    title: l10n.displaySettingsPageMathFontTitle,
-                    selected: sp.chatMathFont,
-                    items: [
-                      for (final font in ChatMathFont.values)
-                        OptionSheetItem(
-                          value: font,
-                          label: l10n.displaySettingsPageMathFontName(
-                            font.name,
-                          ),
-                        ),
-                    ],
-                  );
-                  if (font != null && context.mounted) {
-                    await sp.setChatMathFont(font);
-                  }
-                },
               ),
             ],
           ),

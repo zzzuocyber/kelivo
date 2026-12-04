@@ -707,7 +707,7 @@ class SettingsSearchIndex {
     );
     add(
       'displaySettingsPageMathFontTitle',
-      SettingsSearchDestination.rendering,
+      SettingsSearchDestination.display,
       (l) => l.displaySettingsPageMathFontTitle,
       keywords: 'STIX Two Math LaTeX',
     );
