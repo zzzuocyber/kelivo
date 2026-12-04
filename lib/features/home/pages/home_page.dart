@@ -1397,6 +1397,7 @@ class _HomePageState extends State<HomePage>
 
     return ChatInputOverlayLayout(
       topInset: _chatTopOverlayInset(context),
+      editingUserMessage: _controller.isUserMessageEditActive,
       // The full-window artwork already sits behind the Scaffold
       // (MobileBackgroundLayer); painting it again inside the body would only
       // duplicate it in a box that shrinks with the keyboard.
@@ -1617,6 +1618,7 @@ class _HomePageState extends State<HomePage>
 
     return ChatInputOverlayLayout(
       topInset: _chatTopOverlayInset(context),
+      editingUserMessage: _controller.isUserMessageEditActive,
       topBackground: backgroundImageActive
           ? const ChatAssistantBackground(
               desktop: true,
@@ -1661,18 +1663,10 @@ class _HomePageState extends State<HomePage>
               },
               child: SizeChangedLayoutNotifier(
                 child: Builder(
-                  builder: (context) {
-                    Widget input = _buildChatInputBar(context, isTablet: true);
-                    input = Align(
-                      alignment: Alignment.bottomCenter,
-                      heightFactor: 1,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxContentWidth),
-                        child: input,
-                      ),
-                    );
-                    return input;
-                  },
+                  builder: (context) => ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxContentWidth),
+                    child: _buildChatInputBar(context, isTablet: true),
+                  ),
                 ),
               ),
             ),
