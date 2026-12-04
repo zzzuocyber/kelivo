@@ -113,15 +113,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               _iosDivider(context),
               _iosNavRow(
                 context,
-                icon: Lucide.Image,
-                label: l10n.imageSettingsPageTitle,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ImageSettingsPage()),
-                ),
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
                 icon: Lucide.MessageSquare,
                 label: l10n.messageStyleSettingsPageTitle,
                 onTap: () => Navigator.of(context).push(
@@ -332,6 +323,15 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   );
                 },
                 onTap: () => _showChatInputBackgroundOpacitySheet(context),
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.Image,
+                label: l10n.imageSettingsPageTitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ImageSettingsPage()),
+                ),
               ),
 
             ],
