@@ -4886,10 +4886,9 @@ class _ChatInputBarState extends State<ChatInputBar>
     final bool isMobileLayout =
         MediaQuery.sizeOf(context).width < AppBreakpoints.tablet;
     final isDesktop = PlatformUtils.isDesktopTarget;
-    // 四格条开着时，输入框里那个单格符号键就不再画了：两条路都能插符号，
-    // 留着它既重复又会在框内圈出一块看不见的点击区。
-    final showSingleSymbolKey =
-        _quickSymbolsEnabled && !settings.composerSymbolBarEnabled;
+    // 单格符号键常驻（移动端）：它和上沿那条四格浮层是两条独立入口，
+    // 四格开着也照样保留——四格改的是「哪几个符号」，不是「有没有这个键」。
+    final showSingleSymbolKey = _quickSymbolsEnabled;
     final showContextUsage =
         (isDesktop || !isMobileLayout) &&
         (widget.conversationId?.isNotEmpty ?? false);
