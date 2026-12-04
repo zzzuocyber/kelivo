@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/database/business_preferences.dart';
-import '../../../icons/lucide_adapter.dart';
-import '../../../theme/app_font_weights.dart';
-import '../../../theme/app_semantic_colors.dart';
+import '../../core/database/business_preferences.dart';
+import '../../icons/lucide_adapter.dart';
+import '../../theme/app_font_weights.dart';
+import '../../theme/app_semantic_colors.dart';
 import '../chat/widgets/tools_sheet_row.dart';
 import 'group_chat_models.dart';
 import 'group_chat_role_library.dart';

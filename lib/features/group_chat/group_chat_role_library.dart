@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/database/business_preferences.dart';
+import '../../core/database/business_preferences.dart';
 import 'group_chat_models.dart';
 
 /// 全局角色库（098）：所有对话共用一份角色表，角色还能收进文件夹。
