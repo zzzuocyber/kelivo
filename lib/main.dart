@@ -1063,16 +1063,6 @@ class MyApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(
-          create: (ctx) => ContextUsageService(
-            chatService: ctx.read<ChatService>(),
-            settings: ctx.read<SettingsProvider>(),
-            assistants: ctx.read<AssistantProvider>(),
-            instructions: ctx.read<InstructionInjectionProvider>(),
-            worldBooks: ctx.read<WorldBookProvider>(),
-            memories: ctx.read<MemoryProviderV2>(),
-          ),
-        ),
-        ChangeNotifierProvider(
           create: (_) => TagProvider(preferences: businessPreferences),
         ),
         ChangeNotifierProvider(
@@ -1157,6 +1147,17 @@ class MyApp extends StatelessWidget {
             workspaceRuntime: ctx.read<WorkspaceRuntimeProvider>(),
             environment: ctx.read<EnvironmentProvider>(),
             workspaces: ctx.read<WorkspaceProvider>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => ContextUsageService(
+            chatService: ctx.read<ChatService>(),
+            settings: ctx.read<SettingsProvider>(),
+            assistants: ctx.read<AssistantProvider>(),
+            instructions: ctx.read<InstructionInjectionProvider>(),
+            worldBooks: ctx.read<WorldBookProvider>(),
+            memories: ctx.read<MemoryProviderV2>(),
+            toolChanges: ctx.read<McpProvider>(),
           ),
         ),
         ProxyProvider<_WorkspaceStackHolder, EnvironmentManager?>(
