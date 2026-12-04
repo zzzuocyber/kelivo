@@ -20,6 +20,7 @@ import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
+import 'package:Kelivo/shared/widgets/section_card.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
@@ -423,15 +424,48 @@ class _LocalToolsGroup extends StatelessWidget {
       summary: '$enabledCount/${ids.length}',
       expanded: expanded,
       onToggle: onToggle,
-      children: [
-        for (final id in ids)
+      children: _toolRows(
+        context,
+        l10n,
+        assistant,
+        ids,
+        enabled,
+        hasImageModel,
+      ),
+    );
+  }
+
+  /// Two tiles per row. The image tool without a default model needs its
+  /// "choose a model" line, so it keeps the full-width row and everything
+  /// else pairs up around it.
+  List<Widget> _toolRows(
+    BuildContext context,
+    AppLocalizations l10n,
+    Assistant assistant,
+    List<String> ids,
+    Set<String> enabled,
+    bool hasImageModel,
+  ) {
+    final rows = <Widget>[];
+    var pending = <String>[];
+
+    void flush() {
+      while (pending.isNotEmpty) {
+        final pair = pending.take(2).toList(growable: false);
+        pending = pending.skip(pair.length).toList(growable: false);
+        rows.add(_tileRow(context, l10n, assistant, pair, enabled));
+      }
+    }
+
+    for (final id in ids) {
+      if (id == LocalToolNames.generateImage && !hasImageModel) {
+        flush();
+        rows.add(
           ToolsSheetRow(
             key: ChatToolsSheet.localToolKey(id),
             icon: localToolIcon(id),
             label: localToolTitle(l10n, id),
-            subtitle: id == LocalToolNames.generateImage && !hasImageModel
-                ? l10n.creationSelectDefaultImage
-                : null,
+            subtitle: l10n.creationSelectDefaultImage,
             selected: enabled.contains(id),
             onTap: () => unawaited(
               setLocalToolEnabled(
@@ -441,20 +475,106 @@ class _LocalToolsGroup extends StatelessWidget {
                 value: !enabled.contains(id),
               ),
             ),
-            trailing: IosSwitch(
-              value: enabled.contains(id),
-              semanticLabel: localToolTitle(l10n, id),
-              onChanged: (value) => unawaited(
-                setLocalToolEnabled(
-                  context,
-                  assistant: assistant,
-                  toolId: id,
-                  value: value,
-                ),
-              ),
+            trailing: _toolSwitch(context, l10n, assistant, id, enabled),
+          ),
+        );
+      } else {
+        pending.add(id);
+      }
+    }
+    flush();
+    return rows;
+  }
+
+  Widget _tileRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    Assistant assistant,
+    List<String> pair,
+    Set<String> enabled,
+  ) {
+    return Row(
+      children: [
+        _tile(context, l10n, assistant, pair.first, enabled),
+        const SizedBox(width: 8),
+        if (pair.length > 1)
+          _tile(context, l10n, assistant, pair[1], enabled)
+        else
+          const Spacer(),
+      ],
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    AppLocalizations l10n,
+    Assistant assistant,
+    String id,
+    Set<String> enabled,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final isOn = enabled.contains(id);
+    final onColor = isOn ? cs.primary : cs.onSurface;
+    return Expanded(
+      child: SizedBox(
+        key: ChatToolsSheet.localToolKey(id),
+        height: 48,
+        child: IosCardPress(
+          borderRadius: BorderRadius.circular(14),
+          baseColor: sheetTileColor(context),
+          duration: const Duration(milliseconds: 260),
+          onTap: () => unawaited(
+            setLocalToolEnabled(
+              context,
+              assistant: assistant,
+              toolId: id,
+              value: !isOn,
             ),
           ),
-      ],
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 8),
+          child: Row(
+            children: [
+              Icon(localToolIcon(id), size: 18, color: onColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  localToolTitle(l10n, id),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFontWeights.medium,
+                    color: onColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _toolSwitch(context, l10n, assistant, id, enabled),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _toolSwitch(
+    BuildContext context,
+    AppLocalizations l10n,
+    Assistant assistant,
+    String id,
+    Set<String> enabled,
+  ) {
+    return IosSwitch(
+      value: enabled.contains(id),
+      semanticLabel: localToolTitle(l10n, id),
+      onChanged: (value) => unawaited(
+        setLocalToolEnabled(
+          context,
+          assistant: assistant,
+          toolId: id,
+          value: value,
+        ),
+      ),
     );
   }
 }
