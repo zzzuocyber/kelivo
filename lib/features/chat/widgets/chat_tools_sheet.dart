@@ -435,9 +435,9 @@ class _LocalToolsGroup extends StatelessWidget {
     );
   }
 
-  /// Two tiles per row. The image tool without a default model needs its
-  /// "choose a model" line, so it keeps the full-width row and everything
-  /// else pairs up around it.
+  /// Two tiles per row, always — the image tool included. When it still needs
+  /// a default model its hint shrinks into a second line under the label, so
+  /// every tile keeps the same footprint instead of breaking the grid.
   List<Widget> _toolRows(
     BuildContext context,
     AppLocalizations l10n,
@@ -447,42 +447,19 @@ class _LocalToolsGroup extends StatelessWidget {
     bool hasImageModel,
   ) {
     final rows = <Widget>[];
-    var pending = <String>[];
-
-    void flush() {
-      while (pending.isNotEmpty) {
-        final pair = pending.take(2).toList(growable: false);
-        pending = pending.skip(pair.length).toList(growable: false);
-        rows.add(_tileRow(context, l10n, assistant, pair, enabled));
-      }
+    for (var i = 0; i < ids.length; i += 2) {
+      final end = i + 2 > ids.length ? ids.length : i + 2;
+      rows.add(
+        _tileRow(
+          context,
+          l10n,
+          assistant,
+          ids.sublist(i, end),
+          enabled,
+          hasImageModel,
+        ),
+      );
     }
-
-    for (final id in ids) {
-      if (id == LocalToolNames.generateImage && !hasImageModel) {
-        flush();
-        rows.add(
-          ToolsSheetRow(
-            key: ChatToolsSheet.localToolKey(id),
-            icon: localToolIcon(id),
-            label: localToolTitle(l10n, id),
-            subtitle: l10n.creationSelectDefaultImage,
-            selected: enabled.contains(id),
-            onTap: () => unawaited(
-              setLocalToolEnabled(
-                context,
-                assistant: assistant,
-                toolId: id,
-                value: !enabled.contains(id),
-              ),
-            ),
-            trailing: _toolSwitch(context, l10n, assistant, id, enabled),
-          ),
-        );
-      } else {
-        pending.add(id);
-      }
-    }
-    flush();
     return rows;
   }
 
@@ -492,16 +469,22 @@ class _LocalToolsGroup extends StatelessWidget {
     Assistant assistant,
     List<String> pair,
     Set<String> enabled,
+    bool hasImageModel,
   ) {
-    return Row(
-      children: [
-        _tile(context, l10n, assistant, pair.first, enabled),
-        const SizedBox(width: 8),
-        if (pair.length > 1)
-          _tile(context, l10n, assistant, pair[1], enabled)
-        else
-          const Spacer(),
-      ],
+    // IntrinsicHeight + stretch keeps the pair level when one tile carries a
+    // second line of hint text.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _tile(context, l10n, assistant, pair.first, enabled, hasImageModel),
+          const SizedBox(width: 8),
+          if (pair.length > 1)
+            _tile(context, l10n, assistant, pair[1], enabled, hasImageModel)
+          else
+            const Spacer(),
+        ],
+      ),
     );
   }
 
@@ -511,14 +494,27 @@ class _LocalToolsGroup extends StatelessWidget {
     Assistant assistant,
     String id,
     Set<String> enabled,
+    bool hasImageModel,
   ) {
     final cs = Theme.of(context).colorScheme;
     final isOn = enabled.contains(id);
     final onColor = isOn ? cs.primary : cs.onSurface;
+    final hint = id == LocalToolNames.generateImage && !hasImageModel
+        ? l10n.creationSelectDefaultImage
+        : null;
+    final label = Text(
+      localToolTitle(l10n, id),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: AppFontWeights.medium,
+        color: onColor,
+      ),
+    );
     return Expanded(
       child: SizedBox(
         key: ChatToolsSheet.localToolKey(id),
-        height: 48,
         child: IosCardPress(
           borderRadius: BorderRadius.circular(14),
           baseColor: sheetTileColor(context),
@@ -531,22 +527,36 @@ class _LocalToolsGroup extends StatelessWidget {
               value: !isOn,
             ),
           ),
-          padding: const EdgeInsetsDirectional.only(start: 10, end: 8),
+          padding: const EdgeInsetsDirectional.only(
+            start: 10,
+            end: 8,
+            top: 11,
+            bottom: 11,
+          ),
           child: Row(
             children: [
               Icon(localToolIcon(id), size: 18, color: onColor),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  localToolTitle(l10n, id),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFontWeights.medium,
-                    color: onColor,
-                  ),
-                ),
+                child: hint == null
+                    ? label
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          label,
+                          Text(
+                            hint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.2,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
               const SizedBox(width: 4),
               _toolSwitch(context, l10n, assistant, id, enabled),
