@@ -19,6 +19,7 @@ class _PickerList extends StatefulWidget {
     required this.onProviderSettings,
     required this.onVisibleGroup,
     required this.onReset,
+    this.emptyHint,
   });
   final bool desktop, grouped, sorting;
   final List<_PickerSection> sections;
@@ -26,6 +27,8 @@ class _PickerList extends StatefulWidget {
   final _PickerSelection? selected;
   final String query;
   final Widget? inherit;
+  // 空收藏时的说明文字（替换默认的「没匹配到」提示）。
+  final String? emptyHint;
   final ValueChanged<String?> onToggle, onVisibleGroup;
   final ValueChanged<_PickerModel> onEdit;
   final VoidCallback onSort;
@@ -792,7 +795,10 @@ class _PickerListState extends State<_PickerList>
                 if (widget.sections.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _EmptyResults(onReset: widget.onReset),
+                    child: _EmptyResults(
+                      onReset: widget.onReset,
+                      hint: widget.emptyHint,
+                    ),
                   ),
               ],
             ),

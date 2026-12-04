@@ -303,6 +303,8 @@ class _ModelPickerState extends State<_ModelPicker> {
   late _PickerResults _results;
   late List<String> _pins;
   _PickerSelection? _selected;
+  // 只在第一次装配时决定「要不要打开就落在收藏」，之后换 provider 回来不再重置。
+  bool _enteredFavorites = false;
 
   bool get _filtering =>
       _search.text.trim().isNotEmpty || _filter != _ModelFilter.all;
@@ -340,6 +342,16 @@ class _ModelPickerState extends State<_ModelPicker> {
       (s) => s.providerKey == null && s.models.length > 1,
     )) {
       _sort = false;
+    }
+    if (!_enteredFavorites) {
+      _enteredFavorites = true;
+      // 打开面板就落在收藏：有收藏直接进收藏分类；没有收藏留在全部，
+      // 交给列表定位到正在用的模型。收藏分类本身常驻，不因空而消失。
+      if (widget.limitProviderKey == null &&
+          _results.counts[_ModelFilter.favorites]! > 0) {
+        _filter = _ModelFilter.favorites;
+        _applyFilters();
+      }
     }
   }
 
@@ -487,6 +499,22 @@ class _ModelPickerState extends State<_ModelPicker> {
     final allFolded =
         canFold &&
         _results.sections.every((s) => _folded.contains(s.providerKey));
+    final inherit = widget.allowInherit && _search.text.trim().isEmpty
+        ? _InheritButton(
+            desktop: desktop,
+            label: widget.inheritLabel ?? l10n.modelSelectSheetFollowAssistant,
+            model: widget.inheritModelName,
+          )
+        : null;
+    // 手机端「跟随助手」收进搜索框右侧的小图标，不再占一整行；桌面保持整行。
+    final inheritAction = !desktop && inherit != null
+        ? () => Navigator.of(context).pop(const ModelSelection.inherit())
+        : null;
+    // 空收藏：给一行灰字说明怎么收藏，而不是一片空白。搜索筛空时不算。
+    final emptyHint =
+        _filter == _ModelFilter.favorites && _search.text.trim().isEmpty
+        ? l10n.modelSelectSheetFavoritesEmptyHint
+        : null;
     final toolbar = _PickerToolbar(
       desktop: desktop,
       search: _search,
@@ -499,14 +527,10 @@ class _ModelPickerState extends State<_ModelPicker> {
       allFolded: allFolded,
       onFold: canFold ? () => _toggleAll(allFolded) : null,
       grouped: grouped,
+      onInherit: inheritAction,
+      inheritTooltip:
+          widget.inheritLabel ?? l10n.modelSelectSheetFollowAssistant,
     );
-    final inherit = widget.allowInherit && _search.text.trim().isEmpty
-        ? _InheritButton(
-            desktop: desktop,
-            label: widget.inheritLabel ?? l10n.modelSelectSheetFollowAssistant,
-            model: widget.inheritModelName,
-          )
-        : null;
     final list = _PickerList(
       key: _list,
       desktop: desktop,
@@ -517,6 +541,7 @@ class _ModelPickerState extends State<_ModelPicker> {
       query: _search.text.trim(),
       sorting: _sort,
       inherit: desktop ? inherit : null,
+      emptyHint: emptyHint,
       onToggle: _toggleGroup,
       onEdit: _edit,
       onSort: () => setState(() => _sort = !_sort),
@@ -538,7 +563,6 @@ class _ModelPickerState extends State<_ModelPicker> {
     return _MobilePickerSheet(
       toolbar: toolbar,
       list: list,
-      inherit: inherit,
       dock: grouped && _providers.isNotEmpty
           ? _ProviderDock(
               key: _dock,

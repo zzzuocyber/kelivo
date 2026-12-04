@@ -30,12 +30,11 @@ class _MobilePickerSheet extends StatelessWidget {
     required this.toolbar,
     required this.list,
     this.dock,
-    this.inherit,
   });
   static const _openingFraction = .85;
 
   final Widget toolbar, list;
-  final Widget? dock, inherit;
+  final Widget? dock;
 
   @override
   Widget build(BuildContext context) {
@@ -112,21 +111,7 @@ class _MobilePickerSheet extends StatelessWidget {
                               ),
                               child: SingleChildScrollView(
                                 primary: false,
-                                child: Column(
-                                  children: [
-                                    toolbar,
-                                    if (inherit != null)
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          12,
-                                          4,
-                                          12,
-                                          2,
-                                        ),
-                                        child: inherit,
-                                      ),
-                                  ],
-                                ),
+                                child: toolbar,
                               ),
                             ),
                           ],
@@ -237,6 +222,8 @@ class _PickerToolbar extends StatelessWidget {
     required this.allFolded,
     required this.onFold,
     required this.grouped,
+    this.onInherit,
+    this.inheritTooltip,
   });
   final bool desktop, grouped, allFolded;
   final TextEditingController search;
@@ -247,6 +234,9 @@ class _PickerToolbar extends StatelessWidget {
   final ValueChanged<_ModelFilter> onFilter;
   final VoidCallback onClear;
   final VoidCallback? onFold;
+  // 手机端把「跟随助手」收进搜索框右侧的小图标，桌面仍用整行按钮。
+  final VoidCallback? onInherit;
+  final String? inheritTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +300,16 @@ class _PickerToolbar extends StatelessWidget {
                               context,
                             ).clearButtonTooltip,
                             onTap: onClear,
+                          ),
+                        if (onInherit != null)
+                          IosIconButton(
+                            icon: Lucide.RotateCcw,
+                            size: 15,
+                            minSize: desktop ? 28 : 40,
+                            padding: EdgeInsets.zero,
+                            color: context._muted,
+                            tooltip: inheritTooltip,
+                            onTap: onInherit!,
                           ),
                       ],
                     ),

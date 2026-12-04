@@ -534,12 +534,30 @@ class _InheritButton extends StatelessWidget {
 }
 
 class _EmptyResults extends StatelessWidget {
-  const _EmptyResults({required this.onReset});
+  const _EmptyResults({required this.onReset, this.hint});
   final VoidCallback? onReset;
+  // 有这句时（例如空收藏）只显示一行灰字说明，不显示「没匹配到」+ 重置。
+  final String? hint;
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    if (hint case final text?) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 12),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: cs.onSurface.withValues(alpha: 0.42),
+            ),
+          ),
+        ),
+      );
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
