@@ -2456,7 +2456,6 @@ class _CategoryDetail extends StatelessWidget {
   }
 }
 
-
 /// Session-file page: the user ticks the directories they want gone and the
 /// delete button removes exactly those. Nothing here asks whether a directory
 /// is still referenced, in use or has a surviving conversation: the old
@@ -2577,6 +2576,7 @@ class _SessionFilesCategoryState extends State<_SessionFilesCategory> {
     );
   }
 }
+
 class _UploadManager extends StatefulWidget {
   const _UploadManager({
     super.key,
@@ -2599,14 +2599,7 @@ class _UploadManager extends StatefulWidget {
   State<_UploadManager> createState() => _UploadManagerState();
 }
 
-enum _StorageImageFilter {
-  all,
-  chat,
-  tool,
-  avatar,
-  temporaryBackground,
-  phone,
-}
+enum _StorageImageFilter { all, chat, tool, avatar, temporaryBackground, phone }
 
 enum _StorageEntrySort { newest, oldest, largest, smallest }
 
@@ -2697,9 +2690,11 @@ class _UploadManagerState extends State<_UploadManager> {
   // Keep the last classified gallery usable while a fresh snapshot is read.
   // Selection is revalidated against the actual files when deleting.
   void _showDirectory(StorageUploadFiles files) {
-    if (!_showImageUsage || !_usageReady || files.images.isEmpty) {
-      _showFiles(files);
-    }
+    // While the usage scan is on, never swap the gallery for a raw listing:
+    // every status line would blank out and then paint back in a moment
+    // later. The scan result replaces the rows through [_showFiles].
+    if (_showImageUsage && _entries.isNotEmpty) return;
+    _showFiles(files);
   }
 
   void _showFiles(StorageUploadFiles files, {bool imageTypesReady = false}) {
@@ -3627,7 +3622,7 @@ class _ImageTile extends StatelessWidget {
                     );
                   },
                 ),
-                if (entry.canDelete || entry.conversations.isNotEmpty)
+                if (entry.isInUse != null || entry.conversations.isNotEmpty)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -3675,6 +3670,25 @@ class _AttachmentStatus extends StatelessWidget {
   final StorageFileEntry entry;
   final VoidCallback? onShowDetails;
 
+  /// Names the kind of reference when no conversation can claim the file.
+  ///
+  /// Avatars, conversation backgrounds, phone pictures and in-flight
+  /// generations are "in use" without belonging to a chat, so "使用中" alone
+  /// leaves the user guessing which setting holds the file.
+  String _inUseLabel(AppLocalizations l10n) {
+    final kind = switch (entry.imageKind) {
+      StorageImageKind.chat => l10n.storageSpaceImageTypeChat,
+      StorageImageKind.tool => l10n.storageSpaceImageTypeTool,
+      StorageImageKind.avatar => l10n.storageSpaceImageTypeAvatar,
+      StorageImageKind.temporaryBackground => '临时背景',
+      StorageImageKind.phone => '小手机',
+      null => null,
+    };
+    return kind == null
+        ? l10n.storageSpaceImageInUse
+        : '${l10n.storageSpaceImageInUse} · $kind';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -3684,14 +3698,17 @@ class _AttachmentStatus extends StatelessWidget {
             entry.conversations.values.join(', '),
           )
         : entry.isInUse == true
-        ? l10n.storageSpaceImageInUse
-        : pending != null
+        ? _inUseLabel(l10n)
+        : entry.isInUse == false && pending != null
         ? l10n.storageAttachmentPending(
             MaterialLocalizations.of(
               context,
             ).formatMediumDate(pending.toLocal()),
           )
-        : l10n.storageAttachmentUnused;
+        : entry.isInUse == false
+        ? l10n.storageAttachmentUnused
+        // Unreachable: callers only build this row once the scan has answered.
+        : '';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap:
@@ -3835,7 +3852,7 @@ class _FileRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (entry.canDelete || entry.conversations.isNotEmpty)
+                  if (entry.isInUse != null || entry.conversations.isNotEmpty)
                     _AttachmentStatus(entry: entry),
                 ],
               ),

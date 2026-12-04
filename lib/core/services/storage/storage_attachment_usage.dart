@@ -116,6 +116,25 @@ class StorageAttachmentUsage {
       p.basename(path),
   };
 
+  /// Conversation labels keyed by file name.
+  ///
+  /// The gallery lists files by their on-disk path, while a message stores
+  /// whichever URI form it was written with. Those two spellings do not always
+  /// normalize to the same string (`/data/user/0/...` vs `/data/data/...`, an
+  /// asset index row vs a `kelivo-file://` URI), so the exact-path lookup above
+  /// misses and the picture ends up "in use" with nobody to name. Falling back
+  /// to the file name — the same rule [_referenceNames] uses — keeps the label.
+  /// It can only ever show one extra conversation name, never delete a live
+  /// file, and generated names are content hashes or UUIDs, so collisions are
+  /// not a practical concern.
+  late final Map<String, Map<String, String>> _conversationNames = () {
+    final byName = <String, Map<String, String>>{};
+    for (final entry in _conversations.entries) {
+      byName.putIfAbsent(p.basename(entry.key), () => {}).addAll(entry.value);
+    }
+    return byName;
+  }();
+
   Set<String> _resolveSet(Set<String> uris) => {
     for (final uri in uris) ..._paths(uri, _root),
   };
@@ -219,8 +238,13 @@ class StorageAttachmentUsage {
     ..._conversations.keys,
   }.any((path) => p.equals(directory, path) || p.isWithin(directory, path));
 
-  Map<String, String> conversationsFor(String path) =>
-      Map.unmodifiable(_conversations[p.normalize(path)] ?? const {});
+  Map<String, String> conversationsFor(String path) {
+    final normalized = p.normalize(path);
+    final direct = _conversations[normalized];
+    if (direct != null && direct.isNotEmpty) return Map.unmodifiable(direct);
+    final byName = _conversationNames[p.basename(normalized)];
+    return byName == null ? const {} : Map.unmodifiable(byName);
+  }
 
   DateTime? pendingDeletionFor(String path) => _pending[p.normalize(path)];
 
@@ -328,8 +352,7 @@ class StorageAttachmentUsage {
           } else if (!realRoots.any((dir) => p.isWithin(dir, real))) {
             continue;
           }
-          if ((!force &&
-                  (usage.isInUse(normalized) || usage.isInUse(real))) ||
+          if ((!force && (usage.isInUse(normalized) || usage.isInUse(real))) ||
               protected.contains(normalized) ||
               protected.contains(real)) {
             continue;

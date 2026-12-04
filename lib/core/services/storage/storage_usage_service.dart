@@ -248,14 +248,18 @@ class StorageUploadSession {
     } catch (_) {
       if (!identical(files, _directory)) return _directory;
       if (!usage || await isCurrent()) rethrow;
-      return _directory;
+      // Keep the last good answer on screen rather than blanking the gallery.
+      return _checked[scope]?.files ?? _directory;
     }
     final current = await isCurrent();
     if (!identical(files, _directory)) return _directory;
     if (current) _checked[scope] = (version: version, files: checked);
-    // A type is a display label. Show the completed read snapshot even if a
-    // chat wrote meanwhile, and let the next filter request refresh it.
-    return current || !usage ? checked : _directory;
+    // These snapshots are display labels, not permissions. Showing what the
+    // scan just read — even if a chat wrote a row meanwhile — beats returning
+    // an unclassified list where every row loses its "in use" line. A stale
+    // "unused" cannot cause a bad deletion either: removing files runs its own
+    // reference check under the SQLite writer lock.
+    return checked;
   }
 }
 
