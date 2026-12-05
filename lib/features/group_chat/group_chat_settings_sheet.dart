@@ -386,8 +386,8 @@ class _ExtensionEntrySheet extends StatelessWidget {
               label: InnerVoiceConfig.of(
                 context.read<ChatService>().getConversation(conversationId),
               ).displayName,
-              // 小灰字：最新一条附言的输入 / 输出 / 命中 / 花费，实时取自内存表。
-              subtitle: _voiceUsageSubtitle(conversationId),
+              // 右侧灰字（同「世界书 2/15」）：最新一条附言的输入 / 输出 / 命中 / 花费。
+              detail: _voiceUsageDetail(conversationId),
               trailing: ToolsSheetRow.chevron(context),
               onTap: () =>
                   showInnerVoiceSheet(context, conversationId: conversationId),
@@ -400,9 +400,9 @@ class _ExtensionEntrySheet extends StatelessWidget {
   }
 }
 
-/// 扩展抽屉「附言」行的小灰字：最新一条附言的 ↑输入 ↓输出 命中 花费。
-/// 数据取自那张纯内存统计表的最新一条，没生成过就返回 null（不显示这行字）。
-String? _voiceUsageSubtitle(String conversationId) {
+/// 扩展抽屉「附言」行右侧的灰字（同「世界书 2/15」）：最新一条附言的
+/// ↑输入 ↓输出 命中 花费。数据取自纯内存统计表最新一条，没生成过返回 null。
+String? _voiceUsageDetail(String conversationId) {
   final records = InnerVoiceUsageLog.of(conversationId);
   if (records.isEmpty) return null;
   final latest = records.first;
