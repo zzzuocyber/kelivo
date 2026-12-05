@@ -12,6 +12,8 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
+import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/utils/token_estimator.dart';
 
 /// 心声生成（自加）。
 ///
@@ -65,12 +67,17 @@ class InnerVoiceService {
     final buffer = StringBuffer();
     try {
       final provider = settings.getProviderConfig(providerKey);
+      final window = ModelSpecResolver.instance
+          .spec(provider, modelId)
+          .contextWindow;
+      final memories = _memories(context, message.conversationId, window);
       final system = await _systemPrompt(context, config, assistant?.name);
       final body = _userPrompt(
         message.content,
         userText,
         history,
         config.fullContext,
+        memories,
       );
       final stream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
@@ -156,13 +163,56 @@ class InnerVoiceService {
     }
   }
 
+  /// 心声自己的上下文占模型窗口的比例。剩下的留给生成词、世界书、
+  /// 对话记录和这一次的回复。
+  static const double _memoryWindowShare = 0.5;
+  static const int _memoryFallbackBudget = 6000;
+
+  /// 从最近一条心声往回取，取到预算为止，再按时间正序还原。
+  ///
+  /// 这里做的是「滑动窗口」不是压缩：超了就从最旧的丢，永远留下最近的想法。
+  List<String> _memories(
+    BuildContext context,
+    String conversationId,
+    int? window,
+  ) {
+    final entries = InnerVoiceContext.of(
+      context.read<ChatService>().getConversation(conversationId),
+    );
+    if (entries.isEmpty) return const [];
+    final budget = window == null || window <= 0
+        ? _memoryFallbackBudget
+        : (window * _memoryWindowShare).floor();
+    final picked = <String>[];
+    var used = 0;
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final text = entries[i];
+      final cost = estimateTokens(text);
+      if (picked.isNotEmpty && used + cost > budget) break;
+      picked.add(text);
+      used += cost;
+      if (used >= budget) break;
+    }
+    return picked.reversed.toList(growable: false);
+  }
+
   String _userPrompt(
     String reply,
     String? userText,
     List<Map<String, String>> history,
     bool fullContext,
+    List<String> memories,
   ) {
     final buffer = StringBuffer();
+    if (memories.isNotEmpty) {
+      buffer.writeln('你之前没说过的心声（从早到晚，最后一条离现在最近）：');
+      buffer.writeln('<<<');
+      for (final memory in memories) {
+        buffer.writeln(memory);
+      }
+      buffer.writeln('>>>');
+      buffer.writeln();
+    }
     if (fullContext && history.isNotEmpty) {
       buffer.writeln('对话记录（按时间顺序，最后一条是用户刚说的）：');
       buffer.writeln('<<<');

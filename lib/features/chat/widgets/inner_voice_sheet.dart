@@ -3,11 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
+import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/utils/token_estimator.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../shared/widgets/ios_switch.dart';
+import '../../../shared/widgets/ios_tactile.dart';
+import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../../theme/app_theme_restore.dart';
@@ -71,10 +77,49 @@ class _InnerVoiceSheet extends StatefulWidget {
 class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
   late InnerVoiceConfig _config = _read();
 
+  /// 心声自己的上下文（流水）。跟气泡上的正文字段是两份数据。
+  late List<String> _memory = _readMemory();
+
   InnerVoiceConfig _read() {
     return InnerVoiceConfig.of(
       context.read<ChatService>().getConversation(widget.conversationId),
     );
+  }
+
+  List<String> _readMemory() {
+    return InnerVoiceContext.of(
+      context.read<ChatService>().getConversation(widget.conversationId),
+    );
+  }
+
+  void _reload() {
+    setState(() {
+      _config = _read();
+      _memory = _readMemory();
+    });
+  }
+
+  /// 心声模型（没选就跟随助手、再兜底全局）的上下文上限。
+  int? _modelWindow() {
+    final settings = context.read<SettingsProvider>();
+    final assistant = context.read<AssistantProvider>().currentAssistant;
+    final providerKey =
+        _config.providerId ??
+        assistant?.chatModelProvider ??
+        settings.currentModelProvider;
+    final modelId =
+        _config.modelId ?? assistant?.chatModelId ?? settings.currentModelId;
+    if (providerKey == null || modelId == null) return null;
+    return ModelSpecResolver.instance
+        .spec(settings.getProviderConfig(providerKey), modelId)
+        .contextWindow;
+  }
+
+  String _windowDetail() {
+    final used = _formatTokens(InnerVoiceContext.tokens(_memory));
+    final window = _modelWindow();
+    if (window == null || window <= 0) return used;
+    return '$used / ${_formatTokens(window)}';
   }
 
   void _apply(InnerVoiceConfig next) {
@@ -208,6 +253,21 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                 _apply(_config.copyWith(fullContext: picked));
               },
             ),
+            const SizedBox(height: 8),
+            ToolsSheetRow(
+              key: const ValueKey('inner-voice-window'),
+              icon: Lucide.Gauge,
+              label: '上下文窗口',
+              detail: _windowDetail(),
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () async {
+                await _showContextWindow(
+                  context,
+                  conversationId: widget.conversationId,
+                );
+                if (mounted) _reload();
+              },
+            ),
             const SizedBox(height: 12),
             _switchRow(
               key: const ValueKey('inner-voice-always'),
@@ -323,6 +383,213 @@ Future<bool?> _pickContextScope(
       ),
     ),
   );
+}
+
+/// 心声自己的上下文窗口：上限、已用、清空。
+///
+/// 跟主对话的上下文窗口是两套账：主对话压缩/清空不会减少这里的数字，
+/// 这里清空也不会影响主对话和气泡上已经显示的心声正文。
+Future<void> _showContextWindow(
+  BuildContext context, {
+  required String conversationId,
+}) {
+  return _showSheet<void>(
+    context,
+    (_) => _ContextWindowSheet(conversationId: conversationId),
+  );
+}
+
+class _ContextWindowSheet extends StatefulWidget {
+  const _ContextWindowSheet({required this.conversationId});
+
+  final String conversationId;
+
+  @override
+  State<_ContextWindowSheet> createState() => _ContextWindowSheetState();
+}
+
+class _ContextWindowSheetState extends State<_ContextWindowSheet> {
+  late List<String> _memory = _readMemory();
+  late final int? _window = _readWindow();
+
+  List<String> _readMemory() => InnerVoiceContext.of(
+    context.read<ChatService>().getConversation(widget.conversationId),
+  );
+
+  int? _readWindow() {
+    final config = InnerVoiceConfig.of(
+      context.read<ChatService>().getConversation(widget.conversationId),
+    );
+    final settings = context.read<SettingsProvider>();
+    final assistant = context.read<AssistantProvider>().currentAssistant;
+    final providerKey =
+        config.providerId ??
+        assistant?.chatModelProvider ??
+        settings.currentModelProvider;
+    final modelId =
+        config.modelId ?? assistant?.chatModelId ?? settings.currentModelId;
+    if (providerKey == null || modelId == null) return null;
+    return ModelSpecResolver.instance
+        .spec(settings.getProviderConfig(providerKey), modelId)
+        .contextWindow;
+  }
+
+  Future<void> _clear() async {
+    await InnerVoiceContext.save(
+      context.read<ChatService>(),
+      widget.conversationId,
+      InnerVoiceContext.cleared,
+    );
+    if (!mounted) return;
+    setState(() => _memory = _readMemory());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final used = InnerVoiceContext.tokens(_memory);
+    final window = _window;
+    final ratio = window == null || window <= 0
+        ? 0.0
+        : (used / window).clamp(0.0, 1.0);
+    final empty = _memory.isEmpty;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: cs.onSurface.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Lucide.Gauge, size: 20, color: cs.primary),
+                const SizedBox(width: 10),
+                Text(
+                  '上下文窗口',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFontWeights.semibold,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+              decoration: BoxDecoration(
+                color: sheetTileColor(context),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        _formatTokens(used),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: AppFontWeights.semibold,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        window == null || window <= 0
+                            ? ' token'
+                            : ' / ${_formatTokens(window)} token',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${_memory.length} 条',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 6,
+                      backgroundColor: cs.onSurface.withValues(alpha: 0.08),
+                      valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: IosCardPress(
+                key: const ValueKey('inner-voice-window-clear'),
+                baseColor: sheetTileColor(context),
+                borderRadius: BorderRadius.circular(14),
+                duration: const Duration(milliseconds: 260),
+                onTap: empty ? null : _clear,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Lucide.Eraser,
+                      size: 20,
+                      color: empty
+                          ? cs.onSurface.withValues(alpha: 0.3)
+                          : cs.error,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '清空上下文（心声）',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFontWeights.medium,
+                        color: empty
+                            ? cs.onSurface.withValues(alpha: 0.3)
+                            : cs.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 数字压短：3400 → 3.4k，省出右侧空间。
+String _formatTokens(int tokens) {
+  if (tokens < 1000) return '$tokens';
+  if (tokens < 1000000) {
+    final k = tokens / 1000;
+    return '${k >= 100 ? k.toStringAsFixed(0) : k.toStringAsFixed(1)}k';
+  }
+  return '${(tokens / 1000000).toStringAsFixed(1)}M';
 }
 
 /// 心声生成词：留空就用内置默认。

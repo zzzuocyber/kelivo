@@ -2069,20 +2069,30 @@ class HomePageController extends ChangeNotifier {
           );
       if (versioning.lastKeep >= 0 &&
           versioning.lastKeep < messages.length - 1) {
+        final droppedVoices = <String>[];
         for (int i = versioning.lastKeep + 1; i < messages.length; i++) {
           _translations.remove(messages[i].id);
-          _innerVoices.remove(messages[i].id);
+          final voice = _innerVoices.remove(messages[i].id);
+          if (voice != null) droppedVoices.add(voice);
           _innerVoiceExpanded.remove(messages[i].id);
+        }
+        // 心声上下文是条有序流水，末尾对应最后一条消息，倒着摘。
+        for (final voice in droppedVoices.reversed) {
+          await _dropInnerVoiceMemory(message.conversationId, voice);
         }
       }
     }
 
     // 心声（自加）：刷新这条回复时，旧心声一起作废；新的回复生成完会补一条，
     // 手动模式也一样补——是用户主动点的刷新。
+    final staleVoice = _innerVoices[message.id];
     _innerVoices.remove(message.id);
     _innerVoiceExpanded.remove(message.id);
     _innerVoiceRefresh.add(message.conversationId);
     unawaited(_saveInnerVoice(message.conversationId, message.id, null));
+    if (staleVoice != null) {
+      await _dropInnerVoiceMemory(message.conversationId, staleVoice);
+    }
 
     final success = await _viewModel.regenerateAtMessage(
       message,
@@ -3184,6 +3194,7 @@ class HomePageController extends ChangeNotifier {
       }
       _innerVoices[message.id] = text;
       await _saveInnerVoice(message.conversationId, message.id, text);
+      await _appendInnerVoiceMemory(message.conversationId, text);
     } catch (_) {
       // 自动模式绝不能把异常抛到消息闭环里。
       _innerVoices.remove(message.id);
@@ -3260,6 +3271,35 @@ class HomePageController extends ChangeNotifier {
       );
     } catch (_) {
       // 存不进扩展字段不影响这一次显示，下次生成会再写。
+    }
+  }
+
+  /// 心声自己的上下文：生成成功就追加一条。只在这里写，主对话碰不到。
+  Future<void> _appendInnerVoiceMemory(
+    String conversationId,
+    String text,
+  ) async {
+    try {
+      await InnerVoiceContext.save(
+        _chatService,
+        conversationId,
+        (extras) => InnerVoiceContext.withAppended(extras, text),
+      );
+    } catch (_) {
+      // 同上：上下文写失败不打断这一条心声的显示。
+    }
+  }
+
+  /// 重新生成时把作废的那条心声从上下文末尾摘掉。
+  Future<void> _dropInnerVoiceMemory(String conversationId, String text) async {
+    try {
+      await InnerVoiceContext.save(
+        _chatService,
+        conversationId,
+        (extras) => InnerVoiceContext.withoutLast(extras, text),
+      );
+    } catch (_) {
+      // 摘不掉顶多让模型多记得一句旧心声，不报错。
     }
   }
 
