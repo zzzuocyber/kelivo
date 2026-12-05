@@ -1,5 +1,7 @@
 import '../../models/conversation.dart';
 import '../../models/reasoning_request.dart';
+import '../../models/token_usage.dart';
+import '../../utils/model_cost.dart';
 import '../../utils/token_estimator.dart';
 import 'chat_service.dart';
 
@@ -324,5 +326,63 @@ class InnerVoiceContext {
     Map<String, dynamic> Function(Map<String, dynamic> current) update,
   ) {
     return chat.updateConversationExtras(conversationId, update);
+  }
+}
+
+/// 心声每一轮的用量快照（自加）。
+///
+/// 只活在内存里：不写扩展字段、不写日志、卸载或重启就没了。
+/// 跟账本是两笔账——账本记全部模型请求，这里只看「附言」这一条。
+class InnerVoiceUsageRecord {
+  const InnerVoiceUsageRecord({
+    required this.time,
+    required this.providerId,
+    required this.modelId,
+    required this.usage,
+    required this.cost,
+    required this.estimated,
+  });
+
+  final DateTime time;
+  final String providerId;
+  final String modelId;
+  final TokenUsage usage;
+  final ModelCost? cost;
+
+  /// provider 没报 token 时账本用的是本地估算，不能当真实用量看。
+  final bool estimated;
+
+  /// 缓存命中率，输入为 0 或没有命中数据返回 null（界面显示「—」）。
+  double? get cacheRate {
+    if (estimated || usage.promptTokens <= 0) return null;
+    final cached = usage.cachedTokens;
+    if (cached <= 0) return 0;
+    return cached / usage.promptTokens;
+  }
+}
+
+/// 附言 tokens 统计：按对话分开，只留最近 20 轮（自加）。
+///
+/// 纯内存临时数据，重启即空；不进对话 extras，也不进账本。
+class InnerVoiceUsageLog {
+  InnerVoiceUsageLog._();
+
+  static const int keep = 20;
+  static final Map<String, List<InnerVoiceUsageRecord>> _byConversation =
+      <String, List<InnerVoiceUsageRecord>>{};
+
+  static List<InnerVoiceUsageRecord> of(String conversationId) =>
+      List<InnerVoiceUsageRecord>.unmodifiable(
+        _byConversation[conversationId] ?? const <InnerVoiceUsageRecord>[],
+      );
+
+  /// 新一轮插在最前，超过 20 条丢最旧的。
+  static void add(String conversationId, InnerVoiceUsageRecord record) {
+    final list = _byConversation.putIfAbsent(
+      conversationId,
+      () => <InnerVoiceUsageRecord>[],
+    );
+    list.insert(0, record);
+    if (list.length > keep) list.removeRange(keep, list.length);
   }
 }

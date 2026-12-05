@@ -12,6 +12,7 @@ import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/utils/model_cost.dart';
 import '../../../core/utils/token_estimator.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../shared/widgets/ios_switch.dart';
@@ -391,6 +392,20 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                 if (mounted) _reload();
               },
             ),
+            const SizedBox(height: 8),
+            ToolsSheetRow(
+              key: const ValueKey('inner-voice-usage'),
+              icon: Lucide.Activity,
+              label: '${_config.displayName} tokens 统计',
+              detail:
+                  '${InnerVoiceUsageLog.of(widget.conversationId).length} 轮',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () => _showUsageSheet(
+                context,
+                conversationId: widget.conversationId,
+                name: _config.displayName,
+              ),
+            ),
             const SizedBox(height: 12),
             _switchRow(
               key: const ValueKey('inner-voice-always'),
@@ -719,6 +734,186 @@ class _ContextWindowSheetState extends State<_ContextWindowSheet> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 附言 tokens 统计：最近 20 轮，纯内存临时数据（自加）。
+///
+/// 不读写对话 extras、不进账本、不落盘，重启应用就没了。
+Future<void> _showUsageSheet(
+  BuildContext context, {
+  required String conversationId,
+  required String name,
+}) {
+  return _showSheet<void>(
+    context,
+    (_) => _VoiceUsageSheet(conversationId: conversationId, name: name),
+  );
+}
+
+class _VoiceUsageSheet extends StatelessWidget {
+  const _VoiceUsageSheet({required this.conversationId, required this.name});
+
+  final String conversationId;
+  final String name;
+
+  static String _clock(DateTime time) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
+  }
+
+  static String _rate(InnerVoiceUsageRecord record) {
+    final rate = record.cacheRate;
+    if (rate == null) return '—';
+    return '${(rate * 100).toStringAsFixed(2)}%';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final records = InnerVoiceUsageLog.of(conversationId);
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: cs.onSurface.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Lucide.Activity, size: 20, color: cs.primary),
+                const SizedBox(width: 10),
+                Text(
+                  '$name tokens 统计',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFontWeights.semibold,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (records.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: Text(
+                    '还没有记录',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: cs.onSurface.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+              )
+            else
+              for (final record in records) ...[
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: sheetTileColor(context),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            _clock(record.time),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              record.modelId,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ),
+                          if (record.estimated)
+                            Text(
+                              '估算',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface.withValues(alpha: 0.5),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text(
+                            '↑${_formatTokens(record.usage.promptTokens)}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFontWeights.medium,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            '↓${_formatTokens(record.usage.completionTokens)}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFontWeights.medium,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '命中 ${_rate(record)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Text(
+                            record.cost == null
+                                ? '计费 —'
+                                : '计费 ${formatModelCost(record.cost!)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
           ],
         ),
       ),

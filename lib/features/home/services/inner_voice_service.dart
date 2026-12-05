@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/chat_message.dart';
+import '../../../core/models/model_spec.dart';
 import '../../../core/models/reasoning_request.dart';
+import '../../../core/models/token_usage.dart';
 import '../../../core/models/usage_event.dart';
 import '../../../core/models/world_book.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -17,6 +19,7 @@ import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/logging/extension_logger.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/utils/model_cost.dart';
 import '../../../core/utils/token_estimator.dart';
 
 /// 心声的 system 部分拆成三块，方便扩展日志按来源分段显示。
@@ -153,8 +156,21 @@ class InnerVoiceService {
         parseMarkdownImageLinks: false,
       );
 
+      // 用量快照（自加）：只给面板上那个临时统计用，不进账本也不落盘。
+      // 这一次请求只有一轮，startsRequest 到了就重置，后面的是补报。
+      TokenUsage? reported;
+      var reportedEstimated = false;
       await for (final chunk in stream) {
         if (!identical(_runs[message.id], token)) return null;
+        if (chunk is Usage) {
+          reported = chunk.startsRequest || reported == null
+              ? chunk.usage
+              : reported!.merge(chunk.usage);
+          reportedEstimated =
+              (chunk.startsRequest ? false : reportedEstimated) ||
+              chunk.estimated;
+          continue;
+        }
         if (chunk is! TextDelta || chunk.text.isEmpty) continue;
         buffer.write(chunk.text);
         onDelta?.call(buffer.toString());
@@ -166,6 +182,16 @@ class InnerVoiceService {
         onError?.call(StateError('empty'));
         return null;
       }
+      _recordUsage(
+        conversationId: message.conversationId,
+        provider: provider,
+        providerKey: providerKey,
+        modelId: modelId,
+        spec: spec,
+        currency: settings.usageCurrency,
+        reported: reported,
+        estimated: reportedEstimated,
+      );
       return text;
     } catch (error) {
       if (identical(_runs[message.id], token)) onError?.call(error);
@@ -173,6 +199,46 @@ class InnerVoiceService {
     } finally {
       if (identical(_runs[message.id], token)) _runs.remove(message.id);
     }
+  }
+
+  /// 把这一轮用量写进内存统计（自加）。
+  ///
+  /// 价格口径跟账本完全一致（[resolveUsagePrice]），但统计本身是临时的，
+  /// 不碰 `UsageRecorder`、不写文件、重启就没。没有回报用量时记一条
+  /// `estimated` 的 0，让界面显示「—」而不是编一个数字。
+  void _recordUsage({
+    required String conversationId,
+    required ProviderConfig provider,
+    required String providerKey,
+    required String modelId,
+    required ModelSpec spec,
+    required UsageCurrency currency,
+    TokenUsage? reported,
+    required bool estimated,
+  }) {
+    final usage = (reported ?? const TokenUsage()).withInferredSplit();
+    final price = resolveUsagePrice(
+      spec.pricing,
+      claude: provider.kind == ProviderKind.claude,
+      priceRate: provider.priceRate,
+      topUpRate: provider.topUpRate,
+      topUpCurrency: provider.topUpCurrency,
+      currency: currency,
+    );
+    final micros = price?.micros(usage);
+    InnerVoiceUsageLog.add(
+      conversationId,
+      InnerVoiceUsageRecord(
+        time: DateTime.now(),
+        providerId: providerKey,
+        modelId: modelId,
+        usage: usage,
+        cost: price == null || micros == null
+            ? null
+            : ModelCost(amount: micros / 1000000, currency: price.currency),
+        estimated: estimated || !usage.hasReportedTokens,
+      ),
+    );
   }
 
   Future<_VoiceSystem> _systemPrompt(
