@@ -53,6 +53,7 @@ import '../../media/providers/media_creation_controller.dart';
 import '../../../core/models/message_part.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../icons/reasoning_icons.dart';
+import '../../favorites/widgets/message_favorite_star.dart';
 // import '../../../theme/design_tokens.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
@@ -1391,6 +1392,9 @@ class ChatMessageWidget extends StatefulWidget {
   final VoidCallback? onToggleVoice;
   final VoidCallback? onGenerateVoice;
   final VoidCallback? onMore;
+
+  /// Stars or unstars this reply; null where a reply cannot be starred.
+  final VoidCallback? onToggleFavorite;
   final VoidCallback? onEdit; // user: edit
   final VoidCallback? onDelete; // user: delete
   // Optional version switcher (branch) UI controls
@@ -1470,6 +1474,7 @@ class ChatMessageWidget extends StatefulWidget {
     this.onToggleVoice,
     this.onGenerateVoice,
     this.onMore,
+    this.onToggleFavorite,
     this.onEdit,
     this.onDelete,
     this.versionIndex,
@@ -4538,6 +4543,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 onNext: widget.onNextVersion,
                               ),
                             ],
+                            if (widget.onToggleFavorite case final toggle?)
+                              MessageFavoriteStar(
+                                messageId: widget.message.id,
+                                onTap: toggle,
+                              ),
                           ],
                         ),
                         usage:

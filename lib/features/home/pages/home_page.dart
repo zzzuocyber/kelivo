@@ -37,7 +37,7 @@ import 'dart:async';
 import '../../../desktop/hotkeys/chat_action_bus.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart'
-    show kIsWeb, mapEquals, ValueListenable;
+    show kIsWeb, mapEquals, setEquals, ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, Clipboard, ClipboardData;
@@ -50,6 +50,8 @@ import '../../../shared/widgets/visible_route_theme.dart';
 import '../../../shared/widgets/selection_back_scope.dart';
 import '../../../shared/responsive/breakpoints.dart';
 import '../../../shared/widgets/snackbar.dart';
+import '../../favorites/message_favorite_actions.dart';
+import '../../../core/providers/message_favorites_provider.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -1937,6 +1939,11 @@ class _HomePageState extends State<HomePage>
       onForkConversation: _controller.isTemporaryConversation
           ? null
           : (message) => _controller.forkConversation(message),
+      // A temporary conversation is never stored, so nothing in it can be
+      // returned to.
+      onToggleFavorite: _controller.isTemporaryConversation
+          ? null
+          : (message) => toggleMessageFavorite(context, message.id),
       onSelectMessages: (index, messages) => _controller.startMessageSelection(
         messageIndex: index,
         messageList: messages,
@@ -2823,6 +2830,16 @@ class _HomePageState extends State<HomePage>
       return;
     }
 
+    final selection = Set.of(_controller.selectedItems);
+    final favorites = await context
+        .read<MessageFavoritesProvider?>()
+        ?.countAmong(
+          selection,
+          allVersions: scope == SelectedMessagesDeleteScope.all,
+        );
+    if (!context.mounted || !setEquals(selection, _controller.selectedItems)) {
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -2832,13 +2849,15 @@ class _HomePageState extends State<HomePage>
               : l10n.chatSelectionDeleteSelected,
         ),
         content: Text(
-          scope == SelectedMessagesDeleteScope.all
-              ? l10n.chatSelectionDeleteSelectedAllVersionsConfirm(
-                  _controller.selectedItems.length,
-                )
-              : l10n.chatSelectionDeleteSelectedConfirm(
-                  _controller.selectedItems.length,
-                ),
+          withFavoritesDeleteNotice(
+            l10n,
+            scope == SelectedMessagesDeleteScope.all
+                ? l10n.chatSelectionDeleteSelectedAllVersionsConfirm(
+                    selection.length,
+                  )
+                : l10n.chatSelectionDeleteSelectedConfirm(selection.length),
+            favorites ?? 0,
+          ),
         ),
         actions: [
           TextButton(
@@ -2855,7 +2874,11 @@ class _HomePageState extends State<HomePage>
         ],
       ),
     );
-    if (confirm != true) return;
+    if (confirm != true ||
+        !context.mounted ||
+        !setEquals(selection, _controller.selectedItems)) {
+      return;
+    }
 
     await _controller.deleteSelectedMessages(scope: scope);
   }

@@ -11,6 +11,7 @@ import '../core/services/chat/visible_conversations.dart';
 import '../core/models/conversation.dart';
 import '../theme/app_font_weights.dart';
 import '../features/home/controllers/chat_actions.dart';
+import '../features/favorites/message_favorite_actions.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 Future<String?> showChatHistoryDesktopDialog(
@@ -120,6 +121,17 @@ class _ChatHistoryDesktopDialogState extends State<_ChatHistoryDesktopDialog> {
                         icon: const Icon(Lucide.Trash2),
                         onPressed: () async {
                           final svc = context.read<ChatService>();
+                          final idsToDelete = [
+                            for (final c in visibleConversations(svc))
+                              if (c.assistantId == widget.assistantId &&
+                                  !c.isPinned)
+                                c.id,
+                          ];
+                          final favorites = await favoritesInConversations(
+                            context,
+                            idsToDelete,
+                          );
+                          if (!context.mounted) return;
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
@@ -127,7 +139,11 @@ class _ChatHistoryDesktopDialogState extends State<_ChatHistoryDesktopDialog> {
                                 l10n.chatHistoryPageDeleteAllDialogTitle,
                               ),
                               content: Text(
-                                l10n.chatHistoryPageDeleteAllDialogContent,
+                                withFavoritesDeleteNotice(
+                                  l10n,
+                                  l10n.chatHistoryPageDeleteAllDialogContent,
+                                  favorites,
+                                ),
                               ),
                               actions: [
                                 TextButton(
@@ -150,14 +166,6 @@ class _ChatHistoryDesktopDialogState extends State<_ChatHistoryDesktopDialog> {
                           );
                           if (!context.mounted) return;
                           if (confirm == true) {
-                            final idsToDelete = visibleConversations(svc)
-                                .where(
-                                  (c) =>
-                                      c.assistantId == widget.assistantId &&
-                                      !c.isPinned,
-                                )
-                                .map((c) => c.id)
-                                .toList();
                             for (final id in idsToDelete) {
                               await ChatActions.cancelActiveGenerationFor(id);
                               await svc.deleteConversation(id);
