@@ -18,15 +18,64 @@ import '../../../shared/widgets/section_card.dart';
 ///
 /// This widget shows a list of instruction injection prompts that can be
 /// toggled on/off for the current assistant.
-class InstructionInjectionSheet extends StatelessWidget {
+class InstructionInjectionSheet extends StatefulWidget {
   const InstructionInjectionSheet({
     super.key,
     required this.assistantId,
     this.conversationId,
+    this.selectionOverride,
+    this.onToggleOverride,
   });
 
   final String? assistantId;
   final String? conversationId;
+
+  /// 外部选择（附言用）：给了就只读写这份集合，不碰主对话的注入选择。
+  final Set<String>? selectionOverride;
+
+  /// 配合 [selectionOverride]：点一行时交给调用方保存。
+  final Future<void> Function(String id)? onToggleOverride;
+
+  @override
+  State<InstructionInjectionSheet> createState() =>
+      _InstructionInjectionSheetState();
+}
+
+class _InstructionInjectionSheetState extends State<InstructionInjectionSheet> {
+  /// 外部选择模式下的本地副本：面板自己刷新，调用方负责落盘。
+  Set<String>? _localSelection;
+
+  Set<String> _activeIds(BuildContext ctx) {
+    final override = widget.selectionOverride;
+    if (override == null) {
+      return promptSelectionIds(
+        ctx,
+        kind: PromptSelectionKind.instruction,
+        assistantId: widget.assistantId,
+        conversationId: widget.conversationId,
+      ).toSet();
+    }
+    return _localSelection ??= override.toSet();
+  }
+
+  Future<void> _toggle(BuildContext ctx, String id) async {
+    if (widget.selectionOverride == null) {
+      await togglePromptSelection(
+        ctx,
+        id,
+        kind: PromptSelectionKind.instruction,
+        assistantId: widget.assistantId,
+        conversationId: widget.conversationId,
+      );
+      return;
+    }
+    setState(() {
+      final next = Set<String>.from(_activeIds(ctx));
+      if (!next.remove(id)) next.add(id);
+      _localSelection = next;
+    });
+    await widget.onToggleOverride?.call(id);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +93,7 @@ class InstructionInjectionSheet extends StatelessWidget {
           final groupUi = ctx.watch<InstructionInjectionGroupProvider>();
 
           final items = provider.items;
-          final activeIds = promptSelectionIds(
-            ctx,
-            kind: PromptSelectionKind.instruction,
-            assistantId: assistantId,
-            conversationId: conversationId,
-          ).toSet();
+          final activeIds = _activeIds(ctx);
 
           final Map<String, List<InstructionInjection>> grouped =
               <String, List<InstructionInjection>>{};
@@ -77,7 +121,7 @@ class InstructionInjectionSheet extends StatelessWidget {
                   controller: controller,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
-                    if (conversationId != null)
+                    if (widget.conversationId != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Text(
@@ -145,13 +189,9 @@ class InstructionInjectionSheet extends StatelessWidget {
                                           ),
                                           onTap: () async {
                                             Haptics.light();
-                                            await togglePromptSelection(
+                                            await _toggle(
                                               ctx,
                                               grouped[groupName]![i].id,
-                                              kind: PromptSelectionKind
-                                                  .instruction,
-                                              assistantId: assistantId,
-                                              conversationId: conversationId,
                                             );
                                           },
                                           onLongPress: () async {
@@ -405,6 +445,8 @@ Future<void> showInstructionInjectionSheet(
   BuildContext context, {
   required String? assistantId,
   String? conversationId,
+  Set<String>? selectionOverride,
+  Future<void> Function(String id)? onToggleOverride,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -417,6 +459,8 @@ Future<void> showInstructionInjectionSheet(
       return InstructionInjectionSheet(
         assistantId: assistantId,
         conversationId: conversationId,
+        selectionOverride: selectionOverride,
+        onToggleOverride: onToggleOverride,
       );
     },
   );

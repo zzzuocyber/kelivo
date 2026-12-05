@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
-import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
@@ -17,6 +16,8 @@ import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../../theme/app_theme_restore.dart';
+import '../../home/widgets/instruction_injection_sheet.dart';
+import '../../home/widgets/world_book_sheet.dart';
 import '../../model/widgets/model_select_sheet.dart';
 import 'tools_sheet_row.dart';
 
@@ -160,7 +161,7 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                 Icon(Lucide.Heart, size: 20, color: cs.primary),
                 const SizedBox(width: 10),
                 Text(
-                  '心声',
+                  _config.displayName,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: AppFontWeights.semibold,
@@ -178,10 +179,27 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
               onChanged: (v) => _apply(_config.copyWith(enabled: v)),
             ),
             const SizedBox(height: 8),
+            // 名字只影响界面：改叫旁白、弹幕、OS 都行，提示词一个字不动。
+            ToolsSheetRow(
+              key: const ValueKey('inner-voice-label'),
+              icon: Lucide.Type,
+              label: '名称',
+              detail: _config.displayName,
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () async {
+                await _editLabel(
+                  context,
+                  conversationId: widget.conversationId,
+                  current: _config.label,
+                );
+                if (mounted) setState(() => _config = _read());
+              },
+            ),
+            const SizedBox(height: 8),
             ToolsSheetRow(
               key: const ValueKey('inner-voice-prompt'),
               icon: Lucide.Pencil,
-              label: '心声生成词',
+              label: '${_config.displayName}生成词',
               detail: _config.prompt.trim().isEmpty ? '默认' : '已自定义',
               trailing: ToolsSheetRow.chevron(context),
               onTap: () async {
@@ -189,6 +207,7 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                   context,
                   conversationId: widget.conversationId,
                   current: _config.prompt,
+                  name: _config.displayName,
                 );
                 if (mounted) setState(() => _config = _read());
               },
@@ -197,7 +216,7 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
             ToolsSheetRow(
               key: const ValueKey('inner-voice-model'),
               icon: Lucide.Box,
-              label: '心声生成模型',
+              label: '${_config.displayName}生成模型',
               detail: _config.modelId ?? '跟随助手',
               trailing: ToolsSheetRow.chevron(context),
               onTap: () async {
@@ -223,16 +242,82 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
             ToolsSheetRow(
               key: const ValueKey('inner-voice-world-book'),
               icon: Lucide.BookOpen,
-              label: '心声世界书',
+              label: '${_config.displayName}世界书',
               detail: _config.worldBookIds.isEmpty
                   ? '未选择'
                   : '${_config.worldBookIds.length} 本',
               trailing: ToolsSheetRow.chevron(context),
               onTap: () async {
-                await _pickWorldBooks(
+                // 界面和操作整个复用加号键那个面板，只是选中集合换成自己的。
+                await showWorldBookSheet(
                   context,
-                  conversationId: widget.conversationId,
-                  selected: _config.worldBookIds,
+                  assistantId: context
+                      .read<AssistantProvider>()
+                      .currentAssistant
+                      ?.id,
+                  selectionScope: WorldBookSelectionScope(
+                    selectedIds: _config.worldBookIds.toSet(),
+                    entryStates: _config.worldBookEntryStates,
+                    onToggleBook: (id) async {
+                      final next = _config.worldBookIds.toSet();
+                      if (!next.remove(id)) next.add(id);
+                      _apply(
+                        _config.copyWith(
+                          worldBookIds: next.toList(growable: false),
+                        ),
+                      );
+                    },
+                    onToggleGroup: (bookIds, enabledIds) async {
+                      final next = _config.worldBookIds.toSet();
+                      if (next.containsAll(enabledIds)) {
+                        next.removeAll(bookIds);
+                      } else {
+                        next.addAll(enabledIds);
+                      }
+                      _apply(
+                        _config.copyWith(
+                          worldBookIds: next.toList(growable: false),
+                        ),
+                      );
+                    },
+                    onToggleEntry: (entryId, enabled) async {
+                      final next = Map<String, bool>.from(
+                        _config.worldBookEntryStates,
+                      );
+                      next[entryId] = enabled;
+                      _apply(_config.copyWith(worldBookEntryStates: next));
+                    },
+                  ),
+                );
+                if (mounted) setState(() => _config = _read());
+              },
+            ),
+            const SizedBox(height: 8),
+            ToolsSheetRow(
+              key: const ValueKey('inner-voice-injection'),
+              icon: Lucide.Layers,
+              label: '${_config.displayName}指令注入',
+              detail: _config.injectionIds.isEmpty
+                  ? '未选择'
+                  : '${_config.injectionIds.length} 项',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () async {
+                await showInstructionInjectionSheet(
+                  context,
+                  assistantId: context
+                      .read<AssistantProvider>()
+                      .currentAssistant
+                      ?.id,
+                  selectionOverride: _config.injectionIds.toSet(),
+                  onToggleOverride: (id) async {
+                    final next = _config.injectionIds.toSet();
+                    if (!next.remove(id)) next.add(id);
+                    _apply(
+                      _config.copyWith(
+                        injectionIds: next.toList(growable: false),
+                      ),
+                    );
+                  },
                 );
                 if (mounted) setState(() => _config = _read());
               },
@@ -412,6 +497,11 @@ class _ContextWindowSheetState extends State<_ContextWindowSheet> {
   late List<String> _memory = _readMemory();
   late final int? _window = _readWindow();
 
+  /// 这个对话里它叫什么，清空按钮跟着走。
+  late final String _name = InnerVoiceConfig.of(
+    context.read<ChatService>().getConversation(widget.conversationId),
+  ).displayName;
+
   List<String> _readMemory() => InnerVoiceContext.of(
     context.read<ChatService>().getConversation(widget.conversationId),
   );
@@ -562,7 +652,7 @@ class _ContextWindowSheetState extends State<_ContextWindowSheet> {
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      '清空上下文（心声）',
+                      '清空上下文（$_name）',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: AppFontWeights.medium,
@@ -597,6 +687,7 @@ Future<void> _editPrompt(
   BuildContext context, {
   required String conversationId,
   required String current,
+  required String name,
 }) async {
   final controller = TextEditingController(text: current);
   final cs = Theme.of(context).colorScheme;
@@ -634,7 +725,7 @@ Future<void> _editPrompt(
               ),
               const SizedBox(height: 14),
               Text(
-                '心声生成词',
+                '$name生成词',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: AppFontWeights.semibold,
@@ -700,11 +791,14 @@ Future<void> _editPrompt(
   );
 }
 
-Future<void> _pickWorldBooks(
+/// 名称：只改显示，不碰提示词。留空就回落「附言」。
+Future<void> _editLabel(
   BuildContext context, {
   required String conversationId,
-  required List<String> selected,
+  required String current,
 }) async {
+  final controller = TextEditingController(text: current);
+  final cs = Theme.of(context).colorScheme;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -712,140 +806,91 @@ Future<void> _pickWorldBooks(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (ctx) =>
-        _WorldBookPickSheet(conversationId: conversationId, initial: selected),
-  );
-}
-
-class _WorldBookPickSheet extends StatefulWidget {
-  const _WorldBookPickSheet({
-    required this.conversationId,
-    required this.initial,
-  });
-
-  final String conversationId;
-  final List<String> initial;
-
-  @override
-  State<_WorldBookPickSheet> createState() => _WorldBookPickSheetState();
-}
-
-class _WorldBookPickSheetState extends State<_WorldBookPickSheet> {
-  late final Set<String> _selected = widget.initial.toSet();
-
-  @override
-  void initState() {
-    super.initState();
-    // 世界书可能还没在本次会话里加载过，先拉一次。
-    unawaited(context.read<WorldBookProvider>().initialize());
-  }
-
-  Future<void> _save(BuildContext context) async {
-    final chat = context.read<ChatService>();
-    final config = InnerVoiceConfig.of(
-      chat.getConversation(widget.conversationId),
-    );
-    await InnerVoiceConfig.save(
-      chat,
-      widget.conversationId,
-      config.copyWith(worldBookIds: _selected.toList(growable: false)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final books = context
-        .watch<WorldBookProvider>()
-        .books
-        .where((b) => b.enabled)
-        .toList(growable: false);
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: cs.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(999),
+    builder: (ctx) {
+      final insets = MediaQuery.viewInsetsOf(ctx).bottom;
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 12,
+            bottom: insets + 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: cs.onSurface.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
+              const SizedBox(height: 14),
+              Text(
+                '名称',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFontWeights.semibold,
+                  color: cs.onSurface,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: 6,
+                textInputAction: TextInputAction.done,
+                style: const TextStyle(fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: InnerVoiceConfig.defaultLabel,
+                  counterText: '',
+                  filled: true,
+                  fillColor: cs.onSurface.withValues(alpha: 0.04),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  Icon(Lucide.BookOpen, size: 20, color: cs.primary),
-                  const SizedBox(width: 10),
-                  Text(
-                    '心声世界书',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: AppFontWeights.semibold,
-                      color: cs.onSurface,
-                    ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('取消'),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () async {
+                      final chat = ctx.read<ChatService>();
+                      final config = InnerVoiceConfig.of(
+                        chat.getConversation(conversationId),
+                      );
+                      await InnerVoiceConfig.save(
+                        chat,
+                        conversationId,
+                        config.copyWith(label: controller.text.trim()),
+                      );
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                    },
+                    child: const Text('保存'),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 10),
-            Flexible(
-              child: books.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        '还没有世界书',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: cs.onSurface.withValues(alpha: 0.5),
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      itemCount: books.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final book = books[index];
-                        final on = _selected.contains(book.id);
-                        return ToolsSheetRow(
-                          key: ValueKey('inner-voice-book-${book.id}'),
-                          icon: Lucide.BookOpen,
-                          label: book.name,
-                          selected: on,
-                          onTap: () {
-                            setState(() {
-                              if (on) {
-                                _selected.remove(book.id);
-                              } else {
-                                _selected.add(book.id);
-                              }
-                            });
-                            unawaited(_save(context));
-                          },
-                          trailing: Icon(
-                            on ? Lucide.Check : Lucide.Circle,
-                            size: 18,
-                            color: on
-                                ? cs.primary
-                                : cs.onSurface.withValues(alpha: 0.3),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

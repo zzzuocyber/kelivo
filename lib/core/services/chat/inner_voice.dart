@@ -31,7 +31,13 @@ enum InnerVoiceTrigger {
 class InnerVoiceConfig {
   static const String extrasKey = 'innerVoice.config';
 
+  /// 默认显示名。空着就用它；改了只影响界面，不进提示词。
+  static const String defaultLabel = '附言';
+
   final bool enabled;
+
+  /// 这个对话里它叫什么（可以叫旁白、弹幕、OS，随便）。
+  final String label;
 
   /// 心声生成词。空着时用内置默认（见 [defaultPrompt]）。
   final String prompt;
@@ -43,6 +49,13 @@ class InnerVoiceConfig {
   /// 只给心声用的世界书，与主对话的世界书互不影响。
   final List<String> worldBookIds;
 
+  /// 世界书的条目级覆盖（entryId → 是否注入）。缺省跟随世界书页那个开关，
+  /// 只有在这个面板里点过的条目才存下来。
+  final Map<String, bool> worldBookEntryStates;
+
+  /// 只给心声用的指令注入项，同样与主对话互不影响。
+  final List<String> injectionIds;
+
   final InnerVoiceTrigger trigger;
 
   /// 生成心声时要不要让模型先思考。思考内容不落盘、不显示。
@@ -53,16 +66,25 @@ class InnerVoiceConfig {
 
   const InnerVoiceConfig({
     this.enabled = false,
+    this.label = '',
     this.prompt = '',
     this.providerId,
     this.modelId,
     this.worldBookIds = const [],
+    this.worldBookEntryStates = const {},
+    this.injectionIds = const [],
     this.trigger = InnerVoiceTrigger.manual,
     this.thinking = false,
     this.fullContext = false,
   });
 
   static const InnerVoiceConfig initial = InnerVoiceConfig();
+
+  /// 界面上显示的名字：没起名就用「附言」。
+  String get displayName {
+    final name = label.trim();
+    return name.isEmpty ? defaultLabel : name;
+  }
 
   /// 提示词留空时用这一句，避免新对话点爱心什么都不发生。
   static const String defaultPrompt =
@@ -75,20 +97,36 @@ class InnerVoiceConfig {
     final raw = extras?[extrasKey];
     if (raw is! Map) return initial;
     final ids = raw['worldBookIds'];
+    final injectionIds = raw['injectionIds'];
+    final entryStates = raw['worldBookEntryStates'];
     return InnerVoiceConfig(
       enabled: raw['enabled'] == true,
+      label: raw['label'] is String ? raw['label'] as String : '',
       prompt: raw['prompt'] is String ? raw['prompt'] as String : '',
       providerId: raw['providerId'] is String
           ? raw['providerId'] as String
           : null,
       modelId: raw['modelId'] is String ? raw['modelId'] as String : null,
-      worldBookIds: ids is List
-          ? ids.whereType<String>().toSet().toList(growable: false)
-          : const [],
+      worldBookIds: _stringList(ids),
+      worldBookEntryStates: _boolMap(entryStates),
+      injectionIds: _stringList(injectionIds),
       trigger: InnerVoiceTrigger.parse(raw['trigger']),
       thinking: raw['thinking'] == true,
       fullContext: raw['fullContext'] == true,
     );
+  }
+
+  static List<String> _stringList(Object? raw) => raw is List
+      ? raw.whereType<String>().toSet().toList(growable: false)
+      : const [];
+
+  static Map<String, bool> _boolMap(Object? raw) {
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is bool)
+          entry.key as String: entry.value as bool,
+    };
   }
 
   /// 构造函数只能带类名调用，类内裸写 `fromExtras(...)` 会报 Method not found。
@@ -99,10 +137,13 @@ class InnerVoiceConfig {
     final next = Map<String, dynamic>.from(extras);
     next[extrasKey] = <String, dynamic>{
       'enabled': enabled,
+      'label': label,
       'prompt': prompt,
       'providerId': providerId,
       'modelId': modelId,
       'worldBookIds': worldBookIds,
+      'worldBookEntryStates': worldBookEntryStates,
+      'injectionIds': injectionIds,
       'trigger': trigger.value,
       'thinking': thinking,
       'fullContext': fullContext,
@@ -112,21 +153,27 @@ class InnerVoiceConfig {
 
   InnerVoiceConfig copyWith({
     bool? enabled,
+    String? label,
     String? prompt,
     String? providerId,
     String? modelId,
     bool clearModel = false,
     List<String>? worldBookIds,
+    Map<String, bool>? worldBookEntryStates,
+    List<String>? injectionIds,
     InnerVoiceTrigger? trigger,
     bool? thinking,
     bool? fullContext,
   }) {
     return InnerVoiceConfig(
       enabled: enabled ?? this.enabled,
+      label: label ?? this.label,
       prompt: prompt ?? this.prompt,
       providerId: clearModel ? null : (providerId ?? this.providerId),
       modelId: clearModel ? null : (modelId ?? this.modelId),
       worldBookIds: worldBookIds ?? this.worldBookIds,
+      worldBookEntryStates: worldBookEntryStates ?? this.worldBookEntryStates,
+      injectionIds: injectionIds ?? this.injectionIds,
       trigger: trigger ?? this.trigger,
       thinking: thinking ?? this.thinking,
       fullContext: fullContext ?? this.fullContext,

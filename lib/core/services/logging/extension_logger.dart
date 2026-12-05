@@ -87,9 +87,9 @@ class ExtensionLogger {
   /// 记一次心声请求。
   ///
   /// [prompt] 是生成词（可能带「你是 XX。」前缀），[worldBook] 是拼进去的
-  /// 设定，[memory] 是心声自己的流水，[input] 是这一次喂进来的对话，
-  /// [reply] 是正在为哪条回复写心声。全部按真实发送的原文保存，
-  /// 不做截断——截断过的日志在排查时会骗人。
+  /// 设定，[injections] 是它的指令注入，[memory] 是心声自己的流水，
+  /// [input] 是这一次喂进来的对话，[reply] 是正在为哪条回复写心声。
+  /// 全部按真实发送的原文保存，不做截断——截断过的日志在排查时会骗人。
   static void logInnerVoice({
     required String conversationId,
     required String assistantName,
@@ -97,6 +97,7 @@ class ExtensionLogger {
     required String model,
     required String prompt,
     required String worldBook,
+    required String injections,
     required String memory,
     required String input,
     required String reply,
@@ -106,6 +107,8 @@ class ExtensionLogger {
         _segment(ContextSource.systemPrompt, prompt),
       if (worldBook.trim().isNotEmpty)
         _segment(ContextSource.worldBook, worldBook),
+      if (injections.trim().isNotEmpty)
+        _segment(ContextSource.instructionInjection, injections),
     ];
     final userSegments = <ContextSegment>[
       if (memory.trim().isNotEmpty)

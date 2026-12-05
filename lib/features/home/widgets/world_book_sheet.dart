@@ -27,15 +27,48 @@ import '../../world_book/widgets/world_book_group_actions.dart';
 /// 可展开的条目只读列表）。功能仍是纯勾选，不提供条目编辑：
 /// 单选、整组全选 / 清空、移到分组、新建分组、删除分组，
 /// 右上角「…」另有「管理分组」（全部分组含空组，可新建 / 改名 / 删除）。
+/// 外部选择（附言用）：面板只读写这份集合，不碰主对话的注入选择。
+///
+/// 不给这个对象时，面板的行为与原来完全一致——它仍然是「本对话 / 本助手
+/// 的世界书勾选面板」。给了之后界面一行不改，只是把选中状态和写入目标
+/// 换成调用方自己那一份。
+class WorldBookSelectionScope {
+  const WorldBookSelectionScope({
+    required this.selectedIds,
+    required this.onToggleBook,
+    required this.onToggleGroup,
+    this.entryStates = const {},
+    this.onToggleEntry,
+  });
+
+  final Set<String> selectedIds;
+
+  final Future<void> Function(String bookId) onToggleBook;
+
+  /// [bookIds] 是这一组里的全部书，[enabledBookIds] 是其中真正可选的那些。
+  final Future<void> Function(Set<String> bookIds, Set<String> enabledBookIds)
+  onToggleGroup;
+
+  /// 条目级开关的当前状态；缺省跟随世界书页。
+  final Map<String, bool> entryStates;
+
+  /// 为空时条目只读（和助手级面板一样）。
+  final Future<void> Function(String entryId, bool enabled)? onToggleEntry;
+}
+
 class WorldBookSheet extends StatefulWidget {
   const WorldBookSheet({
     super.key,
     required this.assistantId,
     this.conversationId,
+    this.selectionScope,
   });
 
   final String? assistantId;
   final String? conversationId;
+
+  /// 传了就走外部选择，不传走主对话的注入选择。
+  final WorldBookSelectionScope? selectionScope;
 
   @override
   State<WorldBookSheet> createState() => _WorldBookSheetState();
@@ -45,6 +78,46 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
   /// 展开了条目的书。默认全收起：面板是拿来勾选的，不是拿来翻内容的。
   /// 分组折叠状态不在这里——它跟世界书页共用 WorldBookGroupProvider，持久化。
   final Set<String> _expandedBooks = <String>{};
+
+  /// 外部选择模式下的本地副本：面板自己刷新，调用方负责落盘。
+  Set<String>? _scopeBookIds;
+  Map<String, bool>? _scopeEntryStates;
+
+  Set<String> get _scopeSelected =>
+      _scopeBookIds ??= widget.selectionScope!.selectedIds.toSet();
+
+  Map<String, bool> get _scopeEntries => _scopeEntryStates ??=
+      Map<String, bool>.from(widget.selectionScope!.entryStates);
+
+  Future<void> _toggleScopeBook(String id) async {
+    setState(() {
+      final next = Set<String>.from(_scopeSelected);
+      if (!next.remove(id)) next.add(id);
+      _scopeBookIds = next;
+    });
+    await widget.selectionScope!.onToggleBook(id);
+  }
+
+  Future<void> _toggleScopeGroup(
+    Set<String> bookIds,
+    Set<String> enabledIds,
+  ) async {
+    setState(() {
+      final next = Set<String>.from(_scopeSelected);
+      if (next.containsAll(enabledIds)) {
+        next.removeAll(bookIds);
+      } else {
+        next.addAll(enabledIds);
+      }
+      _scopeBookIds = next;
+    });
+    await widget.selectionScope!.onToggleGroup(bookIds, enabledIds);
+  }
+
+  Future<void> _toggleScopeEntry(String entryId, bool enabled) async {
+    setState(() => _scopeEntries[entryId] = enabled);
+    await widget.selectionScope!.onToggleEntry?.call(entryId, enabled);
+  }
 
   void _toggleBookExpanded(String id) {
     setState(() {
@@ -281,20 +354,22 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
           final cs = Theme.of(ctx).colorScheme;
           final provider = ctx.watch<WorldBookProvider>();
           final books = provider.books;
-          final activeIds = promptSelectionIds(
-            ctx,
-            kind: PromptSelectionKind.worldBook,
-            assistantId: widget.assistantId,
-            conversationId: widget.conversationId,
-          ).toSet();
+          final scope = widget.selectionScope;
+          final activeIds = scope == null
+              ? promptSelectionIds(
+                  ctx,
+                  kind: PromptSelectionKind.worldBook,
+                  assistantId: widget.assistantId,
+                  conversationId: widget.conversationId,
+                ).toSet()
+              : _scopeSelected;
           final groups = provider.groups;
           // 条目级开关只有对话里有；没有对话（助手级面板）就沿用世界书页的只读样式。
-          final entryStates = widget.conversationId == null
+          final entryStates = scope != null
+              ? _scopeEntries
+              : widget.conversationId == null
               ? const <String, bool>{}
-              : conversationWorldBookEntryStates(
-                  ctx,
-                  widget.conversationId!,
-                );
+              : conversationWorldBookEntryStates(ctx, widget.conversationId!);
 
           // 一本书归哪个组，跟世界书页同一套归属表。
           final byGroup = <String?, List<WorldBook>>{};
@@ -405,6 +480,11 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
     Future<void> toggleGroup() async {
       Haptics.light();
       try {
+        final scope = widget.selectionScope;
+        if (scope != null) {
+          await _toggleScopeGroup(bookIds, enabledIds);
+          return;
+        }
         await toggleWorldBookGroupSelection(
           ctx,
           bookIds: bookIds,
@@ -484,7 +564,14 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
       expanded: _expandedBooks.contains(book.id),
       entries: book.entries,
       entryStates: entryStates,
-      onToggleEntry: widget.conversationId == null
+      onToggleEntry: widget.selectionScope != null
+          ? (widget.selectionScope!.onToggleEntry == null
+                ? null
+                : (entry) => _toggleScopeEntry(
+                    entry.id,
+                    !(entryStates[entry.id] ?? entry.enabled),
+                  ))
+          : widget.conversationId == null
           ? null
           : (entry) => _toggleEntry(
               entry.id,
@@ -495,6 +582,10 @@ class _WorldBookSheetState extends State<WorldBookSheet> {
           ? null
           : () async {
               Haptics.light();
+              if (widget.selectionScope != null) {
+                await _toggleScopeBook(book.id);
+                return;
+              }
               await togglePromptSelection(
                 ctx,
                 book.id,
@@ -1096,6 +1187,7 @@ Future<void> showWorldBookSheet(
   BuildContext context, {
   required String? assistantId,
   String? conversationId,
+  WorldBookSelectionScope? selectionScope,
 }) async {
   final provider = context.read<WorldBookProvider>();
   await provider.initialize();
@@ -1110,6 +1202,7 @@ Future<void> showWorldBookSheet(
     builder: (_) => WorldBookSheet(
       assistantId: assistantId,
       conversationId: conversationId,
+      selectionScope: selectionScope,
     ),
   );
 }

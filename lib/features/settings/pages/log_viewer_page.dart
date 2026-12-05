@@ -2217,9 +2217,10 @@ String _contextSourceLabel(AppLocalizations l10n, ContextSource source) {
       return l10n.contextLogSourceToolCall;
     case ContextSource.toolResult:
       return l10n.contextLogSourceToolResult;
-    // 心声（自加）只出现在扩展日志里，文案跟着功能走，不进 l10n。
+    // 附言（自加）只出现在扩展日志里。标签**固定**，不跟对话里的改名走：
+    // 日志是长期留档，同一个分类昨天叫 A 今天叫 B 就没法翻历史了。
     case ContextSource.innerVoiceMemory:
-      return '心声上下文';
+      return '附加上下文';
     case ContextSource.innerVoiceReply:
       return '这条回复';
   }

@@ -22,6 +22,7 @@ import '../model/widgets/model_select_sheet.dart';
 import '../../core/providers/world_book_provider.dart';
 import '../../core/services/chat/chat_service.dart';
 import '../../core/services/chat/conversation_color_mode.dart';
+import '../../core/services/chat/inner_voice.dart';
 import '../../icons/lucide_adapter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/ios_switch.dart';
@@ -380,7 +381,10 @@ class _ExtensionEntrySheet extends StatelessWidget {
             ToolsSheetRow(
               key: const ValueKey('extension-inner-voice-entry'),
               icon: Lucide.Heart,
-              label: '心声',
+              // 抽屉入口跟着对话里起的名字走（默认「附言」）。
+              label: InnerVoiceConfig.of(
+                context.read<ChatService>().getConversation(conversationId),
+              ).displayName,
               trailing: ToolsSheetRow.chevron(context),
               onTap: () =>
                   showInnerVoiceSheet(context, conversationId: conversationId),

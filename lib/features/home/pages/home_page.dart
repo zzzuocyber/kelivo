@@ -1761,6 +1761,13 @@ class _HomePageState extends State<HomePage>
       if (conversationId == null) return false;
       return InnerVoiceConfig.of(chat.getConversation(conversationId)).enabled;
     });
+    // 气泡上那个小标题跟着对话里的名字走（默认「附言」）。
+    final voiceLabel = context.select<ChatService, String>((chat) {
+      if (conversationId == null) return InnerVoiceConfig.defaultLabel;
+      return InnerVoiceConfig.of(
+        chat.getConversation(conversationId),
+      ).displayName;
+    });
     final footer = promptFooter;
     if (_controller.isTemporaryConversation &&
         _controller.chatController.collapsedMessages.isEmpty) {
@@ -1928,6 +1935,7 @@ class _HomePageState extends State<HomePage>
       voiceExpanded: _controller.innerVoiceExpanded,
       voiceLoading: _controller.innerVoiceLoading,
       voiceEnabled: voiceEnabled,
+      voiceLabel: voiceLabel,
       onGenerateVoice: (message) => _controller.generateInnerVoice(message),
       onToggleVoice: (id) => _controller.toggleInnerVoice(id),
       onEditMessage: (message) => _controller.editMessage(message),

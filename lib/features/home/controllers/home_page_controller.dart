@@ -3183,13 +3183,17 @@ class HomePageController extends ChangeNotifier {
         _innerVoices.remove(message.id);
         if (!silent && _context.mounted) {
           final reason = failure is StateError ? '$failure' : '';
+          // 提示里用它在这个对话里的名字，不硬写「心声」。
+          final voiceName = InnerVoiceConfig.of(
+            _chatService.getConversation(message.conversationId),
+          ).displayName;
           final String message;
           if (reason.contains('no_model')) {
-            message = '请先选择心声模型';
+            message = '请先选择$voiceName模型';
           } else if (reason.contains('context_full')) {
-            message = '心声上下文已满，清空后再生成';
+            message = '$voiceName上下文已满，清空后再生成';
           } else {
-            message = '心声生成失败';
+            message = '$voiceName生成失败';
           }
           showAppSnackBar(
             _context,

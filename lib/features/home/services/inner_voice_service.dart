@@ -8,6 +8,7 @@ import '../../../core/models/reasoning_request.dart';
 import '../../../core/models/usage_event.dart';
 import '../../../core/models/world_book.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
@@ -18,8 +19,13 @@ import '../../../core/services/logging/extension_logger.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/utils/token_estimator.dart';
 
-/// 心声的 system 部分拆成两块，方便扩展日志按来源分段显示。
-typedef _VoiceSystem = ({String text, String prompt, String books});
+/// 心声的 system 部分拆成三块，方便扩展日志按来源分段显示。
+typedef _VoiceSystem = ({
+  String text,
+  String prompt,
+  String books,
+  String injections,
+});
 
 /// 心声的 user 部分拆成三块，同上。
 typedef _VoicePrompt = ({
@@ -116,6 +122,7 @@ class InnerVoiceService {
         model: modelId,
         prompt: systemParts.prompt,
         worldBook: systemParts.books,
+        injections: systemParts.injections,
         memory: promptParts.memory,
         input: promptParts.input,
         reply: promptParts.reply,
@@ -177,18 +184,46 @@ class InnerVoiceService {
     final head = assistantName == null || assistantName.trim().isEmpty
         ? base
         : '你是${assistantName.trim()}。$base';
-    final books = await _worldBookText(context, config.worldBookIds);
-    if (books.isEmpty) {
-      return (text: head, prompt: head, books: '');
+    final books = await _worldBookText(
+      context,
+      config.worldBookIds,
+      config.worldBookEntryStates,
+    );
+    final injections = await _injectionText(context, config.injectionIds);
+    final buffer = StringBuffer(head);
+    if (books.isNotEmpty) buffer.write('\n\n$books');
+    // 指令注入排在设定之后：设定说「世界是什么」，指令说「这次该怎么做」。
+    if (injections.isNotEmpty) buffer.write('\n\n$injections');
+    return (
+      text: buffer.toString(),
+      prompt: head,
+      books: books,
+      injections: injections,
+    );
+  }
+
+  /// 心声指令注入：复用它自己的 id 列表，走和主对话同一个 promptFor，
+  /// 所以拼出来的顺序、空行、去重都跟加号键那边一致。
+  Future<String> _injectionText(BuildContext context, List<String> ids) async {
+    if (ids.isEmpty || !context.mounted) return '';
+    try {
+      final provider = context.read<InstructionInjectionProvider>();
+      await provider.initialize();
+      return provider.promptFor(null, instructionIds: ids).trim();
+    } catch (_) {
+      return '';
     }
-    return (text: '$head\n\n$books', prompt: head, books: books);
   }
 
   /// 心声世界书：把选中书里「已启用」的条目按优先级拼成一段设定。
   ///
   /// 不走主对话那套关键词触发/粘性计时——那套是按聊天轮次算的，
   /// 心声是一次性请求，按「这本书写了什么就给模型看什么」最可预期。
-  Future<String> _worldBookText(BuildContext context, List<String> ids) async {
+  Future<String> _worldBookText(
+    BuildContext context,
+    List<String> ids,
+    Map<String, bool> entryStates,
+  ) async {
     if (ids.isEmpty || !context.mounted) return '';
     try {
       final provider = context.read<WorldBookProvider>();
@@ -197,7 +232,10 @@ class InnerVoiceService {
       final entries = <WorldBookEntry>[
         for (final book in books)
           for (final entry in book.entries)
-            if (entry.enabled && entry.content.trim().isNotEmpty) entry,
+            // 条目级开关：这个面板里点过的照点过的，没点过的跟随世界书页。
+            if ((entryStates[entry.id] ?? entry.enabled) &&
+                entry.content.trim().isNotEmpty)
+              entry,
       ];
       if (entries.isEmpty) return '';
       entries.sort((a, b) => b.priority.compareTo(a.priority));

@@ -152,6 +152,7 @@ class MessageListView extends StatefulWidget {
     this.voiceExpanded = const <String, bool>{},
     this.voiceLoading = const <String>{},
     this.voiceEnabled = false,
+    this.voiceLabel = '附言',
     this.onEditMessage,
     this.onDeleteMessage,
     this.onForkConversation,
@@ -261,6 +262,7 @@ class MessageListView extends StatefulWidget {
   final Map<String, bool> voiceExpanded;
   final Set<String> voiceLoading;
   final bool voiceEnabled;
+  final String voiceLabel;
   final void Function(ChatMessage message)? onGenerateVoice;
   final void Function(String messageId)? onToggleVoice;
   final OnRegenerateMessage? onRetryWithoutImages;
@@ -2741,6 +2743,7 @@ class _MessageListViewState extends State<MessageListView> {
       voiceText: widget.voiceEnabled ? widget.voices[message.id] : null,
       voiceLoading: widget.voiceLoading.contains(message.id),
       voiceExpanded: widget.voiceExpanded[message.id] ?? true,
+      voiceLabel: widget.voiceLabel,
       voiceEnabled: widget.voiceEnabled && message.role == 'assistant',
       onGenerateVoice: message.role == 'assistant'
           ? () => widget.onGenerateVoice?.call(message)

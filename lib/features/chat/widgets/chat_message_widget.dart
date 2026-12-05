@@ -1383,6 +1383,9 @@ class ChatMessageWidget extends StatefulWidget {
   final bool voiceLoading;
   final bool voiceExpanded;
 
+  /// 这个对话里它叫什么（默认「附言」，用户可以改）。
+  final String voiceLabel;
+
   /// 开了心声时，底部那颗翻译图标换成空心爱心。
   final bool voiceEnabled;
   final VoidCallback? onToggleVoice;
@@ -1462,6 +1465,7 @@ class ChatMessageWidget extends StatefulWidget {
     this.voiceText,
     this.voiceLoading = false,
     this.voiceExpanded = true,
+    this.voiceLabel = '附言',
     this.voiceEnabled = false,
     this.onToggleVoice,
     this.onGenerateVoice,
@@ -4210,7 +4214,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                               Icon(Lucide.Heart, size: 16, color: fg.strong),
                               const SizedBox(width: 6),
                               Text(
-                                '心声',
+                                widget.voiceLabel,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: AppFontWeights.emphasis,
