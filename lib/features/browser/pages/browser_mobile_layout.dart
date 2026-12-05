@@ -147,6 +147,8 @@ class BrowserMobileLayout extends StatelessWidget {
                 duration: Duration(
                   milliseconds:
                       defaultTargetPlatform == TargetPlatform.android &&
+                          // 键盘已让视口收缩时不做摆动，否则底栏动画期间会压住页脚。
+                          !viewportResizesForKeyboard &&
                           !MediaQuery.disableAnimationsOf(context)
                       ? 240
                       : 0,
