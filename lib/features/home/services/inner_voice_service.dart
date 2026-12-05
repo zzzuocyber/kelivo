@@ -93,7 +93,7 @@ class InnerVoiceService {
       final spec = ModelSpecResolver.instance.spec(provider, modelId);
       final window = spec.contextWindow;
       final memories = _memories(context, message.conversationId);
-      final systemParts = await _systemPrompt(context, config, assistant?.name);
+      final systemParts = await _systemPrompt(context, config);
       final system = systemParts.text;
       final promptParts = _userPrompt(
         message.content,
@@ -241,17 +241,16 @@ class InnerVoiceService {
     );
   }
 
+  /// 生成词原样进 system，不再拼「你是<助手名>。」——
+  /// 那层前缀会让面板里改什么都像没生效；要身份就在生成词里自己写。
+  /// 留空仍回落内置默认词：user 部分只有对话原文，没有它模型不会写心声。
   Future<_VoiceSystem> _systemPrompt(
     BuildContext context,
     InnerVoiceConfig config,
-    String? assistantName,
   ) async {
-    final base = config.prompt.trim().isEmpty
+    final head = config.prompt.trim().isEmpty
         ? InnerVoiceConfig.defaultPrompt
         : config.prompt.trim();
-    final head = assistantName == null || assistantName.trim().isEmpty
-        ? base
-        : '你是${assistantName.trim()}。$base';
     final books = await _worldBookText(
       context,
       config.worldBookIds,
