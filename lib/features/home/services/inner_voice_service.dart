@@ -69,9 +69,8 @@ class InnerVoiceService {
     final buffer = StringBuffer();
     try {
       final provider = settings.getProviderConfig(providerKey);
-      final window = ModelSpecResolver.instance
-          .spec(provider, modelId)
-          .contextWindow;
+      final spec = ModelSpecResolver.instance.spec(provider, modelId);
+      final window = spec.contextWindow;
       final memories = _memories(context, message.conversationId);
       final system = await _systemPrompt(context, config, assistant?.name);
       final body = _userPrompt(
@@ -81,21 +80,19 @@ class InnerVoiceService {
         config.fullContext,
         memories,
       );
-      // 模型窗口是物理边界，不是我们设的上限：装不下就不发请求，
-      // 绝不偷偷把旧心声丢掉（丢了既少内容，又让前缀错位把缓存全刷掉）。
-      //
-      // 深度思考只占**输出**额度，不占输入：思考流从头到尾没进 buffer，
-      // 也就不会出现在 items / context 里，下一轮请求更不会带上它。
-      // 但它会吃掉几千 token 的输出预算，所以开着的时候预留要大得多。
+      // 不预留输出空间：心声要多少就发多少，只在真的塞不下时拦。
+      // 输出上限取「窗口剩下的部分」，让服务端不用因为输入+默认输出超窗而报错；
+      // 剩下的少，输出就短，但输入一条都不会被丢掉。
+      int? outputBudget;
       if (window != null && window > 0) {
         final input = estimateTokens(system) + estimateTokens(body);
-        final reserve = config.thinking
-            ? math.max(12000, (window * 0.15).floor())
-            : math.max(2000, (window * 0.08).floor());
-        if (input + reserve > window) {
+        final available = window - input;
+        if (available <= 0) {
           onError?.call(StateError('context_full'));
           return null;
         }
+        final cap = spec.maxOutput;
+        outputBudget = cap == null ? available : math.min(available, cap);
       }
       final stream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
@@ -111,6 +108,7 @@ class InnerVoiceService {
           if (system.isNotEmpty) {'role': 'system', 'content': system},
           {'role': 'user', 'content': body},
         ],
+        maxTokens: outputBudget,
         // 深度思考只影响生成过程：思考流不会进入 buffer，也不会被保存。
         reasoning: config.thinking
             ? (assistant?.reasoning ?? ReasoningRequest.auto)
