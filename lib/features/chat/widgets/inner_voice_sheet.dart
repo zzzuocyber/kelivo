@@ -985,8 +985,8 @@ Future<void> _editPrompt(
               TextField(
                 controller: controller,
                 autofocus: true,
-                minLines: 4,
-                maxLines: 10,
+                minLines: 8,
+                maxLines: 20,
                 style: const TextStyle(fontSize: 14, height: 1.4),
                 decoration: InputDecoration(
                   hintText: InnerVoiceConfig.defaultPrompt,

@@ -255,6 +255,10 @@ class HomePageController extends ChangeNotifier {
   final Set<String> _innerVoiceLoading = <String>{};
 
   /// 「刷新这条回复」时置上，回复生成完后强制补一条心声（手动模式也补）。
+  ///
+  /// 按消息组（groupId）记账，不按对话：刷新失败或被打断留下的标记，
+  /// 只可能落在同一组的下一次重生成上，绝不会让这个对话里下一条正常
+  /// 新消息在「始终生成」关着时也冒出心声。
   final Set<String> _innerVoiceRefresh = <String>{};
 
   /// Timeline slots currently playing their deletion animation. The slot's
@@ -2088,7 +2092,9 @@ class HomePageController extends ChangeNotifier {
     final staleVoice = _innerVoices[message.id];
     _innerVoices.remove(message.id);
     _innerVoiceExpanded.remove(message.id);
-    _innerVoiceRefresh.add(message.conversationId);
+    // 按消息组记账：只有这一组重生成出来的新回复才消费它。
+    final voiceGroup = message.groupId ?? message.id;
+    _innerVoiceRefresh.add(voiceGroup);
     unawaited(_saveInnerVoice(message.conversationId, message.id, null));
     if (staleVoice != null) {
       await _dropInnerVoiceMemory(message.conversationId, staleVoice);
@@ -2102,6 +2108,9 @@ class HomePageController extends ChangeNotifier {
     );
     if (success) {
       notifyListeners();
+    } else {
+      // 刷新没跑起来（占用中/无模型），把刚打的标记撤掉，别留到下一轮。
+      _innerVoiceRefresh.remove(voiceGroup);
     }
   }
 
@@ -2616,6 +2625,8 @@ class HomePageController extends ChangeNotifier {
       for (final id in otherVersionIds) {
         _translations.remove(id);
       }
+      // 删余：同组其他版本没了，它们的心声一起清掉；当前展示版本的不动。
+      await _discardInnerVoices(conversationId, otherVersionIds);
       await _viewModel.deleteMessages(
         expectedContextState: null,
         messageIds: otherVersionIds,
@@ -2661,6 +2672,8 @@ class HomePageController extends ChangeNotifier {
     for (final id in deletedMessageIds) {
       _translations.remove(id);
     }
+    // 删除消息：被删版本的心声一起清掉，不留孤儿。
+    await _discardInnerVoices(conversationId, deletedMessageIds);
     await _viewModel.deleteMessages(
       expectedContextState: approved,
       messageIds: selectedMessageIds,
@@ -3140,12 +3153,14 @@ class HomePageController extends ChangeNotifier {
     }
   }
 
-  /// 心声（自加）：点爱心。已经有一条就折叠/展开，没有就生成一条。
+  /// 心声（自加）：点爱心 = 重新生成一条，折叠交给心声卡片头部那行。
+  ///
+  /// 已有旧心声时先从记忆流水末尾摘掉，再生成新的：记忆里只留当前这一条，
+  /// 气泡上的旧文字在新的一条流式吐出前会短暂保留（onDelta 立刻覆盖）。
   Future<void> generateInnerVoice(ChatMessage message) async {
     final existing = _innerVoices[message.id];
     if (existing != null && existing.trim().isNotEmpty) {
-      toggleInnerVoice(message.id);
-      return;
+      await _dropInnerVoiceMemory(message.conversationId, existing);
     }
     await _runInnerVoice(message, silent: false);
   }
@@ -3212,6 +3227,8 @@ class HomePageController extends ChangeNotifier {
       _innerVoices[message.id] = text;
       await _saveInnerVoice(message.conversationId, message.id, text);
       await _appendInnerVoiceMemory(message.conversationId, text);
+      // 一个消息组只留最新这一条心声；同组其他版本的一并清掉。
+      await _discardSiblingVoices(message.conversationId, message);
     } catch (_) {
       // 自动模式绝不能把异常抛到消息闭环里。
       _innerVoices.remove(message.id);
@@ -3228,7 +3245,7 @@ class HomePageController extends ChangeNotifier {
     try {
       if (message.role != 'assistant') return;
       if (message.content.trim().isEmpty) return;
-      final forced = _innerVoiceRefresh.remove(message.conversationId);
+      final forced = _innerVoiceRefresh.remove(message.groupId ?? message.id);
       final config = InnerVoiceConfig.of(
         _chatService.getConversation(message.conversationId),
       );
@@ -3328,6 +3345,52 @@ class HomePageController extends ChangeNotifier {
     } catch (_) {
       // 摘不掉顶多让模型多记得一句旧心声，不报错。
     }
+  }
+
+  /// 删消息（含「删余」删掉同组其他版本）时，把对应版本的心声一起清掉。
+  ///
+  /// 气泡缓存、持久化 items、折叠状态都按 messageId 删；记忆流水只认末尾，
+  /// 摘得掉就摘，摘不掉留一句旧心声在流水里不影响显示。
+  Future<void> _discardInnerVoices(
+    String conversationId,
+    Iterable<String> messageIds,
+  ) async {
+    for (final id in messageIds) {
+      final text = _innerVoices.remove(id);
+      _innerVoiceExpanded.remove(id);
+      if (text != null && text.trim().isNotEmpty) {
+        await _dropInnerVoiceMemory(conversationId, text);
+      }
+      // text 为 null 时也要写一次：扩展字段里可能有本次会话没载入的旧心声。
+      await _saveInnerVoice(conversationId, id, null);
+    }
+  }
+
+  /// 同一个消息组只留一条心声：在当前版本生成出新心声后，清掉同组其他版本。
+  ///
+  /// 只在「真的生成了一条新的」时调用。单纯切换版本查看绝不走这里——
+  /// 旧版本的心声要留着，切回去还能看到。
+  Future<void> _discardSiblingVoices(
+    String conversationId,
+    ChatMessage message,
+  ) async {
+    final groupId = message.groupId ?? message.id;
+    List<ChatMessage> group;
+    try {
+      group = await _chatService.loadMessagesForGroups(conversationId, {
+        groupId,
+      });
+    } catch (_) {
+      // 读库失败退回已载入的消息；宁可漏清一条旧心声，也不能把刚生成的
+      // 这条从界面上摘掉。
+      group = _chatService.getMessagesForGroups(conversationId, {groupId});
+    }
+    final siblings = group
+        .where((m) => m.id != message.id)
+        .map((m) => m.id)
+        .toList(growable: false);
+    if (siblings.isEmpty) return;
+    await _discardInnerVoices(conversationId, siblings);
   }
 
   Future<void> _handleAssistantMessageFinished(ChatMessage message) async {
