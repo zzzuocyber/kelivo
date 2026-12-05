@@ -83,9 +83,15 @@ class InnerVoiceService {
       );
       // 模型窗口是物理边界，不是我们设的上限：装不下就不发请求，
       // 绝不偷偷把旧心声丢掉（丢了既少内容，又让前缀错位把缓存全刷掉）。
+      //
+      // 深度思考只占**输出**额度，不占输入：思考流从头到尾没进 buffer，
+      // 也就不会出现在 items / context 里，下一轮请求更不会带上它。
+      // 但它会吃掉几千 token 的输出预算，所以开着的时候预留要大得多。
       if (window != null && window > 0) {
         final input = estimateTokens(system) + estimateTokens(body);
-        final reserve = math.max(2000, (window * 0.15).floor());
+        final reserve = config.thinking
+            ? math.max(12000, (window * 0.15).floor())
+            : math.max(2000, (window * 0.08).floor());
         if (input + reserve > window) {
           onError?.call(StateError('context_full'));
           return null;
