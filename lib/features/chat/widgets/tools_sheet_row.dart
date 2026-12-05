@@ -23,6 +23,7 @@ class ToolsSheetRow extends StatelessWidget {
     this.detailColor,
     this.detail,
     this.selected = false,
+    this.enabled = true,
     this.onTap,
     this.onLongPress,
     this.trailing,
@@ -36,6 +37,9 @@ class ToolsSheetRow extends StatelessWidget {
   final Color? detailColor;
   final String? detail;
   final bool selected;
+
+  /// 置灰且不可点。用于「这台机器上不成立」的行，比如模型不支持深度思考。
+  final bool enabled;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget? trailing;
@@ -51,7 +55,9 @@ class ToolsSheetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final onColor = selected ? cs.primary : cs.onSurface;
+    final onColor = !enabled
+        ? cs.onSurface.withValues(alpha: 0.35)
+        : (selected ? cs.primary : cs.onSurface);
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
     final subtitleScale = hasSubtitle && subtitleMaxLines > 1
         ? MediaQuery.textScalerOf(context).scale(13) / 13
@@ -63,8 +69,8 @@ class ToolsSheetRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         baseColor: sheetTileColor(context),
         duration: const Duration(milliseconds: 260),
-        onTap: onTap,
-        onLongPress: onLongPress,
+        onTap: enabled ? onTap : null,
+        onLongPress: enabled ? onLongPress : null,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           children: [
@@ -116,7 +122,9 @@ class ToolsSheetRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13,
-                  color: detailColor ?? cs.onSurface.withValues(alpha: 0.6),
+                  color:
+                      detailColor ??
+                      cs.onSurface.withValues(alpha: enabled ? 0.6 : 0.3),
                 ),
               ),
               const SizedBox(width: 6),

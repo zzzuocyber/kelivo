@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/models/model_spec.dart';
+import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
@@ -19,6 +22,7 @@ import '../../../theme/app_theme_restore.dart';
 import '../../home/widgets/instruction_injection_sheet.dart';
 import '../../home/widgets/world_book_sheet.dart';
 import '../../model/widgets/model_select_sheet.dart';
+import 'reasoning_level_sheet.dart';
 import 'tools_sheet_row.dart';
 
 /// 心声二级面板（自加）。
@@ -100,8 +104,8 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
     });
   }
 
-  /// 心声模型（没选就跟随助手、再兜底全局）的上下文上限。
-  int? _modelWindow() {
+  /// 心声实际会用的模型规格（心声模型 → 助手 → 全局）。
+  ModelSpec? _spec() {
     final settings = context.read<SettingsProvider>();
     final assistant = context.read<AssistantProvider>().currentAssistant;
     final providerKey =
@@ -111,9 +115,27 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
     final modelId =
         _config.modelId ?? assistant?.chatModelId ?? settings.currentModelId;
     if (providerKey == null || modelId == null) return null;
-    return ModelSpecResolver.instance
-        .spec(settings.getProviderConfig(providerKey), modelId)
-        .contextWindow;
+    return ModelSpecResolver.instance.spec(
+      settings.getProviderConfig(providerKey),
+      modelId,
+    );
+  }
+
+  /// 心声模型（没选就跟随助手、再兜底全局）的上下文上限。
+  int? _modelWindow() => _spec()?.contextWindow;
+
+  /// 这个模型到底会不会思考；不会的话那一行就得灰掉。
+  bool get _canReason => _spec()?.supportsReasoning ?? false;
+
+  String _reasoningDetail() {
+    final request = _config.reasoning;
+    if (request == null || request.level == ReasoningLevel.off) return '关闭';
+    if (request.budgetTokens != null) {
+      return formatReasoningBudgetK(request.budgetTokens!);
+    }
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return request.level.name;
+    return reasoningLevelCompactLabel(l10n, request.level);
   }
 
   String _windowDetail() {
@@ -240,6 +262,36 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
             ),
             const SizedBox(height: 8),
             ToolsSheetRow(
+              key: const ValueKey('inner-voice-injection'),
+              icon: Lucide.Layers,
+              label: '${_config.displayName}指令注入',
+              detail: _config.injectionIds.isEmpty
+                  ? '未选择'
+                  : '${_config.injectionIds.length} 项',
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () async {
+                await showInstructionInjectionSheet(
+                  context,
+                  assistantId: context
+                      .read<AssistantProvider>()
+                      .currentAssistant
+                      ?.id,
+                  selectionOverride: _config.injectionIds.toSet(),
+                  onToggleOverride: (id) async {
+                    final next = _config.injectionIds.toSet();
+                    if (!next.remove(id)) next.add(id);
+                    _apply(
+                      _config.copyWith(
+                        injectionIds: next.toList(growable: false),
+                      ),
+                    );
+                  },
+                );
+                if (mounted) setState(() => _config = _read());
+              },
+            ),
+            const SizedBox(height: 8),
+            ToolsSheetRow(
               key: const ValueKey('inner-voice-world-book'),
               icon: Lucide.BookOpen,
               label: '${_config.displayName}世界书',
@@ -294,36 +346,6 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
             ),
             const SizedBox(height: 8),
             ToolsSheetRow(
-              key: const ValueKey('inner-voice-injection'),
-              icon: Lucide.Layers,
-              label: '${_config.displayName}指令注入',
-              detail: _config.injectionIds.isEmpty
-                  ? '未选择'
-                  : '${_config.injectionIds.length} 项',
-              trailing: ToolsSheetRow.chevron(context),
-              onTap: () async {
-                await showInstructionInjectionSheet(
-                  context,
-                  assistantId: context
-                      .read<AssistantProvider>()
-                      .currentAssistant
-                      ?.id,
-                  selectionOverride: _config.injectionIds.toSet(),
-                  onToggleOverride: (id) async {
-                    final next = _config.injectionIds.toSet();
-                    if (!next.remove(id)) next.add(id);
-                    _apply(
-                      _config.copyWith(
-                        injectionIds: next.toList(growable: false),
-                      ),
-                    );
-                  },
-                );
-                if (mounted) setState(() => _config = _read());
-              },
-            ),
-            const SizedBox(height: 8),
-            ToolsSheetRow(
               key: const ValueKey('inner-voice-context'),
               icon: Lucide.MessagesSquare,
               label: '上下文范围',
@@ -368,12 +390,28 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            _switchRow(
-              key: const ValueKey('inner-voice-thinking'),
+            // 深度思考走二级菜单：模型支持哪几档就列哪几档；不支持的模型
+            // 这一行直接灰掉，点了也不会开。
+            ToolsSheetRow(
+              key: const ValueKey('inner-voice-reasoning'),
               icon: Lucide.Brain,
               label: '深度思考',
-              value: _config.thinking,
-              onChanged: (v) => _apply(_config.copyWith(thinking: v)),
+              detail: _canReason ? _reasoningDetail() : '关闭',
+              enabled: _canReason,
+              trailing: ToolsSheetRow.chevron(context),
+              onTap: () async {
+                final picked = await _pickReasoning(
+                  context,
+                  spec: _spec(),
+                  current: _config.reasoning,
+                );
+                if (picked == null) return;
+                _apply(
+                  picked.level == ReasoningLevel.off
+                      ? _config.copyWith(clearReasoning: true)
+                      : _config.copyWith(reasoning: picked),
+                );
+              },
             ),
           ],
         ),
@@ -888,6 +926,97 @@ Future<void> _editLabel(
                 ],
               ),
             ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// 深度思考档位：模型支持哪几档就列哪几档，选「关闭」就是整段不发。
+///
+/// 返回 null 表示用户取消（点外面 / 下滑），与「关闭」是两件事。
+Future<ReasoningRequest?> _pickReasoning(
+  BuildContext context, {
+  required ModelSpec? spec,
+  required ReasoningRequest? current,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  final l10n = AppLocalizations.of(context);
+  final levels = spec?.reasoning.levels ?? const <ReasoningLevel>[];
+  final effective = current?.level ?? ReasoningLevel.off;
+
+  return showModalBottomSheet<ReasoningRequest>(
+    context: context,
+    backgroundColor: context.overlaySurface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    ),
+    builder: (ctx) {
+      Widget row(ReasoningRequest request, String label, IconData icon) {
+        final selected = effective == request.level;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: ToolsSheetRow(
+            icon: icon,
+            label: label,
+            selected: selected,
+            trailing: selected
+                ? Icon(Lucide.Check, size: 18, color: cs.primary)
+                : const SizedBox(width: 18),
+            onTap: () => Navigator.of(ctx).pop(request),
+          ),
+        );
+      }
+
+      return SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.7,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: cs.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  '深度思考',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFontWeights.semibold,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                row(
+                  const ReasoningRequest(ReasoningLevel.off),
+                  '关闭',
+                  Lucide.Ban,
+                ),
+                row(ReasoningRequest.auto, '自动', Lucide.WandSparkles),
+                for (final level in levels)
+                  row(
+                    ReasoningRequest(level),
+                    l10n == null
+                        ? level.name
+                        : reasoningLevelCompactLabel(l10n, level),
+                    Lucide.Gauge,
+                  ),
+              ],
+            ),
           ),
         ),
       );

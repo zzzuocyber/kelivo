@@ -1,4 +1,5 @@
 import '../../models/conversation.dart';
+import '../../models/reasoning_request.dart';
 import '../../utils/token_estimator.dart';
 import 'chat_service.dart';
 
@@ -7,7 +8,7 @@ import 'chat_service.dart';
 /// 只作用于**当前对话**，不是全局设置。全部存在对话扩展字段里，
 /// 跟颜色模式、世界书绑定同一套做法，不动数据库结构：
 ///   innerVoice.config = { enabled, prompt, providerId, modelId,
-///                        worldBookIds, trigger, thinking }
+///                        worldBookIds, injectionIds, trigger, reasoning }
 ///   innerVoice.items  = { messageId: 心声正文 }
 ///
 /// 没有这两个键就是「没开、也没有任何心声」，老对话天然兼容。
@@ -58,8 +59,12 @@ class InnerVoiceConfig {
 
   final InnerVoiceTrigger trigger;
 
-  /// 生成心声时要不要让模型先思考。思考内容不落盘、不显示。
-  final bool thinking;
+  /// 生成时用哪一档思考；null = 不思考。
+  ///
+  /// 存整个 request 而不是 bool，是因为不同模型档位不一样（低/中/高、
+  /// 或者按 token 预算），面板里选什么就原样发给模型什么。思考内容
+  /// 不落盘、不显示，也不会进下一轮的上下文。
+  final ReasoningRequest? reasoning;
 
   /// 送进去的上下文范围：false = 只给这一条回复（默认），true = 带上整段对话。
   final bool fullContext;
@@ -74,7 +79,7 @@ class InnerVoiceConfig {
     this.worldBookEntryStates = const {},
     this.injectionIds = const [],
     this.trigger = InnerVoiceTrigger.manual,
-    this.thinking = false,
+    this.reasoning,
     this.fullContext = false,
   });
 
@@ -111,7 +116,12 @@ class InnerVoiceConfig {
       worldBookEntryStates: _boolMap(entryStates),
       injectionIds: _stringList(injectionIds),
       trigger: InnerVoiceTrigger.parse(raw['trigger']),
-      thinking: raw['thinking'] == true,
+      // 老对话只存了 thinking 布尔，升级时按「自动」这一档接手。
+      reasoning: raw['reasoning'] is Map
+          ? ReasoningRequest.fromJson(
+              Map<String, dynamic>.from(raw['reasoning'] as Map),
+            )
+          : (raw['thinking'] == true ? ReasoningRequest.auto : null),
       fullContext: raw['fullContext'] == true,
     );
   }
@@ -145,7 +155,7 @@ class InnerVoiceConfig {
       'worldBookEntryStates': worldBookEntryStates,
       'injectionIds': injectionIds,
       'trigger': trigger.value,
-      'thinking': thinking,
+      'reasoning': reasoning?.toJson(),
       'fullContext': fullContext,
     };
     return next;
@@ -162,7 +172,8 @@ class InnerVoiceConfig {
     Map<String, bool>? worldBookEntryStates,
     List<String>? injectionIds,
     InnerVoiceTrigger? trigger,
-    bool? thinking,
+    ReasoningRequest? reasoning,
+    bool clearReasoning = false,
     bool? fullContext,
   }) {
     return InnerVoiceConfig(
@@ -175,7 +186,7 @@ class InnerVoiceConfig {
       worldBookEntryStates: worldBookEntryStates ?? this.worldBookEntryStates,
       injectionIds: injectionIds ?? this.injectionIds,
       trigger: trigger ?? this.trigger,
-      thinking: thinking ?? this.thinking,
+      reasoning: clearReasoning ? null : (reasoning ?? this.reasoning),
       fullContext: fullContext ?? this.fullContext,
     );
   }

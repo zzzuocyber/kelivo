@@ -143,8 +143,10 @@ class InnerVoiceService {
         ],
         maxTokens: outputBudget,
         // 深度思考只影响生成过程：思考流不会进入 buffer，也不会被保存。
-        reasoning: config.thinking
-            ? (assistant?.reasoning ?? ReasoningRequest.auto)
+        // 模型不支持思考就不发这段参数——面板里那一行虽然已经灰掉，
+        // 但换模型之前选过的档位还留着，不能让它在不支持的模型上生效。
+        reasoning: spec.supportsReasoning
+            ? (config.reasoning ?? ReasoningRequest.off)
             : ReasoningRequest.off,
         requestId: requestId(message.id),
         textOnly: true,
