@@ -384,6 +384,7 @@ class MarkstreamRenderer {
       return MarkstreamMathBlock(
         node: node,
         theme: theme,
+        exporting: exporting,
         child:
             mathRenderer?.build(
               context,
