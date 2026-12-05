@@ -3169,10 +3169,16 @@ class HomePageController extends ChangeNotifier {
     notifyListeners();
     Object? failure;
     try {
+      // 只有「全部上下文」才需要读整条时间线，别的模式一条都不读。
+      final wantsFullContext = InnerVoiceConfig.of(
+        _chatService.getConversation(message.conversationId),
+      ).fullContext;
       final text = await _innerVoiceService.generate(
         message,
         userText: _precedingUserText(message),
-        history: _innerVoiceHistory(message),
+        history: wantsFullContext
+            ? await _innerVoiceHistory(message)
+            : const <Map<String, String>>[],
         onDelta: (partial) {
           _innerVoices[message.id] = partial;
           notifyListeners();
@@ -3246,28 +3252,38 @@ class HomePageController extends ChangeNotifier {
     return null;
   }
 
-  /// 心声「全部上下文」时送进去的最近几轮，按时间正序，不含这条回复本身。
-  static const int _innerVoiceHistoryLimit = 20;
-  static const int _innerVoiceHistoryCharsPerMessage = 2000;
-
-  List<Map<String, String>> _innerVoiceHistory(ChatMessage message) {
-    final index = messages.indexWhere((m) => m.id == message.id);
-    final end = index < 0 ? messages.length : index;
+  /// 心声「全部上下文」时送进去的全部历史，按时间正序，不含这条回复本身。
+  ///
+  /// 不能拿 [messages] 当「全部」：那是滚动加载窗口（最多 360 条，头部会被
+  /// 丢掉），拿它当全量会悄悄少给内容，比不设这个选项更坏。这里读的是当前
+  /// 选中版本的完整时间线。
+  ///
+  /// 不设条数上限、不截断：语c 上千条很正常，缺一条都可能让角色失忆。
+  /// 唯一的边界是模型窗——装不下时心声请求会被 context_full 拦住并提示，
+  /// 不会偷偷丢内容。
+  Future<List<Map<String, String>>> _innerVoiceHistory(
+    ChatMessage message,
+  ) async {
+    List<ChatMessage> timeline;
+    try {
+      timeline = await _chatService.loadActiveTimelineMessages(
+        message.conversationId,
+      );
+    } catch (_) {
+      // 读库失败退回已加载窗口，至少能生成一条，别整条心声都失败。
+      timeline = messages;
+    }
+    final index = timeline.indexWhere((m) => m.id == message.id);
+    final end = index < 0 ? timeline.length : index;
     final collected = <Map<String, String>>[];
-    for (var i = end - 1; i >= 0; i--) {
-      if (collected.length >= _innerVoiceHistoryLimit) break;
-      final candidate = messages[i];
+    for (var i = 0; i < end; i++) {
+      final candidate = timeline[i];
       if (candidate.role != 'user' && candidate.role != 'assistant') continue;
       final content = candidate.content.trim();
       if (content.isEmpty) continue;
-      collected.add({
-        'role': candidate.role,
-        'content': content.length > _innerVoiceHistoryCharsPerMessage
-            ? '${content.substring(0, _innerVoiceHistoryCharsPerMessage)}…'
-            : content,
-      });
+      collected.add({'role': candidate.role, 'content': content});
     }
-    return collected.reversed.toList(growable: false);
+    return collected;
   }
 
   Future<void> _saveInnerVoice(
