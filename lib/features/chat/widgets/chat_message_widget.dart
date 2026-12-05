@@ -4257,9 +4257,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                               padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
                               child: AppSelectionArea(
                                 key: ValueKey('voice_${widget.message.id}'),
-                                child: Text(
-                                  voiceText.trim(),
-                                  style: TextStyle(
+                                // 附言与正文同一套 Markdown 渲染：纯文本渲染结果不变，
+                                // 带标记的独白能出粗体/列表/代码块。颜色取对话局部主题。
+                                child: MarkdownWithCodeHighlight(
+                                  text: voiceText.trim(),
+                                  streaming: isVoiceLoading,
+                                  baseStyle: TextStyle(
                                     fontSize: 14,
                                     height: 1.4,
                                     color: chatSurfacePlainTextColor(context),
