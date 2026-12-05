@@ -14,8 +14,20 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
+import '../../../core/services/logging/extension_logger.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/utils/token_estimator.dart';
+
+/// 心声的 system 部分拆成两块，方便扩展日志按来源分段显示。
+typedef _VoiceSystem = ({String text, String prompt, String books});
+
+/// 心声的 user 部分拆成三块，同上。
+typedef _VoicePrompt = ({
+  String text,
+  String memory,
+  String input,
+  String reply,
+});
 
 /// 心声生成（自加）。
 ///
@@ -72,14 +84,16 @@ class InnerVoiceService {
       final spec = ModelSpecResolver.instance.spec(provider, modelId);
       final window = spec.contextWindow;
       final memories = _memories(context, message.conversationId);
-      final system = await _systemPrompt(context, config, assistant?.name);
-      final body = _userPrompt(
+      final systemParts = await _systemPrompt(context, config, assistant?.name);
+      final system = systemParts.text;
+      final promptParts = _userPrompt(
         message.content,
         userText,
         history,
         config.fullContext,
         memories,
       );
+      final body = promptParts.text;
       // 不预留输出空间：心声要多少就发多少，只在真的塞不下时拦。
       // 输出上限取「窗口剩下的部分」，让服务端不用因为输入+默认输出超窗而报错；
       // 剩下的少，输出就短，但输入一条都不会被丢掉。
@@ -94,6 +108,18 @@ class InnerVoiceService {
         final cap = spec.maxOutput;
         outputBudget = cap == null ? available : math.min(available, cap);
       }
+      // 只记真正发出去的请求：装不下被拦住的那次不算「发给模型」。
+      ExtensionLogger.logInnerVoice(
+        conversationId: message.conversationId,
+        assistantName: assistant?.name ?? '',
+        provider: providerKey,
+        model: modelId,
+        prompt: systemParts.prompt,
+        worldBook: systemParts.books,
+        memory: promptParts.memory,
+        input: promptParts.input,
+        reply: promptParts.reply,
+      );
       final stream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
           UsagePurpose.other,
@@ -140,7 +166,7 @@ class InnerVoiceService {
     }
   }
 
-  Future<String> _systemPrompt(
+  Future<_VoiceSystem> _systemPrompt(
     BuildContext context,
     InnerVoiceConfig config,
     String? assistantName,
@@ -152,8 +178,10 @@ class InnerVoiceService {
         ? base
         : '你是${assistantName.trim()}。$base';
     final books = await _worldBookText(context, config.worldBookIds);
-    if (books.isEmpty) return head;
-    return '$head\n\n$books';
+    if (books.isEmpty) {
+      return (text: head, prompt: head, books: '');
+    }
+    return (text: '$head\n\n$books', prompt: head, books: books);
   }
 
   /// 心声世界书：把选中书里「已启用」的条目按优先级拼成一段设定。
@@ -189,49 +217,61 @@ class InnerVoiceService {
     );
   }
 
-  String _userPrompt(
+  /// 拼 user 内容。三块各自成串再按原顺序相接，拼出来的正文和逐行
+  /// 写进一个 buffer 完全一致；分开只是为了扩展日志能按来源显示分量。
+  _VoicePrompt _userPrompt(
     String reply,
     String? userText,
     List<Map<String, String>> history,
     bool fullContext,
     List<String> memories,
   ) {
-    final buffer = StringBuffer();
+    final memory = StringBuffer();
     if (memories.isNotEmpty) {
-      buffer.writeln('你之前没说过的心声（从早到晚，最后一条离现在最近）：');
-      buffer.writeln('<<<');
-      for (final memory in memories) {
-        buffer.writeln(memory);
+      memory.writeln('你之前没说过的心声（从早到晚，最后一条离现在最近）：');
+      memory.writeln('<<<');
+      for (final entry in memories) {
+        memory.writeln(entry);
       }
-      buffer.writeln('>>>');
-      buffer.writeln();
+      memory.writeln('>>>');
+      memory.writeln();
     }
+    final input = StringBuffer();
     if (fullContext && history.isNotEmpty) {
-      buffer.writeln('对话记录（按时间顺序，最后一条是用户刚说的）：');
-      buffer.writeln('<<<');
+      input.writeln('对话记录（按时间顺序，最后一条是用户刚说的）：');
+      input.writeln('<<<');
       for (final turn in history) {
         final content = turn['content']?.trim() ?? '';
         if (content.isEmpty) continue;
         final speaker = turn['role'] == 'user' ? '用户' : '助手';
-        buffer.writeln('$speaker：$content');
+        input.writeln('$speaker：$content');
       }
-      buffer.writeln('>>>');
-      buffer.writeln();
-      buffer.writeln('助手刚才回答的是：');
+      input.writeln('>>>');
+      input.writeln();
+      input.writeln('助手刚才回答的是：');
     } else {
       final said = userText?.trim() ?? '';
       if (said.isNotEmpty) {
-        buffer.writeln('用户刚才说的是：');
-        buffer.writeln('<<<');
-        buffer.writeln(said);
-        buffer.writeln('>>>');
-        buffer.writeln();
+        input.writeln('用户刚才说的是：');
+        input.writeln('<<<');
+        input.writeln(said);
+        input.writeln('>>>');
+        input.writeln();
       }
-      buffer.writeln('助手回答的是：');
+      input.writeln('助手回答的是：');
     }
-    buffer.writeln('<<<');
-    buffer.writeln(reply.trim());
-    buffer.writeln('>>>');
-    return buffer.toString();
+    final tail = StringBuffer()
+      ..writeln('<<<')
+      ..writeln(reply.trim())
+      ..writeln('>>>');
+    final memoryText = memory.toString();
+    final inputText = input.toString();
+    final tailText = tail.toString();
+    return (
+      text: '$memoryText$inputText$tailText',
+      memory: memoryText,
+      input: inputText,
+      reply: tailText,
+    );
   }
 }

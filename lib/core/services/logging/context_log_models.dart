@@ -19,6 +19,12 @@ enum ContextSource {
   chatHistory,
   toolCall,
   toolResult,
+
+  /// 心声（自加）：它自己的上下文流水。
+  innerVoiceMemory,
+
+  /// 心声（自加）：这一次为哪条回复写心声。
+  innerVoiceReply,
 }
 
 extension ContextSourceWire on ContextSource {

@@ -33,6 +33,7 @@ class LogViewerPage extends StatefulWidget {
   static const int contextTab = 0;
   static const int requestTab = 1;
   static const int appTab = 2;
+  static const int extensionTab = 3;
 
   final int initialTab;
 
@@ -45,21 +46,23 @@ class _LogViewerPageState extends State<LogViewerPage>
   static const String _activeRequestLog = 'logs.txt';
   static const String _activeAppLog = 'flutter_logs.txt';
   static const String _activeContextLog = 'context_logs.txt';
+  static const String _activeExtensionLog = 'extension_logs.txt';
 
   late final TabController _tab;
 
   List<File> _requestLogFiles = <File>[];
   List<File> _appLogFiles = <File>[];
   List<File> _contextLogFiles = <File>[];
+  List<File> _extensionLogFiles = <File>[];
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
     _tab = TabController(
-      length: 3,
+      length: 4,
       vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 2),
+      initialIndex: widget.initialTab.clamp(0, 3),
     );
     _loadLogFiles();
   }
@@ -85,10 +88,13 @@ class _LogViewerPageState extends State<LogViewerPage>
         final request = <File>[];
         final app = <File>[];
         final contextFiles = <File>[];
+        final extensionFiles = <File>[];
         for (final f in all) {
           final name = p.basename(f.path).toLowerCase();
           if (name.startsWith('context_logs')) {
             contextFiles.add(f);
+          } else if (name.startsWith('extension_logs')) {
+            extensionFiles.add(f);
           } else if (name.startsWith('flutter_logs')) {
             app.add(f);
           } else if (name.startsWith('logs')) {
@@ -110,11 +116,13 @@ class _LogViewerPageState extends State<LogViewerPage>
         sortByMtimeDesc(request);
         sortByMtimeDesc(app);
         sortByMtimeDesc(contextFiles);
+        sortByMtimeDesc(extensionFiles);
 
         setState(() {
           _requestLogFiles = request;
           _appLogFiles = app;
           _contextLogFiles = contextFiles;
+          _extensionLogFiles = extensionFiles;
           _loading = false;
         });
       } else {
@@ -122,6 +130,7 @@ class _LogViewerPageState extends State<LogViewerPage>
           _requestLogFiles = <File>[];
           _appLogFiles = <File>[];
           _contextLogFiles = <File>[];
+          _extensionLogFiles = <File>[];
           _loading = false;
         });
       }
@@ -130,6 +139,7 @@ class _LogViewerPageState extends State<LogViewerPage>
         _requestLogFiles = <File>[];
         _appLogFiles = <File>[];
         _contextLogFiles = <File>[];
+        _extensionLogFiles = <File>[];
         _loading = false;
       });
     }
@@ -206,6 +216,7 @@ class _LogViewerPageState extends State<LogViewerPage>
                       l10n.contextLogViewerTitle,
                       l10n.logViewerTitle,
                       appTabLabel(),
+                      '扩展日志',
                     ],
                   ),
                 ),
@@ -260,6 +271,24 @@ class _LogViewerPageState extends State<LogViewerPage>
                                 file: file,
                                 title: title,
                               ),
+                            ),
+                          );
+                        },
+                      ),
+                      // 扩展日志（自加）：心声发给模型的内容，格式与上下文
+                      // 日志一致，所以内容页直接复用。
+                      _LogFilesList(
+                        files: _extensionLogFiles,
+                        activeFileName: _activeExtensionLog,
+                        emptyIcon: Lucide.Heart,
+                        emptyText: l10n.logViewerEmpty,
+                        formatFileSize: _formatFileSize,
+                        formatDate: _formatDate,
+                        onOpenFile: (file, title) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  _ContextLogFilePage(file: file, title: title),
                             ),
                           );
                         },
@@ -2157,6 +2186,10 @@ Color _contextSourceColor(BuildContext context, ContextSource source) {
     case ContextSource.toolCall:
     case ContextSource.toolResult:
       return cs.outline;
+    case ContextSource.innerVoiceMemory:
+      return cs.tertiary;
+    case ContextSource.innerVoiceReply:
+      return cs.secondary;
   }
 }
 
@@ -2184,6 +2217,11 @@ String _contextSourceLabel(AppLocalizations l10n, ContextSource source) {
       return l10n.contextLogSourceToolCall;
     case ContextSource.toolResult:
       return l10n.contextLogSourceToolResult;
+    // 心声（自加）只出现在扩展日志里，文案跟着功能走，不进 l10n。
+    case ContextSource.innerVoiceMemory:
+      return '心声上下文';
+    case ContextSource.innerVoiceReply:
+      return '这条回复';
   }
 }
 
@@ -2945,7 +2983,10 @@ class _SegTabBar extends StatelessWidget {
     const double outerHeight = 44;
     const double innerPadding = 4;
     const double gap = 6;
-    const double minSegWidth = 110;
+    // 四个分类（上下文 / 请求 / 应用 / 扩展）要能在一屏里全露出来，
+    // 110 会让最后一段被挤出屏幕；80 在 375 宽上正好放下，三段时
+    // 仍然由可用宽度均分，不影响原来的观感。
+    const double minSegWidth = 80;
     final double pillRadius = 18;
     final double innerRadius = ((pillRadius - innerPadding).clamp(
       0.0,

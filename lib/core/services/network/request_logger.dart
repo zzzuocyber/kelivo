@@ -170,12 +170,14 @@ class RequestLogger {
         .replaceAll('\t', r'\t');
   }
 
-  /// Files currently held open by RequestLogger / FlutterLogger / ContextLogger.
-  /// Deleting them unlinks the inode on Unix (writes vanish) or fails on Windows.
+  /// Files currently held open by RequestLogger / FlutterLogger / ContextLogger /
+  /// ExtensionLogger. Deleting them unlinks the inode on Unix (writes vanish) or
+  /// fails on Windows.
   static const Set<String> activeLogFileNames = {
     'logs.txt',
     'flutter_logs.txt',
     'context_logs.txt',
+    'extension_logs.txt',
   };
 
   static String _logFileName(String path) {
