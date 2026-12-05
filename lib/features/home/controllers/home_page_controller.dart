@@ -77,9 +77,11 @@ import '../services/local_tools_service.dart';
 import '../services/ask_user_interaction_service.dart';
 import '../services/ocr_service.dart';
 import '../services/translation_service.dart';
+import '../services/inner_voice_service.dart';
 import '../services/file_upload_service.dart';
 import '../services/composer_document_route.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
+import '../../../core/services/chat/inner_voice.dart';
 import '../utils/chat_layout_constants.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/share_destination_sheet.dart';
@@ -190,6 +192,7 @@ class HomePageController extends ChangeNotifier {
   late HomeViewModel _viewModel;
   late OcrService _ocrService;
   late TranslationService _translationService;
+  late InnerVoiceService _innerVoiceService;
   late FileUploadService _fileUploadService;
   late scroll_ctrl.ChatScrollController _scrollCtrl;
 
@@ -244,6 +247,15 @@ class HomePageController extends ChangeNotifier {
   // Translations UI state
   final Map<String, TranslationData> _translations =
       <String, TranslationData>{};
+
+  // 心声（自加）：按消息存正文、折叠状态、是否正在生成。
+  // 正文同时写进对话扩展字段（innerVoice.items），这里只是本次会话的缓存。
+  final Map<String, String> _innerVoices = <String, String>{};
+  final Map<String, bool> _innerVoiceExpanded = <String, bool>{};
+  final Set<String> _innerVoiceLoading = <String>{};
+
+  /// 「刷新这条回复」时置上，回复生成完后强制补一条心声（手动模式也补）。
+  final Set<String> _innerVoiceRefresh = <String>{};
 
   /// Timeline slots currently playing their deletion animation. The slot's
   /// data is deleted only after the animation completes, so the widget can
@@ -879,6 +891,9 @@ class HomePageController extends ChangeNotifier {
     );
     _translationService = TranslationService(
       chatService: _chatService,
+      getContext: () => _scaffoldKey.currentContext ?? _context,
+    );
+    _innerVoiceService = InnerVoiceService(
       getContext: () => _scaffoldKey.currentContext ?? _context,
     );
     _fileUploadService = FileUploadService(
@@ -2056,9 +2071,18 @@ class HomePageController extends ChangeNotifier {
           versioning.lastKeep < messages.length - 1) {
         for (int i = versioning.lastKeep + 1; i < messages.length; i++) {
           _translations.remove(messages[i].id);
+          _innerVoices.remove(messages[i].id);
+          _innerVoiceExpanded.remove(messages[i].id);
         }
       }
     }
+
+    // 心声（自加）：刷新这条回复时，旧心声一起作废；新的回复生成完会补一条，
+    // 手动模式也一样补——是用户主动点的刷新。
+    _innerVoices.remove(message.id);
+    _innerVoiceExpanded.remove(message.id);
+    _innerVoiceRefresh.add(message.conversationId);
+    unawaited(_saveInnerVoice(message.conversationId, message.id, null));
 
     final success = await _viewModel.regenerateAtMessage(
       message,
@@ -3106,8 +3130,142 @@ class HomePageController extends ChangeNotifier {
     }
   }
 
+  /// 心声（自加）：点爱心。已经有一条就折叠/展开，没有就生成一条。
+  Future<void> generateInnerVoice(ChatMessage message) async {
+    final existing = _innerVoices[message.id];
+    if (existing != null && existing.trim().isNotEmpty) {
+      toggleInnerVoice(message.id);
+      return;
+    }
+    await _runInnerVoice(message, silent: false);
+  }
+
+  void toggleInnerVoice(String messageId) {
+    final current = _innerVoiceExpanded[messageId] ?? true;
+    _innerVoiceExpanded[messageId] = !current;
+    notifyListeners();
+  }
+
+  Map<String, String> get innerVoices => _innerVoices;
+  Map<String, bool> get innerVoiceExpanded => _innerVoiceExpanded;
+  Set<String> get innerVoiceLoading => _innerVoiceLoading;
+
+  Future<void> _runInnerVoice(
+    ChatMessage message, {
+    required bool silent,
+  }) async {
+    if (!_innerVoiceLoading.add(message.id)) return;
+    _innerVoiceExpanded[message.id] = true;
+    notifyListeners();
+    Object? failure;
+    try {
+      final text = await _innerVoiceService.generate(
+        message,
+        userText: _precedingUserText(message),
+        history: _innerVoiceHistory(message),
+        onDelta: (partial) {
+          _innerVoices[message.id] = partial;
+          notifyListeners();
+        },
+        onError: (error) => failure = error,
+      );
+      if (text == null) {
+        _innerVoices.remove(message.id);
+        if (!silent && _context.mounted) {
+          final noModel =
+              failure is StateError && '$failure'.contains('no_model');
+          showAppSnackBar(
+            _context,
+            message: noModel ? '请先选择心声模型' : '心声生成失败',
+            type: NotificationType.warning,
+          );
+        }
+        return;
+      }
+      _innerVoices[message.id] = text;
+      await _saveInnerVoice(message.conversationId, message.id, text);
+    } catch (_) {
+      // 自动模式绝不能把异常抛到消息闭环里。
+      _innerVoices.remove(message.id);
+    } finally {
+      _innerVoiceLoading.remove(message.id);
+      notifyListeners();
+    }
+  }
+
+  /// 助手消息生成完后决定要不要补一条心声。
+  ///
+  /// 「始终生成」开着就补；用户点了「刷新」的那次也补，哪怕当前是手动模式。
+  Future<void> _maybeAutoInnerVoice(ChatMessage message) async {
+    try {
+      if (message.role != 'assistant') return;
+      if (message.content.trim().isEmpty) return;
+      final forced = _innerVoiceRefresh.remove(message.conversationId);
+      final config = InnerVoiceConfig.of(
+        _chatService.getConversation(message.conversationId),
+      );
+      if (!config.enabled) return;
+      if (!forced && config.trigger != InnerVoiceTrigger.always) return;
+      await _runInnerVoice(message, silent: !forced);
+    } catch (_) {
+      // 同上一处：后台任务静默失败，不打断对话。
+    }
+  }
+
+  String? _precedingUserText(ChatMessage message) {
+    final index = messages.indexWhere((m) => m.id == message.id);
+    if (index <= 0) return null;
+    for (var i = index - 1; i >= 0; i--) {
+      final candidate = messages[i];
+      if (candidate.role == 'user' && candidate.content.trim().isNotEmpty) {
+        return candidate.content;
+      }
+    }
+    return null;
+  }
+
+  /// 心声「全部上下文」时送进去的最近几轮，按时间正序，不含这条回复本身。
+  static const int _innerVoiceHistoryLimit = 20;
+  static const int _innerVoiceHistoryCharsPerMessage = 2000;
+
+  List<Map<String, String>> _innerVoiceHistory(ChatMessage message) {
+    final index = messages.indexWhere((m) => m.id == message.id);
+    final end = index < 0 ? messages.length : index;
+    final collected = <Map<String, String>>[];
+    for (var i = end - 1; i >= 0; i--) {
+      if (collected.length >= _innerVoiceHistoryLimit) break;
+      final candidate = messages[i];
+      if (candidate.role != 'user' && candidate.role != 'assistant') continue;
+      final content = candidate.content.trim();
+      if (content.isEmpty) continue;
+      collected.add({
+        'role': candidate.role,
+        'content': content.length > _innerVoiceHistoryCharsPerMessage
+            ? '${content.substring(0, _innerVoiceHistoryCharsPerMessage)}…'
+            : content,
+      });
+    }
+    return collected.reversed.toList(growable: false);
+  }
+
+  Future<void> _saveInnerVoice(
+    String conversationId,
+    String messageId,
+    String? text,
+  ) async {
+    try {
+      await _chatService.updateConversationExtras(
+        conversationId,
+        (extras) => InnerVoiceItems.withItem(extras, messageId, text),
+      );
+    } catch (_) {
+      // 存不进扩展字段不影响这一次显示，下次生成会再写。
+    }
+  }
+
   Future<void> _handleAssistantMessageFinished(ChatMessage message) async {
     if (!_context.mounted || message.role != 'assistant') return;
+    unawaited(_maybeAutoInnerVoice(message));
     final settings = _context.read<SettingsProvider>();
     if (settings.ttsAutoPlayAssistantReplies) {
       await _speakAssistantMessage(message, autoPlay: true);
@@ -3991,9 +4149,9 @@ class HomePageController extends ChangeNotifier {
     final sourceId = currentConversation?.id;
     final destination = await showShareDestinationSheet(
       _context,
-      conversations: visibleConversations(_context.read<ChatService>())
-          .where((conversation) => conversation.id != sourceId)
-          .toList(),
+      conversations: visibleConversations(
+        _context.read<ChatService>(),
+      ).where((conversation) => conversation.id != sourceId).toList(),
     );
     if (destination == null ||
         !_context.mounted ||
@@ -4538,6 +4696,16 @@ class HomePageController extends ChangeNotifier {
   // _getViewportBounds removed: the indexed list exposes its visible range.
 
   void _restoreMessageUiState() {
+    // 心声（自加）：换对话/重新载入时从扩展字段重建，默认折叠着。
+    final voiceConversationId = currentConversation?.id;
+    _innerVoices.clear();
+    _innerVoiceExpanded.clear();
+    _innerVoiceLoading.clear();
+    if (voiceConversationId != null) {
+      _innerVoices.addAll(
+        InnerVoiceItems.of(_chatService.getConversation(voiceConversationId)),
+      );
+    }
     for (int i = 0; i < messages.length; i++) {
       final m = messages[i];
       if (m.role == 'assistant') {

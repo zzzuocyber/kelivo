@@ -146,6 +146,12 @@ class MessageListView extends StatefulWidget {
     this.onSetContextStart,
     this.onResendMessage,
     this.onTranslateMessage,
+    this.onGenerateVoice,
+    this.onToggleVoice,
+    this.voices = const <String, String>{},
+    this.voiceExpanded = const <String, bool>{},
+    this.voiceLoading = const <String>{},
+    this.voiceEnabled = false,
     this.onEditMessage,
     this.onDeleteMessage,
     this.onForkConversation,
@@ -248,6 +254,15 @@ class MessageListView extends StatefulWidget {
   // Callbacks
   final OnVersionChange? onVersionChange;
   final OnRegenerateMessage? onRegenerateMessage;
+
+  /// 心声（自加）：按消息存的心声正文与折叠状态。
+  /// 开了心声时，助手气泡底部那颗翻译图标会换成空心爱心。
+  final Map<String, String> voices;
+  final Map<String, bool> voiceExpanded;
+  final Set<String> voiceLoading;
+  final bool voiceEnabled;
+  final void Function(ChatMessage message)? onGenerateVoice;
+  final void Function(String messageId)? onToggleVoice;
   final OnRegenerateMessage? onRetryWithoutImages;
   final ValueChanged<ChatMessage>? onClearContextAt;
   final ValueChanged<ChatMessage>? onSetContextStart;
@@ -2668,19 +2683,20 @@ class _MessageListViewState extends State<MessageListView> {
           : null,
       showModelIcon: useAssistAvatar ? false : presentation.showModelIcon,
       useAssistantAvatar:
-          (useAssistAvatar || showSpeakerIdentity) && message.role == 'assistant',
+          (useAssistAvatar || showSpeakerIdentity) &&
+          message.role == 'assistant',
       useAssistantName:
           (useAssistName || showSpeakerIdentity) && message.role == 'assistant',
       assistantName: showSpeakerIdentity
           ? speaker!.name
           : (useAssistAvatar || useAssistName)
-              ? (assistant?.name ?? 'Assistant')
-              : null,
+          ? (assistant?.name ?? 'Assistant')
+          : null,
       assistantAvatar: showSpeakerIdentity
           ? speaker!.avatar
           : useAssistAvatar
-              ? (assistant?.avatar ?? '')
-              : null,
+          ? (assistant?.avatar ?? '')
+          : null,
       showUserAvatar: presentation.showUserAvatar,
       showTokenStats: presentation.showTokenStats,
       hideStreamingIndicator:
@@ -2722,6 +2738,16 @@ class _MessageListViewState extends State<MessageListView> {
       onTranslate: message.role == 'assistant'
           ? () => widget.onTranslateMessage?.call(message)
           : null,
+      voiceText: widget.voiceEnabled ? widget.voices[message.id] : null,
+      voiceLoading: widget.voiceLoading.contains(message.id),
+      voiceExpanded: widget.voiceExpanded[message.id] ?? true,
+      voiceEnabled: widget.voiceEnabled && message.role == 'assistant',
+      onGenerateVoice: message.role == 'assistant'
+          ? () => widget.onGenerateVoice?.call(message)
+          : null,
+      onToggleVoice: message.role == 'assistant'
+          ? () => widget.onToggleVoice?.call(message.id)
+          : null,
       onSpeak: message.role == 'assistant'
           ? () => widget.onSpeakMessage?.call(message)
           : null,
@@ -2746,8 +2772,11 @@ class _MessageListViewState extends State<MessageListView> {
           canSetContextStart:
               widget.onSetContextStart != null && !message.isStreaming,
           isContextStart: start?.anchorGroupId == ContextHistory.group(message),
+          showTranslate: widget.voiceEnabled,
         );
-        if (action == MessageMoreAction.clearContext) {
+        if (action == MessageMoreAction.translate) {
+          widget.onTranslateMessage?.call(message);
+        } else if (action == MessageMoreAction.clearContext) {
           widget.onClearContextAt?.call(message);
         } else if (action == MessageMoreAction.setContextStart) {
           widget.onSetContextStart?.call(message);

@@ -34,6 +34,9 @@ enum MessageMoreAction {
   deleteOtherVersions(MessageVersionDeleteScope.others),
   deleteAllVersions(MessageVersionDeleteScope.all),
   selectMessages,
+
+  /// 只有开了心声的对话才会出现（翻译图标被爱心顶掉了）。
+  translate,
   clearContext,
   setContextStart,
   cancelContextStart;
@@ -111,6 +114,7 @@ Future<MessageMoreAction?> showMessageMoreSheet(
   bool canClearContext = false,
   bool canSetContextStart = false,
   bool isContextStart = false,
+  bool showTranslate = false,
 }) async {
   final isDesktop =
       defaultTargetPlatform == TargetPlatform.macOS ||
@@ -133,6 +137,7 @@ Future<MessageMoreAction?> showMessageMoreSheet(
         canClearContext: canClearContext,
         canSetContextStart: canSetContextStart,
         isContextStart: isContextStart,
+        showTranslate: showTranslate,
       ),
     );
   }
@@ -284,6 +289,7 @@ class _MessageMoreSheet extends StatefulWidget {
     required this.canClearContext,
     required this.canSetContextStart,
     required this.isContextStart,
+    this.showTranslate = false,
   });
   final ChatMessage message;
   final BuildContext parentContext;
@@ -292,6 +298,9 @@ class _MessageMoreSheet extends StatefulWidget {
   final bool canClearContext;
   final bool canSetContextStart;
   final bool isContextStart;
+
+  /// 开了心声的对话里，翻译图标被爱心顶掉，翻译改从这里进。
+  final bool showTranslate;
 
   @override
   State<_MessageMoreSheet> createState() => _MessageMoreSheetState();
@@ -485,6 +494,14 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                           ).pop(MessageMoreAction.selectMessages);
                         },
                       ),
+                      if (widget.showTranslate && widget.message.role != 'user')
+                        _actionItem(
+                          icon: Lucide.Languages,
+                          label: l10n.selectionTranslate,
+                          onTap: () => Navigator.of(
+                            context,
+                          ).pop(MessageMoreAction.translate),
+                        ),
                     ]),
                     if (widget.canClearContext ||
                         widget.canSetContextStart ||

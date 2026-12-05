@@ -30,6 +30,7 @@ import '../../chat/controllers/quote_editing_controller.dart';
 import '../../chat/widgets/quote_interaction_scope.dart';
 import '../../../core/models/quote_ref.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/chat/conversation_color_mode.dart';
 import '../../../core/services/chat/conversation_suggestion_settings.dart';
 import 'dart:async';
@@ -1755,6 +1756,11 @@ class _HomePageState extends State<HomePage>
               : chat.contextOperationsFor(conversationId),
         );
     final chat = context.read<ChatService>();
+    // 心声（自加）：只在手机端、且当前对话开了心声时，把翻译图标换成爱心。
+    final voiceEnabled = context.select<ChatService, bool>((chat) {
+      if (conversationId == null) return false;
+      return InnerVoiceConfig.of(chat.getConversation(conversationId)).enabled;
+    });
     final footer = promptFooter;
     if (_controller.isTemporaryConversation &&
         _controller.chatController.collapsedMessages.isEmpty) {
@@ -1918,6 +1924,12 @@ class _HomePageState extends State<HomePage>
       },
       onResendMessage: (message) => _controller.regenerateAtMessage(message),
       onTranslateMessage: (message) => _controller.translateMessage(message),
+      voices: _controller.innerVoices,
+      voiceExpanded: _controller.innerVoiceExpanded,
+      voiceLoading: _controller.innerVoiceLoading,
+      voiceEnabled: voiceEnabled,
+      onGenerateVoice: (message) => _controller.generateInnerVoice(message),
+      onToggleVoice: (id) => _controller.toggleInnerVoice(id),
       onEditMessage: (message) => _controller.editMessage(message),
       onDeleteMessage: _controller.deleteMessageVersions,
       onForkConversation: _controller.isTemporaryConversation

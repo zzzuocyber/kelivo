@@ -1377,6 +1377,16 @@ class ChatMessageWidget extends StatefulWidget {
   final VoidCallback? onCopy;
   final VoidCallback? onTranslate;
   final VoidCallback? onSpeak;
+
+  /// 心声（自加）：只在手机上、且这个对话开了心声时才有值。
+  final String? voiceText;
+  final bool voiceLoading;
+  final bool voiceExpanded;
+
+  /// 开了心声时，底部那颗翻译图标换成空心爱心。
+  final bool voiceEnabled;
+  final VoidCallback? onToggleVoice;
+  final VoidCallback? onGenerateVoice;
   final VoidCallback? onMore;
   final VoidCallback? onEdit; // user: edit
   final VoidCallback? onDelete; // user: delete
@@ -1449,6 +1459,12 @@ class ChatMessageWidget extends StatefulWidget {
     this.onCopy,
     this.onTranslate,
     this.onSpeak,
+    this.voiceText,
+    this.voiceLoading = false,
+    this.voiceExpanded = true,
+    this.voiceEnabled = false,
+    this.onToggleVoice,
+    this.onGenerateVoice,
     this.onMore,
     this.onEdit,
     this.onDelete,
@@ -2534,8 +2550,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final highlightColor = hasScrollDirective(visualText)
         ? Colors.transparent
         : quoteRanges.isEmpty && highlights.isNotEmpty
-            ? context.appColors.searchHighlight
-            : Theme.of(context).colorScheme.primary.withValues(alpha: .22);
+        ? context.appColors.searchHighlight
+        : Theme.of(context).colorScheme.primary.withValues(alpha: .22);
 
     Widget content;
     if (enableUserMarkdown) {
@@ -3105,8 +3121,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final highlightColor = hasScrollDirective(visualContent)
         ? Colors.transparent
         : quoteRanges.isEmpty && highlights.isNotEmpty
-            ? context.appColors.searchHighlight
-            : Theme.of(context).colorScheme.primary.withValues(alpha: .22);
+        ? context.appColors.searchHighlight
+        : Theme.of(context).colorScheme.primary.withValues(alpha: .22);
 
     Widget assistantContent;
     if (enableAssistantMarkdown) {
@@ -3510,8 +3526,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       (s) => s.showModelTimestamp,
     );
     // The legacy footer always sat on the action row's trailing edge.
-    final footerPlacement = context
-        .select<SettingsProvider, bool>((s) => s.useLegacyTokenFooter)
+    final footerPlacement =
+        context.select<SettingsProvider, bool>((s) => s.useLegacyTokenFooter)
         ? TokenFooterPlacement.corner
         : context.select<SettingsProvider, TokenFooterPlacement>(
             (s) => s.tokenFooterPlacement,
@@ -3561,6 +3577,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         (translationText != null && translationText.isNotEmpty);
     final bool isTranslating =
         translationText == l10n.chatMessageWidgetTranslating;
+    // 心声：生成中先把块画出来，免得点了爱心没反应。
+    final voiceText = widget.voiceText ?? '';
+    final bool isVoiceLoading = widget.voiceLoading;
+    final bool hasVoice = voiceText.trim().isNotEmpty || isVoiceLoading;
     final searchItems = _allSearchItems();
     final citationIndexResolver = _citationIndexResolver;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -4152,6 +4172,104 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 ),
               ),
             ],
+            // 心声（自加）：跟翻译同一块位置，样式也照它做。
+            if (hasVoice) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: buildSharedChatSurface(
+                  context,
+                  borderRadius: BorderRadius.circular(16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  defaultColor: cs.primaryContainer.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? 0.18
+                        : 0.22,
+                  ),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 300),
+                    curve: const Cubic(0.2, 0.8, 0.2, 1),
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        IosCardPress(
+                          onTap: widget.onToggleVoice,
+                          borderRadius: BorderRadius.circular(12),
+                          baseColor: Colors.transparent,
+                          pressedBlendStrength: 0.12,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Lucide.Heart, size: 16, color: fg.strong),
+                              const SizedBox(width: 6),
+                              Text(
+                                '心声',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: AppFontWeights.emphasis,
+                                  color: fg.strong,
+                                ),
+                              ),
+                              const Spacer(),
+                              Icon(
+                                widget.voiceExpanded
+                                    ? Lucide.ChevronDown
+                                    : Lucide.ChevronRight,
+                                size: 18,
+                                color: fg.strong,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (widget.voiceExpanded) ...[
+                          const SizedBox(height: 6),
+                          if (isVoiceLoading)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+                              child: Row(
+                                children: [
+                                  const LoadingIndicator(),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '正在生成…',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: fg.muted,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+                              child: AppSelectionArea(
+                                key: ValueKey('voice_${widget.message.id}'),
+                                child: Text(
+                                  voiceText.trim(),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.4,
+                                    color: chatSurfacePlainTextColor(context),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             // Sources summary card (tap to open full citations)
             if (searchItems.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -4288,52 +4406,78 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 );
                               },
                             ),
-                            SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: Center(
-                                child: GestureDetector(
-                                  key: _translateBtnKey2,
-                                  behavior: HitTestBehavior.opaque,
-                                  onTapDown: (d) {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      try {
-                                        DesktopMenuAnchor.setPosition(
-                                          d.globalPosition,
-                                        );
-                                      } catch (_) {}
-                                    }
-                                  },
-                                  onTap: () {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      _setAnchorFromKey(_translateBtnKey2);
-                                    }
-                                    widget.onTranslate?.call();
-                                  },
-                                  child: IosIconButton(
-                                    size: 16,
-                                    padding: EdgeInsets.all(4),
-                                    icon: Lucide.Languages,
-                                    color: cs.onSurface.withValues(alpha: 0.9),
-                                    onTap: null,
+                            // 心声（自加）：开了就把翻译这颗换成空心爱心，
+                            // 翻译改到「更多」里。桌面不会走到这里。
+                            if (widget.voiceEnabled)
+                              SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Center(
+                                  child: GestureDetector(
+                                    key: const ValueKey('voice-action-button'),
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: widget.onGenerateVoice,
+                                    child: IosIconButton(
+                                      size: 16,
+                                      padding: EdgeInsets.all(4),
+                                      icon: Lucide.Heart,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      onTap: null,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Center(
+                                  child: GestureDetector(
+                                    key: _translateBtnKey2,
+                                    behavior: HitTestBehavior.opaque,
+                                    onTapDown: (d) {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        try {
+                                          DesktopMenuAnchor.setPosition(
+                                            d.globalPosition,
+                                          );
+                                        } catch (_) {}
+                                      }
+                                    },
+                                    onTap: () {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        _setAnchorFromKey(_translateBtnKey2);
+                                      }
+                                      widget.onTranslate?.call();
+                                    },
+                                    child: IosIconButton(
+                                      size: 16,
+                                      padding: EdgeInsets.all(4),
+                                      icon: Lucide.Languages,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      onTap: null,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
                             SizedBox(
                               width: 28,
                               height: 28,
