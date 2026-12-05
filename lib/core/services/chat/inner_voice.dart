@@ -91,8 +91,9 @@ class InnerVoiceConfig {
     );
   }
 
+  /// 构造函数只能带类名调用，类内裸写 `fromExtras(...)` 会报 Method not found。
   static InnerVoiceConfig of(Conversation? conversation) =>
-      fromExtras(conversation?.extras);
+      InnerVoiceConfig.fromExtras(conversation?.extras);
 
   Map<String, dynamic> applyTo(Map<String, dynamic> extras) {
     final next = Map<String, dynamic>.from(extras);
