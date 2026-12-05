@@ -3182,11 +3182,18 @@ class HomePageController extends ChangeNotifier {
       if (text == null) {
         _innerVoices.remove(message.id);
         if (!silent && _context.mounted) {
-          final noModel =
-              failure is StateError && '$failure'.contains('no_model');
+          final reason = failure is StateError ? '$failure' : '';
+          final String message;
+          if (reason.contains('no_model')) {
+            message = '请先选择心声模型';
+          } else if (reason.contains('context_full')) {
+            message = '心声上下文已满，清空后再生成';
+          } else {
+            message = '心声生成失败';
+          }
           showAppSnackBar(
             _context,
-            message: noModel ? '请先选择心声模型' : '心声生成失败',
+            message: message,
             type: NotificationType.warning,
           );
         }

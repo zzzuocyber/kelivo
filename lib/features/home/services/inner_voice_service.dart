@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -70,7 +72,7 @@ class InnerVoiceService {
       final window = ModelSpecResolver.instance
           .spec(provider, modelId)
           .contextWindow;
-      final memories = _memories(context, message.conversationId, window);
+      final memories = _memories(context, message.conversationId);
       final system = await _systemPrompt(context, config, assistant?.name);
       final body = _userPrompt(
         message.content,
@@ -79,6 +81,16 @@ class InnerVoiceService {
         config.fullContext,
         memories,
       );
+      // 模型窗口是物理边界，不是我们设的上限：装不下就不发请求，
+      // 绝不偷偷把旧心声丢掉（丢了既少内容，又让前缀错位把缓存全刷掉）。
+      if (window != null && window > 0) {
+        final input = estimateTokens(system) + estimateTokens(body);
+        final reserve = math.max(2000, (window * 0.15).floor());
+        if (input + reserve > window) {
+          onError?.call(StateError('context_full'));
+          return null;
+        }
+      }
       final stream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
           UsagePurpose.other,
@@ -163,37 +175,14 @@ class InnerVoiceService {
     }
   }
 
-  /// 心声自己的上下文占模型窗口的比例。剩下的留给生成词、世界书、
-  /// 对话记录和这一次的回复。
-  static const double _memoryWindowShare = 0.5;
-  static const int _memoryFallbackBudget = 6000;
-
-  /// 从最近一条心声往回取，取到预算为止，再按时间正序还原。
+  /// 心声自己的上下文，全量返回，不裁不滑。
   ///
-  /// 这里做的是「滑动窗口」不是压缩：超了就从最旧的丢，永远留下最近的想法。
-  List<String> _memories(
-    BuildContext context,
-    String conversationId,
-    int? window,
-  ) {
-    final entries = InnerVoiceContext.of(
+  /// 语c 上千条也就两三万 token，裁掉既丢内容又让每轮前缀错位——
+  /// 缓存按前缀匹配，头部一丢整段重算。
+  List<String> _memories(BuildContext context, String conversationId) {
+    return InnerVoiceContext.of(
       context.read<ChatService>().getConversation(conversationId),
     );
-    if (entries.isEmpty) return const [];
-    final budget = window == null || window <= 0
-        ? _memoryFallbackBudget
-        : (window * _memoryWindowShare).floor();
-    final picked = <String>[];
-    var used = 0;
-    for (var i = entries.length - 1; i >= 0; i--) {
-      final text = entries[i];
-      final cost = estimateTokens(text);
-      if (picked.isNotEmpty && used + cost > budget) break;
-      picked.add(text);
-      used += cost;
-      if (used >= budget) break;
-    }
-    return picked.reversed.toList(growable: false);
   }
 
   String _userPrompt(

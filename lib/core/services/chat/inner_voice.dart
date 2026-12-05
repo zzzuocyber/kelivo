@@ -148,9 +148,6 @@ class InnerVoiceConfig {
 class InnerVoiceItems {
   static const String extrasKey = 'innerVoice.items';
 
-  /// 一个对话最多留这么多条，避免扩展字段越滚越大。
-  static const int maxEntries = 50;
-
   static Map<String, String> fromExtras(Map<String, dynamic>? extras) {
     final raw = extras?[extrasKey];
     if (raw is! Map) return const {};
@@ -166,7 +163,7 @@ class InnerVoiceItems {
 
   /// 写入/删除一条心声（[text] 为空即删除），返回新的扩展字段。
   ///
-  /// 超出 [maxEntries] 时按插入顺序丢掉最早的几条。
+  /// 不设条数上限：语c 一个对话上千条很正常，聊天窗口能翻到哪条就该有哪条。
   static Map<String, dynamic> withItem(
     Map<String, dynamic> extras,
     String messageId,
@@ -179,9 +176,6 @@ class InnerVoiceItems {
     } else {
       current.remove(messageId);
       current[messageId] = trimmed;
-      while (current.length > maxEntries) {
-        current.remove(current.keys.first);
-      }
     }
     final next = Map<String, dynamic>.from(extras);
     if (current.isEmpty) {
@@ -205,9 +199,6 @@ class InnerVoiceItems {
 class InnerVoiceContext {
   static const String extrasKey = 'innerVoice.context';
 
-  /// 条数硬上限；真正的约束是按模型窗口在生成时裁。
-  static const int maxEntries = 200;
-
   static List<String> fromExtras(Map<String, dynamic>? extras) {
     final raw = extras?[extrasKey];
     if (raw is! List) return const [];
@@ -228,6 +219,10 @@ class InnerVoiceContext {
     return total;
   }
 
+  /// 只在尾部追加，绝不从头部丢——这是缓存能不能命中的分界线。
+  ///
+  /// 条数不设上限：语c 上千条心声也就两三万 token，几百 KB 文本，
+  /// 裁掉反而既丢内容又让每轮前缀错位、缓存全刷。
   static Map<String, dynamic> withAppended(
     Map<String, dynamic> extras,
     String text,
@@ -235,9 +230,6 @@ class InnerVoiceContext {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return extras;
     final current = List<String>.from(fromExtras(extras))..add(trimmed);
-    while (current.length > maxEntries) {
-      current.removeAt(0);
-    }
     final next = Map<String, dynamic>.from(extras);
     next[extrasKey] = current;
     return next;
