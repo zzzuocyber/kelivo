@@ -23,6 +23,7 @@ import '../../core/providers/world_book_provider.dart';
 import '../../core/services/chat/chat_service.dart';
 import '../../core/services/chat/conversation_color_mode.dart';
 import '../../core/services/chat/inner_voice.dart';
+import '../../core/utils/model_cost.dart';
 import '../../icons/lucide_adapter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/ios_switch.dart';
@@ -385,6 +386,8 @@ class _ExtensionEntrySheet extends StatelessWidget {
               label: InnerVoiceConfig.of(
                 context.read<ChatService>().getConversation(conversationId),
               ).displayName,
+              // 小灰字：最新一条附言的输入 / 输出 / 命中 / 花费，实时取自内存表。
+              subtitle: _voiceUsageSubtitle(conversationId),
               trailing: ToolsSheetRow.chevron(context),
               onTap: () =>
                   showInnerVoiceSheet(context, conversationId: conversationId),
@@ -395,6 +398,29 @@ class _ExtensionEntrySheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 扩展抽屉「附言」行的小灰字：最新一条附言的 ↑输入 ↓输出 命中 花费。
+/// 数据取自那张纯内存统计表的最新一条，没生成过就返回 null（不显示这行字）。
+String? _voiceUsageSubtitle(String conversationId) {
+  final records = InnerVoiceUsageLog.of(conversationId);
+  if (records.isEmpty) return null;
+  final latest = records.first;
+  final rate = latest.cacheRate;
+  final rateText = rate == null ? '—' : '${(rate * 100).toStringAsFixed(2)}%';
+  final cost = latest.cost == null ? '—' : formatModelCost(latest.cost!);
+  String short(int n) {
+    if (n < 1000) return '$n';
+    if (n < 1000000) {
+      final k = n / 1000;
+      return '${k >= 100 ? k.toStringAsFixed(0) : k.toStringAsFixed(1)}k';
+    }
+    return '${(n / 1000000).toStringAsFixed(1)}M';
+  }
+
+  return '↑${short(latest.usage.promptTokens)}  '
+      '↓${short(latest.usage.completionTokens)}  '
+      '命中 $rateText  $cost';
 }
 
 /// 镜像布局输入框开关：开 / 关二选一，界面不加任何说明文字。
