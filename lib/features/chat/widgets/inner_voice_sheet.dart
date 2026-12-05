@@ -10,6 +10,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
+import '../../../core/services/haptics.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/utils/token_estimator.dart';
 import '../../../icons/lucide_adapter.dart';
@@ -21,7 +22,9 @@ import '../../../theme/app_semantic_colors.dart';
 import '../../../theme/app_theme_restore.dart';
 import '../../home/widgets/instruction_injection_sheet.dart';
 import '../../home/widgets/world_book_sheet.dart';
+import '../../instruction_injection/pages/instruction_injection_page.dart';
 import '../../model/widgets/model_select_sheet.dart';
+import '../../world_book/pages/world_book_page.dart';
 import 'reasoning_level_sheet.dart';
 import 'tools_sheet_row.dart';
 
@@ -156,6 +159,17 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
     );
   }
 
+  /// 长按进管理页：跟加号键那边一模一样——先收起本面板，再推到根导航。
+  void _openManager(Widget page) {
+    Haptics.light();
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    Navigator.of(context).maybePop();
+    Future.microtask(() {
+      if (!rootNav.mounted) return;
+      rootNav.push(MaterialPageRoute(builder: (_) => page));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -269,6 +283,7 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                   ? '未选择'
                   : '${_config.injectionIds.length} 项',
               trailing: ToolsSheetRow.chevron(context),
+              onLongPress: () => _openManager(const InstructionInjectionPage()),
               onTap: () async {
                 await showInstructionInjectionSheet(
                   context,
@@ -299,6 +314,7 @@ class _InnerVoiceSheetState extends State<_InnerVoiceSheet> {
                   ? '未选择'
                   : '${_config.worldBookIds.length} 本',
               trailing: ToolsSheetRow.chevron(context),
+              onLongPress: () => _openManager(const WorldBookPage()),
               onTap: () async {
                 // 界面和操作整个复用加号键那个面板，只是选中集合换成自己的。
                 await showWorldBookSheet(
