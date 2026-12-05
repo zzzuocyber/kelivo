@@ -15,6 +15,7 @@ import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/utils/model_cost.dart';
 import '../../../core/utils/token_estimator.dart';
 import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';

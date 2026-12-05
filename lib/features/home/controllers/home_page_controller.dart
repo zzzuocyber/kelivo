@@ -3208,17 +3208,17 @@ class HomePageController extends ChangeNotifier {
           final voiceName = InnerVoiceConfig.of(
             _chatService.getConversation(message.conversationId),
           ).displayName;
-          final String message;
+          final String tipText;
           if (reason.contains('no_model')) {
-            message = '请先选择$voiceName模型';
+            tipText = '请先选择$voiceName模型';
           } else if (reason.contains('context_full')) {
-            message = '$voiceName上下文已满，清空后再生成';
+            tipText = '$voiceName上下文已满，清空后再生成';
           } else {
-            message = '$voiceName生成失败';
+            tipText = '$voiceName生成失败';
           }
           showAppSnackBar(
             _context,
-            message: message,
+            message: tipText,
             type: NotificationType.warning,
           );
         }
