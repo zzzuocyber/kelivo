@@ -641,7 +641,9 @@ void main() {
         controller!.toggleSelection('user-1', false);
 
         final loadsBeforeDelete = service.fullLoadCalls;
-        await controller!.deleteSelectedMessages(deleteAllVersions: false);
+        await controller!.deleteSelectedMessages(
+          scope: SelectedMessagesDeleteScope.current,
+        );
         expect(service.lastDeletedIds, {'a-v1'});
 
         controller!.startMessageSelection(
@@ -649,7 +651,9 @@ void main() {
           messageList: collapsed,
         );
         controller!.toggleSelection('user-1', false);
-        await controller!.deleteSelectedMessages(deleteAllVersions: true);
+        await controller!.deleteSelectedMessages(
+          scope: SelectedMessagesDeleteScope.all,
+        );
         expect(service.lastDeletedIds, {'a-v0', 'a-v1'});
         expect(service.fullLoadCalls, loadsBeforeDelete);
         expect(service.rangeQueries.where((q) => q.limit < 0), isEmpty);
