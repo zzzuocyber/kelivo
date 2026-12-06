@@ -4963,9 +4963,12 @@ class ChatService extends ChangeNotifier {
           uiCopies,
           cachedTools: cachedTools,
           cachedArtifacts: cachedArtifacts,
-          sourceImageExclusions: {
-            for (final settings in sourceImageSettings) ...settings.excluded,
-          },
+          sourceImageSettings: ImageContextSettings(
+            automatic: sourceImageSettings.singleOrNull?.automatic == true,
+            excluded: {
+              for (final settings in sourceImageSettings) ...settings.excluded,
+            },
+          ),
         );
         await beforePublish?.call(getConversation(persisted.id)!);
       } catch (_) {
@@ -5003,7 +5006,7 @@ class ChatService extends ChangeNotifier {
     Map<String, UiRevisionTransfer> uiCopies, {
     required Map<String, List<Map<String, dynamic>>> cachedTools,
     required Map<String, Map<String, String>> cachedArtifacts,
-    required Set<String> sourceImageExclusions,
+    required ImageContextSettings sourceImageSettings,
   }) async {
     final sourceIds = [
       for (final message in sourceMessages)
@@ -5109,10 +5112,11 @@ class ChatService extends ChangeNotifier {
         }
       }
     }
-    final imageSettings = ImageContextSettings(
-      excluded: sourceImageExclusions,
-    ).remap(messageIdMap, retainedOrigins: retainedImageOrigins);
-    if (imageSettings.excluded.isNotEmpty) {
+    final imageSettings = sourceImageSettings.remap(
+      messageIdMap,
+      retainedOrigins: retainedImageOrigins,
+    );
+    if (imageSettings.automatic || imageSettings.excluded.isNotEmpty) {
       await setImageContextSettings(targetConversationId, imageSettings);
     }
     if (isTemporaryConversation(targetConversationId)) {
