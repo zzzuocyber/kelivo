@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import '../../../core/services/chat/context_compression_service.dart';
 import '../../../core/models/usage_event.dart';
 import '../services/composer_document_route.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
@@ -19,7 +21,6 @@ import '../../../core/services/api/request_token_estimate.dart';
 import '../../../core/services/api/chat_api_helpers.dart' show customBody;
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/context_operation.dart';
-import '../../../core/models/context_compression_task.dart';
 import '../../../core/services/auth/provider_oauth_service.dart';
 import 'dart:async';
 import 'dart:collection';
@@ -2190,6 +2191,7 @@ class ChatActions {
   Future<ChatActionResult> continueAssistantMessageAfterToolAnswer({
     required ChatMessage message,
     required Conversation conversation,
+    List<MessagePart>? overflowParts,
   }) async {
     if (AppExitFlush.isExiting) return ChatActionResult.inFlight();
     final preparation = Completer<void>();
@@ -2198,6 +2200,7 @@ class ChatActions {
       return await _continueAssistantMessageAfterToolAnswer(
         message: message,
         conversation: conversation,
+        overflowParts: overflowParts,
       );
     } finally {
       _generationPreparations.remove(preparation);
@@ -2208,6 +2211,7 @@ class ChatActions {
   Future<ChatActionResult> _continueAssistantMessageAfterToolAnswer({
     required ChatMessage message,
     required Conversation conversation,
+    List<MessagePart>? overflowParts,
   }) async {
     // A continuation reuses the revision ID, including for preparation
     // failures. Wait for the previous owner before it can share that ID.
@@ -2245,7 +2249,8 @@ class ChatActions {
     final visibleIndex = _messages.indexWhere(
       (candidate) => candidate.id == message.id,
     );
-    if (visibleIndex < 0 || message.role != 'assistant') {
+    if ((visibleIndex < 0 && overflowParts == null) ||
+        message.role != 'assistant') {
       return ChatActionResult.error('message_not_found');
     }
     final completeMessages = await chatController.messagesForGenerationContext(
@@ -2260,6 +2265,10 @@ class ChatActions {
       return ChatActionResult.error('message_not_found');
     }
 
+    if (overflowParts != null &&
+        !listEquals(completeMessages[contextIndex].parts, message.parts)) {
+      return ChatActionResult.error('context_changed');
+    }
     final modelConfig = messageGenerationService.getModelConfig(
       settings,
       assistant,
@@ -2274,7 +2283,7 @@ class ChatActions {
     // The visible bubble predates the recovered answer. Use the refreshed
     // context and merge cached results too (temporary chats have no DB rows).
     final resumedParts = StreamChunkHandler(
-      seed: completeMessages[contextIndex].parts,
+      seed: overflowParts ?? completeMessages[contextIndex].parts,
     );
     for (final event in chatService.getToolEventsForMessage(message)) {
       final id = (event['id'] ?? '').toString();
@@ -2311,7 +2320,11 @@ class ChatActions {
     final streamingMessage = answeredMessage.copyWith(isStreaming: true);
     _activeAssistantMessages.put(streamingMessage);
     try {
-      await chatService.updateMessage(streamingMessage.id, isStreaming: true);
+      await chatService.updateMessage(
+        streamingMessage.id,
+        isStreaming: true,
+        parts: overflowParts == null ? null : answeredMessage.parts,
+      );
       if (isStopping(conversation.id) ||
           !_activeAssistantMessages.isActive(streamingMessage)) {
         return ChatActionResult.success(streamingMessage);
@@ -2595,10 +2608,29 @@ class ChatActions {
     final id = state.conversationId;
     final String? assistantId = ctx.assistant?.id;
     final liveSettings = contextProvider.read<SettingsProvider>();
-    final preferences = await chatService.compressionConfig(
-      id,
-      liveSettings.compressionDefaults,
+    final revision = chatService.compressionSettingsRevision;
+    var loadedRevision = revision.value;
+    var loadedDefaults = liveSettings.compressionDefaults;
+    final supportsNative = inheritsNativeCompression(
+      ctx.config.forModelProtocol(ctx.modelId),
     );
+    Future<CompressionConfig> loadConfig() => chatService.compressionConfig(
+      id,
+      loadedDefaults,
+      allowInheritedNative: supportsNative,
+    );
+    var configFuture = loadConfig();
+    Future<CompressionConfig> currentConfig() {
+      if (loadedRevision != revision.value ||
+          !identical(loadedDefaults, liveSettings.compressionDefaults)) {
+        loadedRevision = revision.value;
+        loadedDefaults = liveSettings.compressionDefaults;
+        configFuture = loadConfig();
+      }
+      return configFuture;
+    }
+
+    final preferences = await currentConfig();
     if (isStopping(id) ||
         !identical(_streamingStates[state.messageId], state) ||
         !_activeAssistantMessages.isActive(ctx.assistantMessage)) {
@@ -2665,10 +2697,7 @@ class ChatActions {
     }
 
     Future<void> checkMode() async {
-      final current = await chatService.compressionConfig(
-        id,
-        liveSettings.compressionDefaults,
-      );
+      final current = await currentConfig();
       if (cancelled()) return;
       allowed =
           !skipAutomatic &&
@@ -2689,6 +2718,21 @@ class ChatActions {
       targetMessageId: state.messageId,
       isCancelled: cancelled,
       nativeCompression: useNative,
+      onWindowReported: (limit, body) async {
+        final tokens = await estimate(body);
+        if (tokens != null &&
+            plausibleReportedWindow(
+              limit,
+              tokens + normalizedRequestOutputReserve(body, spec.maxOutput),
+            )) {
+          await liveSettings.rememberContextWindow(
+            ctx.providerKey,
+            ctx.config,
+            ctx.modelId,
+            limit,
+          );
+        }
+      },
       onUsage: (body, usage) {
         final anchor = NativeCompactionUsage.record(body, nativeScope, usage);
         if (anchor != null) _nativeUsage[id] = anchor;
@@ -2699,13 +2743,32 @@ class ChatActions {
         // ownership to compact or safely project back into this request.
         final input = body['input'];
         if (input != null && input is! List) return null;
-        final initial = await chatService.compressionConfig(
-          id,
-          liveSettings.compressionDefaults,
-        );
+        final initial = await currentConfig();
         if (cancelled() ||
             nativeAttempted ||
             initial.mode == AutoCompressionMode.off) {
+          return null;
+        }
+        final output = normalizedRequestOutputReserve(body, spec.maxOutput);
+        final updatedSpec = ModelSpecResolver.instance.spec(
+          liveSettings.getProviderConfig(ctx.providerKey),
+          ctx.modelId,
+        );
+        final window =
+            updatedSpec.contextWindow ??
+            CompressContextOptions.defaultContextWindowTokens;
+        final budget = CompressionInputBudget(window: window, output: output);
+        if (!overflow &&
+            (ctx.imageContext?.images.isEmpty ?? true) &&
+            plainRequestBelowThreshold(
+              body,
+              budget.input * initial.triggerInputRatio / history.calibration,
+            )) {
+          history.lastEstimatedTokens = 0;
+          if (chatService.contextCompression.noticeFor(id)?.kind ==
+              CompressionNoticeKind.nearLimit) {
+            chatService.contextCompression.clearNotice(id);
+          }
           return null;
         }
         var before = await estimate(body);
@@ -2717,10 +2780,7 @@ class ChatActions {
             ? await _nativeUsage[id]?.estimate(body, nativeScope)
             : null;
         // Policy can change while a long transcript is being counted.
-        final current = await chatService.compressionConfig(
-          id,
-          liveSettings.compressionDefaults,
-        );
+        final current = await currentConfig();
         allowed =
             current.mode == AutoCompressionMode.auto &&
             current.nativeEnabled == preferences.nativeEnabled;
@@ -2735,11 +2795,6 @@ class ChatActions {
         }
         history.lastEstimatedTokens = ((before ?? 0) / history.calibration)
             .ceil();
-        final output = normalizedRequestOutputReserve(body, spec.maxOutput);
-        final window = current.planningWindow ?? spec.contextWindow;
-        final budget = window == null
-            ? null
-            : CompressionInputBudget(window: window, output: output);
         if (opaque) {
           final measured = contextUsage?.snapshot(id);
           // A pre-compaction/stale estimate must not immediately trigger text
@@ -2751,19 +2806,28 @@ class ChatActions {
             return null;
           }
           before = overflow
-              ? math.max(before ?? 0, budget?.input ?? window ?? 0)
+              ? math.max(before ?? 0, budget.input)
               : nativeEstimate ?? measured!.usedTokens;
         }
         if (!overflow &&
-            (before == null ||
-                budget == null ||
-                !budget.shouldTrigger(before, current))) {
+            (before == null || !budget.shouldTrigger(before, current))) {
+          if (chatService.contextCompression.noticeFor(id)?.kind ==
+              CompressionNoticeKind.nearLimit) {
+            chatService.contextCompression.clearNotice(id);
+          }
           return null;
         }
         if (current.mode == AutoCompressionMode.notify) {
           if (!notified) {
             notified = true;
-            viewModel.onError?.call('compression_near_limit');
+            chatService.contextCompression.showNotice(
+              id,
+              CompressionNotice(
+                CompressionNoticeKind.nearLimit,
+                used: before ?? budget.input,
+                window: budget.input,
+              ),
+            );
           }
           return null;
         }
@@ -2798,20 +2862,16 @@ class ChatActions {
               effectiveMessageIds: allowedMessageIds,
             );
 
+        final metadata = ContextHistory.project(
+          source.map(ContextMessageMetadata.fromMessage).toList(),
+          snapshot.operations,
+        ).where((m) => allowedMessageIds.contains(m.id)).toList();
         var options = optionsFor(
-          useNative
-              ? preferences.nativeKeepRecentUserTurns
-              : overflow
+          overflow && !useNative
               ? 1
-              : preferences.keepRecentUserTurns,
+              : quickCompressionKeep(metadata, preferences.keepRecentUserTurns),
         );
         var selection = select(options);
-        if (!useNative &&
-            options.keepUserMessages! > 1 &&
-            selection.covered.isEmpty) {
-          options = optionsFor(1);
-          selection = select(options);
-        }
         if (selection.missingOriginals) {
           if (!notified) {
             notified = true;
@@ -2878,15 +2938,28 @@ class ChatActions {
 
         List<Map<String, dynamic>>? replacement;
         try {
-          var summaryTokens = preferences.summaryTokens;
+          int? summaryTokens;
           int? carryBudgetTokens;
-          if (budget != null) {
+          {
             var fixed = await estimateFixed();
             if (!useNative &&
                 options.keepUserMessages! > 1 &&
                 fixed != null &&
-                budget.input - fixed < 128) {
-              final shorter = optionsFor(1);
+                fixed > budget.target(preferences)) {
+              final retainedChars = selection.retained.fold<int>(
+                0,
+                (n, m) => n + m.content.length,
+              );
+              final shorter = optionsFor(
+                quickCompressionKeep(
+                  metadata,
+                  options.keepUserMessages!,
+                  characterBudget: math.max(
+                    0,
+                    retainedChars - (fixed - budget.target(preferences)) * 4,
+                  ),
+                ),
+              );
               final expanded = select(shorter);
               if (expanded.covered.isNotEmpty &&
                   !expanded.missingOriginals &&
@@ -2898,8 +2971,7 @@ class ChatActions {
               }
             }
             if (fixed != null) {
-              final goal =
-                  (budget.input * preferences.targetInputRatio).floor() - fixed;
+              final goal = budget.target(preferences) - fixed;
               final space = useNative || goal >= 128
                   ? goal
                   : budget.input - fixed;
@@ -2907,7 +2979,7 @@ class ChatActions {
                   ? space.clamp(0, 64000)
                   : math.max(0, space - 128);
               if (!useNative && space > 0) {
-                summaryTokens = space.clamp(128, summaryTokens);
+                summaryTokens = math.max(128, space);
               }
             }
           }
@@ -2922,12 +2994,12 @@ class ChatActions {
             configOverride: useNative
                 ? preferences
                 : preferences.withOverrides({
-                    'summaryTokens': summaryTokens,
                     'includeReference': current.includeReference,
                     'includeInstructionInjections':
                         current.includeInstructionInjections,
                   }),
             carryBudgetTokens: carryBudgetTokens,
+            summaryTokenBudget: summaryTokens,
             activeGeneration: ctx,
             isCancelled: () => cancelled() || !allowed,
             acceptCandidate: (candidate) async {
@@ -3025,12 +3097,12 @@ class ChatActions {
       history.referenceResults = reader.replacements;
     }
     liveSettings.addListener(settingsChanged);
-    chatService.addListener(settingsChanged);
+    revision.addListener(settingsChanged);
     history.onDispose = () {
       if (disposed) return;
       disposed = true;
       liveSettings.removeListener(settingsChanged);
-      chatService.removeListener(settingsChanged);
+      revision.removeListener(settingsChanged);
       if (chatService.contextCompression.taskFor(id)?.automatic == true) {
         unawaited(chatService.contextCompression.cancel(id));
       }
@@ -3860,6 +3932,7 @@ class ChatActions {
         // Stop may have taken ownership of a rolled-back write during native
         // cleanup. Keep its cursor until cancellation commits.
         if (state.terminalPersisted || !isStopping(conversationId)) {
+          final hadHistoryContext = _historyContexts.containsKey(messageId);
           _clearGenerationRuntimeState(errorMessage);
           if (chatController.publishTerminalMessage(errorMessage)) {
             onMessagesChanged?.call();
@@ -3873,6 +3946,35 @@ class ChatActions {
             _conversationStreams.remove(conversationId);
           }
           if (!oauthFailure && truncation == null) {
+            final limit = reportedContextLimit(errorText);
+            if (limit != null && !hadHistoryContext) {
+              final ctx = state.ctx;
+              final spec = ModelSpecResolver.instance.spec(
+                ctx.config,
+                ctx.modelId,
+              );
+              final body = <String, dynamic>{
+                'messages': ctx.apiMessages,
+                'tools': ctx.toolDefs,
+                ...?ctx.extraBody,
+              };
+              final kind = ProviderConfig.classify(
+                ctx.providerKey,
+                explicitType: ctx.config.providerType,
+              );
+              final tokens = await estimateRequestInputAsync(body, kind);
+              final output =
+                  (ctx.assistant?.maxTokens as int?) ??
+                  normalizedRequestOutputReserve(body, spec.maxOutput);
+              if (plausibleReportedWindow(limit, tokens + output)) {
+                await ctx.settings.rememberContextWindow(
+                  ctx.providerKey,
+                  ctx.config,
+                  ctx.modelId,
+                  limit,
+                );
+              }
+            }
             if (isCompressionCapacityError(errorText) &&
                 onContextOverflow != null) {
               onContextOverflow!(
