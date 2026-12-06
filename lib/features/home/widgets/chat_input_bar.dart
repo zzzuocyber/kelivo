@@ -8,7 +8,7 @@ import '../../chat/pages/image_viewer_page.dart';
 import '../../chat/pages/image_editor_page.dart';
 import '../../chat/models/image_viewer_draft_mode.dart';
 import '../../chat/utils/image_edit_renderer.dart';
-import '../../../core/services/chat/chat_service.dart';
+import '../../group_chat/group_chat_models.dart';
 import '../../group_chat/group_chat_settings_sheet.dart'
     show showGroupChatSettingsSheet;
 import '../../chat/controllers/quote_editing_controller.dart';

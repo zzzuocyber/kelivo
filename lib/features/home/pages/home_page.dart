@@ -56,6 +56,7 @@ import '../../../shared/responsive/breakpoints.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../favorites/message_favorite_actions.dart';
 import '../../../core/providers/message_favorites_provider.dart';
+import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';

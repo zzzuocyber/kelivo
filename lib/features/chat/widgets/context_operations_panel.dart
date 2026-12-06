@@ -271,7 +271,6 @@ class _ContextOperationsPanelState extends State<ContextOperationsPanel> {
       _visibleLimit = 3;
       _hasMore = false;
       _loadingOperations = false;
-      _operationsFailed = false;
       _error = null;
     });
     _loadOperations();
