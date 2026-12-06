@@ -17525,6 +17525,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get worldBookOrder => '调整注入顺序';
 
   @override
+  String get worldBookGroupOrder => '调整分组顺序';
+
+  @override
   String worldBookGroupSelectedBooks(int count) {
     return '已选 $count 本';
   }
@@ -37016,6 +37019,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get worldBookOrder => '调整注入顺序';
 
   @override
+  String get worldBookGroupOrder => '调整分组顺序';
+
+  @override
   String worldBookGroupSelectedBooks(int count) {
     return '已选 $count 本';
   }
@@ -51698,7 +51704,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get worldBookDelayHint => '對話至少有 N 則訊息時才允許觸發。按單則訊息計數，不是對話輪數。0 表示關閉。';
 
   @override
-  String get worldBookDragToReorder => '拖曳調整順序';
+  String get worldBookDragToReorder => '拖曳以調整順序';
 
   @override
   String worldBookEnabledCount(int enabled, int total) {
@@ -56713,6 +56719,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get worldBookOrder => '調整注入順序';
+
+  @override
+  String get worldBookGroupOrder => '調整分組順序';
 
   @override
   String worldBookGroupSelectedBooks(int count) {

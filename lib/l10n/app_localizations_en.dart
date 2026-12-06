@@ -18696,6 +18696,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get worldBookOrder => 'Arrange injection order';
 
   @override
+  String get worldBookGroupOrder => 'Reorder groups';
+
+  @override
   String worldBookGroupSelectedBooks(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
