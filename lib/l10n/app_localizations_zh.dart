@@ -10266,7 +10266,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceToolTimeout => '超时';
 
   @override
-  String get workspaceToolCancelled => '已取消';
+  String get workspaceToolCancelled => '已停止';
 
   @override
   String get workspaceToolInterrupted => '已中断';
@@ -10353,10 +10353,77 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceToolTitleListDir => '列出目录';
 
   @override
-  String get workspaceToolTitleGlob => 'Glob';
+  String get workspaceToolTitleGlob => '查找文件';
 
   @override
-  String get workspaceToolTitleGrep => 'Grep';
+  String get workspaceToolTitleGrep => '搜索内容';
+
+  @override
+  String workspaceToolStepRead(String name) {
+    return '读取 $name';
+  }
+
+  @override
+  String workspaceToolStepView(String name) {
+    return '查看 $name';
+  }
+
+  @override
+  String workspaceToolStepWrite(String name) {
+    return '写入 $name';
+  }
+
+  @override
+  String workspaceToolStepEdit(String name) {
+    return '编辑 $name';
+  }
+
+  @override
+  String workspaceToolStepList(String path) {
+    return '列出 $path';
+  }
+
+  @override
+  String workspaceToolStepGlob(String pattern) {
+    return '查找 $pattern';
+  }
+
+  @override
+  String workspaceToolStepGrep(String pattern) {
+    return '搜索「$pattern」';
+  }
+
+  @override
+  String get workspaceToolGroupTitle => '查看文件';
+
+  @override
+  String workspaceToolGroupSteps(int count) {
+    return '$count 步';
+  }
+
+  @override
+  String get workspaceToolStop => '停止这条命令';
+
+  @override
+  String get workspaceToolWaitingOutput => '等待输出…';
+
+  @override
+  String workspaceToolShowHiddenLines(int count) {
+    return '展开中间 $count 行';
+  }
+
+  @override
+  String get workspaceToolApprovalMore => '更多';
+
+  @override
+  String workspaceToolDurationMin(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String workspaceToolDurationMinSec(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
 
   @override
   String workspaceToolCount(int count) {
@@ -10370,12 +10437,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String workspaceToolDurationMs(int ms) {
-    return '${ms}ms';
+    return '$ms 毫秒';
   }
 
   @override
   String workspaceToolDurationSec(String sec) {
-    return '${sec}s';
+    return '$sec 秒';
   }
 
   @override
@@ -11166,7 +11233,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String workspaceToolExitCode(int code) {
-    return 'exit $code';
+    return '退出码 $code';
   }
 
   @override
@@ -29553,7 +29620,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceToolTimeout => '超时';
 
   @override
-  String get workspaceToolCancelled => '已取消';
+  String get workspaceToolCancelled => '已停止';
 
   @override
   String get workspaceToolInterrupted => '已中断';
@@ -29640,10 +29707,77 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceToolTitleListDir => '列出目录';
 
   @override
-  String get workspaceToolTitleGlob => 'Glob';
+  String get workspaceToolTitleGlob => '查找文件';
 
   @override
-  String get workspaceToolTitleGrep => 'Grep';
+  String get workspaceToolTitleGrep => '搜索内容';
+
+  @override
+  String workspaceToolStepRead(String name) {
+    return '读取 $name';
+  }
+
+  @override
+  String workspaceToolStepView(String name) {
+    return '查看 $name';
+  }
+
+  @override
+  String workspaceToolStepWrite(String name) {
+    return '写入 $name';
+  }
+
+  @override
+  String workspaceToolStepEdit(String name) {
+    return '编辑 $name';
+  }
+
+  @override
+  String workspaceToolStepList(String path) {
+    return '列出 $path';
+  }
+
+  @override
+  String workspaceToolStepGlob(String pattern) {
+    return '查找 $pattern';
+  }
+
+  @override
+  String workspaceToolStepGrep(String pattern) {
+    return '搜索「$pattern」';
+  }
+
+  @override
+  String get workspaceToolGroupTitle => '查看文件';
+
+  @override
+  String workspaceToolGroupSteps(int count) {
+    return '$count 步';
+  }
+
+  @override
+  String get workspaceToolStop => '停止这条命令';
+
+  @override
+  String get workspaceToolWaitingOutput => '等待输出…';
+
+  @override
+  String workspaceToolShowHiddenLines(int count) {
+    return '展开中间 $count 行';
+  }
+
+  @override
+  String get workspaceToolApprovalMore => '更多';
+
+  @override
+  String workspaceToolDurationMin(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String workspaceToolDurationMinSec(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
 
   @override
   String workspaceToolCount(int count) {
@@ -29657,12 +29791,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String workspaceToolDurationMs(int ms) {
-    return '${ms}ms';
+    return '$ms 毫秒';
   }
 
   @override
   String workspaceToolDurationSec(String sec) {
-    return '${sec}s';
+    return '$sec 秒';
   }
 
   @override
@@ -30453,7 +30587,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String workspaceToolExitCode(int code) {
-    return 'exit $code';
+    return '退出码 $code';
   }
 
   @override
@@ -48849,7 +48983,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceToolTimeout => '逾時';
 
   @override
-  String get workspaceToolCancelled => '已取消';
+  String get workspaceToolCancelled => '已停止';
 
   @override
   String get workspaceToolInterrupted => '已中斷';
@@ -48936,10 +49070,77 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceToolTitleListDir => '列出目錄';
 
   @override
-  String get workspaceToolTitleGlob => 'Glob';
+  String get workspaceToolTitleGlob => '尋找檔案';
 
   @override
-  String get workspaceToolTitleGrep => 'Grep';
+  String get workspaceToolTitleGrep => '搜尋內容';
+
+  @override
+  String workspaceToolStepRead(String name) {
+    return '讀取 $name';
+  }
+
+  @override
+  String workspaceToolStepView(String name) {
+    return '檢視 $name';
+  }
+
+  @override
+  String workspaceToolStepWrite(String name) {
+    return '寫入 $name';
+  }
+
+  @override
+  String workspaceToolStepEdit(String name) {
+    return '編輯 $name';
+  }
+
+  @override
+  String workspaceToolStepList(String path) {
+    return '列出 $path';
+  }
+
+  @override
+  String workspaceToolStepGlob(String pattern) {
+    return '尋找 $pattern';
+  }
+
+  @override
+  String workspaceToolStepGrep(String pattern) {
+    return '搜尋「$pattern」';
+  }
+
+  @override
+  String get workspaceToolGroupTitle => '檢視檔案';
+
+  @override
+  String workspaceToolGroupSteps(int count) {
+    return '$count 步';
+  }
+
+  @override
+  String get workspaceToolStop => '停止這條命令';
+
+  @override
+  String get workspaceToolWaitingOutput => '等待輸出…';
+
+  @override
+  String workspaceToolShowHiddenLines(int count) {
+    return '展開中間 $count 行';
+  }
+
+  @override
+  String get workspaceToolApprovalMore => '更多';
+
+  @override
+  String workspaceToolDurationMin(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String workspaceToolDurationMinSec(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
 
   @override
   String workspaceToolCount(int count) {
@@ -48953,12 +49154,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String workspaceToolDurationMs(int ms) {
-    return '${ms}ms';
+    return '$ms 毫秒';
   }
 
   @override
   String workspaceToolDurationSec(String sec) {
-    return '${sec}s';
+    return '$sec 秒';
   }
 
   @override
@@ -49749,7 +49950,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String workspaceToolExitCode(int code) {
-    return 'exit $code';
+    return '退出碼 $code';
   }
 
   @override
