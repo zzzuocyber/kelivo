@@ -16956,8 +16956,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionFocus => 'Özet odağı (isteğe bağlı)';
 
   @override
-  String get compressionFocusHint =>
-      'İsteğe bağlı: temel kararlar, ilerleme veya karakter ayrıntıları';
+  String get compressionFocusHint => 'Örneğin kararlar ve açık görevler';
 
   @override
   String get compressionForConversation => 'Bu sohbet için';
@@ -17044,7 +17043,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionLocalPreview => 'İsteği önizle · model çağrısı yok';
 
   @override
-  String get compressionTry => 'Özet dene · model tokenı kullanır';
+  String get compressionTry => 'Özet deneyin · model token\'ları kullanır';
 
   @override
   String get compressionPreviewOnly =>
@@ -17334,7 +17333,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionSaveRecipeAction => 'Tarifi kaydet';
 
   @override
-  String get compressionManualRange => 'Bu sıkıştırmanın kapsamı';
+  String get compressionManualRange => 'Geçmiş aralığı';
 
   @override
   String get compressionScopeKeepHint =>
@@ -18195,8 +18194,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get storageAttachmentDetailsTitle => 'Dosya bilgisi';
 
   @override
-  String get compressionCarryTitle =>
-      'Önceki mesajlarınızı da yazdığınız gibi gönder';
+  String get compressionCarryTitle => 'Mesajlarımı olduğu gibi koru';
 
   @override
   String get compressionCarryHint =>
@@ -20893,8 +20891,26 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get compressionModelRefused => 'Model bu içeriği özetlemeyi reddetti.';
 
   @override
-  String get compressionOptionsLabel => 'Sıkıştırma seçenekleri';
+  String get compressionThisChatAuto => 'Bu sohbeti otomatik sıkıştır';
 
   @override
-  String get compressionThisChatAuto => 'Bu sohbeti otomatik sıkıştır';
+  String get compressionCustomize => 'Özelleştir';
+
+  @override
+  String get compressionSources => 'Kaynak mesajlar ve ekler';
+
+  @override
+  String get compressionContinueInNewChat => 'Yeni sohbette devam et';
+
+  @override
+  String get compressionViaServer => 'Sunucu sıkıştırması';
+
+  @override
+  String get compressionFollowChat => 'Sohbet modelini kullan';
+
+  @override
+  String get compressionAutoRules => 'Otomatik sıkıştırma kuralları';
+
+  @override
+  String get compressionSummaryContent => 'Özet içeriği';
 }

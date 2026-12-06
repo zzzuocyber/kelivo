@@ -17144,7 +17144,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressionFocusHint =>
-      'Необязательно: ключевые решения, прогресс или детали персонажей';
+      'Например, ключевые решения и открытые задачи';
 
   @override
   String get compressionForConversation => 'Для этого чата';
@@ -17527,7 +17527,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get compressionSaveRecipeAction => 'Сохранить рецепт';
 
   @override
-  String get compressionManualRange => 'Область этого сжатия';
+  String get compressionManualRange => 'Диапазон истории';
 
   @override
   String get compressionScopeKeepHint =>
@@ -18401,8 +18401,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storageAttachmentDetailsTitle => 'Информация о файле';
 
   @override
-  String get compressionCarryTitle =>
-      'Также отправлять ваши прежние сообщения как есть';
+  String get compressionCarryTitle => 'Сохранять мои сообщения дословно';
 
   @override
   String get compressionCarryHint =>
@@ -21110,7 +21109,7 @@ String get mediaPricingTitle => 'Стоимость генерации';
   String get compressionQuickAction => 'Сжать сейчас';
 
   @override
-  String get compressionCustomAction => 'Настраиваемое сжатие';
+  String get compressionCustomAction => 'Пользовательское сжатие';
 
   @override
   String get compressionEnableGlobal => 'Включить автосжатие глобально';
@@ -21165,8 +21164,26 @@ String get mediaPricingTitle => 'Стоимость генерации';
       'Модель отказалась суммировать это содержимое.';
 
   @override
-  String get compressionOptionsLabel => 'Параметры сжатия';
+  String get compressionThisChatAuto => 'Автосжатие этого чата';
 
   @override
-  String get compressionThisChatAuto => 'Автоматически сжимать этот чат';
+  String get compressionCustomize => 'Настроить';
+
+  @override
+  String get compressionSources => 'Исходные сообщения и вложения';
+
+  @override
+  String get compressionContinueInNewChat => 'Продолжить в новом чате';
+
+  @override
+  String get compressionViaServer => 'Сжатие на сервере';
+
+  @override
+  String get compressionFollowChat => 'Как в чате';
+
+  @override
+  String get compressionAutoRules => 'Правила автоматического сжатия';
+
+  @override
+  String get compressionSummaryContent => 'Содержимое сводки';
 }

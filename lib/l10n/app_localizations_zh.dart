@@ -15977,7 +15977,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionFocus => '压缩重点（可选）';
 
   @override
-  String get compressionFocusHint => '可选：关键决定、任务进展、人物状态';
+  String get compressionFocusHint => '例如：关键决定、待办事项';
 
   @override
   String get compressionForConversation => '用于此会话';
@@ -16319,7 +16319,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionSaveRecipeAction => '保存方案';
 
   @override
-  String get compressionManualRange => '本次压缩范围';
+  String get compressionManualRange => '压缩范围';
 
   @override
   String get compressionScopeKeepHint => '最近这几轮保留原文，更早的收成摘要。自动压缩也用这个轮数。';
@@ -17117,7 +17117,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageAttachmentDetailsTitle => '文件信息';
 
   @override
-  String get compressionCarryTitle => '原样带上你之前说的话';
+  String get compressionCarryTitle => '保留我的原话';
 
   @override
   String get compressionCarryHint => '收进摘要的那部分里，你发过的消息会原文一起发给模型，不只留下摘要里的转述。';
@@ -19436,10 +19436,28 @@ String get mediaPricingTitle => '生成定价';
   String get compressionModelRefused => '摘要模型拒绝处理这段内容。';
 
   @override
-  String get compressionOptionsLabel => '压缩选项';
+  String get compressionThisChatAuto => '本对话自动压缩';
 
   @override
-  String get compressionThisChatAuto => '本对话自动压缩';
+  String get compressionCustomize => '自定义';
+
+  @override
+  String get compressionSources => '原文与附件';
+
+  @override
+  String get compressionContinueInNewChat => '在新对话中继续';
+
+  @override
+  String get compressionViaServer => '服务端压缩';
+
+  @override
+  String get compressionFollowChat => '跟随对话';
+
+  @override
+  String get compressionAutoRules => '自动压缩规则';
+
+  @override
+  String get compressionSummaryContent => '摘要内容';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -35394,7 +35412,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionFocus => '压缩重点（可选）';
 
   @override
-  String get compressionFocusHint => '可选：关键决定、任务进展、人物状态';
+  String get compressionFocusHint => '例如：关键决定、待办事项';
 
   @override
   String get compressionForConversation => '用于此会话';
@@ -35736,7 +35754,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionSaveRecipeAction => '保存方案';
 
   @override
-  String get compressionManualRange => '本次压缩范围';
+  String get compressionManualRange => '压缩范围';
 
   @override
   String get compressionScopeKeepHint => '最近这几轮保留原文，更早的收成摘要。自动压缩也用这个轮数。';
@@ -36527,7 +36545,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get storageAttachmentDetailsTitle => '文件信息';
 
   @override
-  String get compressionCarryTitle => '原样带上你之前说的话';
+  String get compressionCarryTitle => '保留我的原话';
 
   @override
   String get compressionCarryHint => '收进摘要的那部分里，你发过的消息会原文一起发给模型，不只留下摘要里的转述。';
@@ -38846,10 +38864,28 @@ String get mediaPricingTitle => '生成定价';
   String get compressionModelRefused => '摘要模型拒绝处理这段内容。';
 
   @override
-  String get compressionOptionsLabel => '压缩选项';
+  String get compressionThisChatAuto => '本对话自动压缩';
 
   @override
-  String get compressionThisChatAuto => '本对话自动压缩';
+  String get compressionCustomize => '自定义';
+
+  @override
+  String get compressionSources => '原文与附件';
+
+  @override
+  String get compressionContinueInNewChat => '在新对话中继续';
+
+  @override
+  String get compressionViaServer => '服务端压缩';
+
+  @override
+  String get compressionFollowChat => '跟随对话';
+
+  @override
+  String get compressionAutoRules => '自动压缩规则';
+
+  @override
+  String get compressionSummaryContent => '摘要内容';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -54825,7 +54861,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionFocus => '摘要重點（選填）';
 
   @override
-  String get compressionFocusHint => '選填：關鍵決定、任務進展、人物狀態';
+  String get compressionFocusHint => '例如：關鍵決定、待辦事項';
 
   @override
   String get compressionForConversation => '用於此對話';
@@ -54906,7 +54942,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionLocalPreview => '預覽傳送內容 · 不呼叫模型';
 
   @override
-  String get compressionTry => '試產生摘要 · 會消耗模型用量';
+  String get compressionTry => '試生成摘要 · 會消耗模型用量';
 
   @override
   String get compressionPreviewOnly => '先產生一份預覽，你看過後再決定要不要用。';
@@ -55168,7 +55204,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionSaveRecipeAction => '儲存方案';
 
   @override
-  String get compressionManualRange => '本次壓縮範圍';
+  String get compressionManualRange => '壓縮範圍';
 
   @override
   String get compressionScopeKeepHint => '最近這幾輪保留原文，更早的收成摘要。自動壓縮也用這個輪數。';
@@ -55978,7 +56014,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get storageAttachmentDetailsTitle => '檔案資訊';
 
   @override
-  String get compressionCarryTitle => '原樣帶上你之前說的話';
+  String get compressionCarryTitle => '保留我的原話';
 
   @override
   String get compressionCarryHint => '收進摘要的那部分裡，你發過的訊息會原文一起發給模型，不只留下摘要裡的轉述。';
@@ -58491,8 +58527,26 @@ String get mediaPricingTitle => '生成定價';
   String get compressionModelRefused => '摘要模型拒絕處理這段內容。';
 
   @override
-  String get compressionOptionsLabel => '壓縮選項';
+  String get compressionThisChatAuto => '自動壓縮此對話';
 
   @override
-  String get compressionThisChatAuto => '自動壓縮此對話';
+  String get compressionCustomize => '自訂';
+
+  @override
+  String get compressionSources => '原文與附件';
+
+  @override
+  String get compressionContinueInNewChat => '在新對話中繼續';
+
+  @override
+  String get compressionViaServer => '伺服器端壓縮';
+
+  @override
+  String get compressionFollowChat => '跟隨對話';
+
+  @override
+  String get compressionAutoRules => '自動壓縮規則';
+
+  @override
+  String get compressionSummaryContent => '摘要內容';
 }
