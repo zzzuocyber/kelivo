@@ -16953,7 +16953,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionMore => 'Daha fazla ayar';
 
   @override
-  String get compressionFocus => 'Bu sefer odakta tutulacaklar';
+  String get compressionFocus => 'Özet odağı (isteğe bağlı)';
 
   @override
   String get compressionFocusHint =>
@@ -20891,4 +20891,10 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
 
   @override
   String get compressionModelRefused => 'Model bu içeriği özetlemeyi reddetti.';
+
+  @override
+  String get compressionOptionsLabel => 'Sıkıştırma seçenekleri';
+
+  @override
+  String get compressionThisChatAuto => 'Bu sohbeti otomatik sıkıştır';
 }

@@ -1,4 +1,3 @@
-import '../../chat/widgets/compression_controls.dart';
 import '../../chat/widgets/compression_notice_banner.dart';
 import '../../../core/services/chat/context_compression_service.dart';
 import '../../../shared/utils/attachment_read_labels.dart';
@@ -8,7 +7,6 @@ import '../../chat/pages/image_editor_page.dart';
 import '../../chat/models/image_viewer_draft_mode.dart';
 import '../../chat/utils/image_edit_renderer.dart';
 import '../../../core/services/chat/chat_service.dart';
-import '../../group_chat/group_chat_models.dart';
 import '../../group_chat/group_chat_settings_sheet.dart'
     show showGroupChatSettingsSheet;
 import '../../chat/controllers/quote_editing_controller.dart';
@@ -4033,24 +4031,13 @@ class _ChatInputBarState extends State<ChatInputBar>
             if (_contextManagementMenuOpen) return;
             _contextManagementMenuOpen = true;
             try {
-              final conversationId = widget.conversationId;
-              final chat = context.read<ChatService?>();
-              if (!context.mounted || widget.conversationId != conversationId) {
-                return;
-              }
+              final showOptions = lockTap(widget.onCustomCompress);
               await showDesktopAnchoredMenu(
                 context,
-                anchorKey: _contextMgmtAnchorKey,
+                anchorKey: _contextMgmtAnchorKey.currentContext == null
+                    ? _leftOverflowAnchorKey
+                    : _contextMgmtAnchorKey,
                 items: [
-                  if (conversationId != null && chat != null)
-                    DesktopContextMenuItem(
-                      icon: Lucide.Sparkles,
-                      label: l10n.compressionAutoTitle,
-                      onTap: () => chooseConversationCompressionMode(
-                        context,
-                        conversationId,
-                      ),
-                    ),
                   if (widget.onContextOperations != null)
                     DesktopContextMenuItem(
                       icon: Lucide.History,
@@ -4060,14 +4047,14 @@ class _ChatInputBarState extends State<ChatInputBar>
                   if (widget.onCompressContext != null)
                     DesktopContextMenuItem(
                       icon: Lucide.package2,
-                      label: l10n.compressionQuickAction,
+                      label: l10n.compressContext,
                       onTap: lockTap(widget.onCompressContext),
-                    ),
-                  if (widget.onCustomCompress != null)
-                    DesktopContextMenuItem(
-                      icon: Lucide.Settings2,
-                      label: l10n.compressionCustomAction,
-                      onTap: lockTap(widget.onCustomCompress),
+                      more: showOptions == null
+                          ? null
+                          : (
+                              label: l10n.compressionOptionsLabel,
+                              onTap: showOptions,
+                            ),
                     ),
                   DesktopContextMenuItem(
                     icon: Lucide.Eraser,
