@@ -76,7 +76,7 @@ Future<ModelSelection?> showModelSelector(
   bool allowInherit = false,
   String? inheritLabel,
   String? inheritModelName,
-  WidgetBuilder? extraAction,
+  bool pinInheritAction = false,
 }) async {
   if (_modelSelectorOpen) return null;
   _modelSelectorOpen = true;
@@ -91,7 +91,7 @@ Future<ModelSelection?> showModelSelector(
       allowInherit: allowInherit,
       inheritLabel: inheritLabel,
       inheritModelName: inheritModelName,
-      extraAction: extraAction,
+      pinInheritAction: pinInheritAction,
       onOpenProvider: (key) {
         if (context.mounted) openDesktopProviderSettings(context, key);
       },
@@ -280,13 +280,13 @@ class _ModelPicker extends StatefulWidget {
     required this.allowInherit,
     this.inheritLabel,
     this.inheritModelName,
-    this.extraAction,
+    this.pinInheritAction = false,
   });
 
   final bool desktop, allowInherit;
   final String? limitProviderKey, initialProviderKey, initialModelId;
   final String? inheritLabel, inheritModelName;
-  final WidgetBuilder? extraAction;
+  final bool pinInheritAction;
   final CreationModelSlot? creationSlot;
   final ValueChanged<String> onOpenProvider;
 
@@ -564,25 +564,20 @@ class _ModelPickerState extends State<_ModelPicker> {
       inheritTooltip:
           widget.inheritLabel ?? l10n.modelSelectSheetFollowAssistant,
     );
-    final extra = _search.text.trim().isEmpty
-        ? widget.extraAction?.call(context)
-        : null;
-    final header = extra == null
-        ? toolbar
-        : Column(
+    final pinned = desktop && widget.pinInheritAction && inherit != null;
+    final header = pinned
+        ? Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               toolbar,
-              // 手机端「跟随助手」已在工具栏图标里，这里只给桌面补整行。
-              if (desktop && inherit != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: inherit,
-                ),
-              extra,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: inherit,
+              ),
             ],
-          );
+          )
+        : toolbar;
     final list = _PickerList(
       key: _list,
       desktop: desktop,
@@ -592,7 +587,7 @@ class _ModelPickerState extends State<_ModelPicker> {
       selected: _selected,
       query: _search.text.trim(),
       sorting: _sort,
-      inherit: desktop && extra == null ? inherit : null,
+      inherit: desktop && !pinned ? inherit : null,
       emptyHint: emptyHint,
       onToggle: _toggleGroup,
       onEdit: _edit,

@@ -16913,7 +16913,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compressionWindow => 'Auto compression planning window';
 
   @override
-  String get compressionReference => 'Use background references';
+  String get compressionReference => 'Use system prompt, world book and memory';
 
   @override
   String get compressionReferenceHint =>
@@ -16921,7 +16921,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressionInstructionInjections =>
-      'Use instruction injections as references';
+      'Include instruction injections';
 
   @override
   String get compressionInstructionInjectionsHint =>
@@ -16929,15 +16929,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressionToolReferences =>
-      'Keep only references to tool results already read';
+      'Use references for read tool results';
 
   @override
   String get compressionToolReferencesHint =>
       'Only applies when tools are available. The latest unread results are kept in full. Results already read are kept as references — you can look them up, but not edit them.';
 
   @override
-  String get compressionSummaryScan =>
-      'Also match world-book keywords against the summary';
+  String get compressionSummaryScan => 'Match world book keywords in summaries';
 
   @override
   String get compressionChatModel => 'Follow the current chat model';
@@ -20813,7 +20812,7 @@ String get mediaPricingTitle => 'Generation pricing';
   String get compressionContinueInNewChat => 'Continue in a new chat';
 
   @override
-  String get compressionViaServer => 'Server compaction';
+  String get compressionViaServer => 'OpenAI server compaction';
 
   @override
   String get compressionFollowChat => 'Use chat model';
@@ -20861,4 +20860,13 @@ String get mediaPricingTitle => 'Generation pricing';
     );
     return '$_temp0';
   }
+
+  @override
+  String get compressionMethod => 'Compression method';
+
+  @override
+  String get compressionTextSummary => 'Text summary';
+
+  @override
+  String get compressionBackgroundAndTools => 'Background and tools';
 }

@@ -17020,7 +17020,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionWindow => 'Otomatik sıkıştırma planlama penceresi';
 
   @override
-  String get compressionReference => 'Arka plan referanslarını kullan';
+  String get compressionReference =>
+      'Sistem istemini, dünya kitabını ve belleği kullan';
 
   @override
   String get compressionReferenceHint =>
@@ -17028,7 +17029,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get compressionInstructionInjections =>
-      'Talimat enjeksiyonlarını referans olarak kullan';
+      'Talimat enjeksiyonlarını dahil et';
 
   @override
   String get compressionInstructionInjectionsHint =>
@@ -17036,7 +17037,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get compressionToolReferences =>
-      'Yalnızca zaten okunmuş araç sonuçlarına referansları tut';
+      'Okunan araç sonuçları için referansları kullan';
 
   @override
   String get compressionToolReferencesHint =>
@@ -17044,7 +17045,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get compressionSummaryScan =>
-      'Dünya kitabı anahtar sözcüklerini özetle de eşleştir';
+      'Özetlerde dünya kitabı anahtar kelimelerini eşleştir';
 
   @override
   String get compressionChatModel => 'Geçerli sohbet modelini takip et';
@@ -20923,7 +20924,7 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get compressionContinueInNewChat => 'Yeni sohbette devam et';
 
   @override
-  String get compressionViaServer => 'Sunucu sıkıştırması';
+  String get compressionViaServer => 'OpenAI sunucu sıkıştırması';
 
   @override
   String get compressionFollowChat => 'Sohbet modelini kullan';
@@ -20972,4 +20973,13 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
     );
     return '$_temp0';
   }
+
+  @override
+  String get compressionMethod => 'Sıkıştırma yöntemi';
+
+  @override
+  String get compressionTextSummary => 'Metin özeti';
+
+  @override
+  String get compressionBackgroundAndTools => 'Arka plan ve araçlar';
 }
