@@ -2604,20 +2604,20 @@ class HomePageController extends ChangeNotifier {
 
     final conversationId = currentConversation?.id;
     if (conversationId == null) return;
-    final selected = await _chatService.loadSelectedMessageProjections(
-      conversationId,
-    );
-    final groups = {
-      for (final m in selected)
-        if (selectedMessageIds.contains(m.id)) ContextHistory.group(m),
-    };
-    final versions = await _chatService.loadMessageVersionHeaders(
-      conversationId,
-      groups,
-    );
-    if (!_context.mounted) return;
-
     if (scope == SelectedMessagesDeleteScope.others) {
+      final selected = await _chatService.loadSelectedMessageProjections(
+        conversationId,
+      );
+      final groups = {
+        for (final m in selected)
+          if (selectedMessageIds.contains(m.id)) ContextHistory.group(m),
+      };
+      final versions = await _chatService.loadMessageVersionHeaders(
+        conversationId,
+        groups,
+      );
+      if (!_context.mounted) return;
+
       final otherVersionIds = {
         for (final version in versions)
           if (!selectedMessageIds.contains(version.id)) version.id,
@@ -2636,10 +2636,15 @@ class HomePageController extends ChangeNotifier {
       }
       // 删余：同组其他版本没了，它们的心声一起清掉；当前展示版本的不动。
       await _discardInnerVoices(conversationId, otherVersionIds);
-      await _viewModel.deleteMessages(
-        expectedContextState: null,
+      final othersPlan = await _viewModel.planMessageDeletion(
+        conversationId: conversationId,
         messageIds: otherVersionIds,
         deleteAllVersions: false,
+      );
+      await _viewModel.deleteMessages(
+        conversationId: conversationId,
+        plan: othersPlan,
+        expectedContextState: null,
       );
       _selecting = false;
       _selectedItems.clear();
@@ -2650,45 +2655,53 @@ class HomePageController extends ChangeNotifier {
     }
 
     final deleteAllVersions = scope == SelectedMessagesDeleteScope.all;
-    final removedGroups = deleteAllVersions
-        ? groups
-        : {
-            for (final group in groups)
-              if (versions
-                  .where((m) => ContextHistory.group(m) == group)
-                  .every((m) => selectedMessageIds.contains(m.id)))
-                group,
-          };
-    final approved = await confirmContextSourceMutation(
-      _context,
-      deleting: true,
-      chat: _chatService,
-      conversationId: conversationId,
-      removedGroups: removedGroups,
-      groups: groups,
-    );
-    if (approved == null) return;
-    final keepAtBottom = _scrollCtrl.isNearBottom();
-    // Invalidate in-flight select-all before awaiting delete work.
-    _selectionEpoch++;
-    final deletedMessageIds = deleteAllVersions
-        ? versions.map((message) => message.id)
-        : selectedMessageIds;
-    for (final id in deletedMessageIds) {
-      _translations.remove(id);
+    // Retry a changed group with a fresh confirmation of its context impact.
+    // The write transaction also checks membership while an edit's publication
+    // to the service cache can still be in flight.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final plan = await _viewModel.planMessageDeletion(
+        conversationId: conversationId,
+        messageIds: selectedMessageIds,
+        deleteAllVersions: deleteAllVersions,
+      );
+      if (!_context.mounted) return;
+      final approved = await confirmContextSourceMutation(
+        _context,
+        deleting: true,
+        chat: _chatService,
+        conversationId: conversationId,
+        removedGroups: plan.clearedVersionSelectionGroupIds,
+        groups: plan.groups.keys.toSet(),
+      );
+      if (approved == null || !_context.mounted) return;
+      final keepAtBottom = _scrollCtrl.isNearBottom();
+      _selectionEpoch++;
+      final removed = await _viewModel.deleteMessages(
+        expectedContextState: approved,
+        conversationId: conversationId,
+        plan: plan,
+      );
+      if (removed.isEmpty && !plan.isEmpty) continue;
+      for (final id in removed) {
+        _translations.remove(id);
+      }
+      // 删除消息：被删版本的心声一起清掉，不留孤儿。
+      await _discardInnerVoices(conversationId, removed);
+      if (currentConversation?.id != conversationId) return;
+      _selecting = false;
+      _selectedItems.clear();
+      _selectableProjectionIds = null;
+      if (keepAtBottom) _scrollCtrl.positionAtBottomOnNextLayout();
+      notifyListeners();
+      return;
     }
-    // 删除消息：被删版本的心声一起清掉，不留孤儿。
-    await _discardInnerVoices(conversationId, deletedMessageIds);
-    await _viewModel.deleteMessages(
-      expectedContextState: approved,
-      messageIds: selectedMessageIds,
-      deleteAllVersions: deleteAllVersions,
-    );
-    _selecting = false;
-    _selectedItems.clear();
-    _selectableProjectionIds = null;
-    if (keepAtBottom) _scrollCtrl.positionAtBottomOnNextLayout();
-    notifyListeners();
+    if (_context.mounted && currentConversation?.id == conversationId) {
+      showAppSnackBar(
+        _context,
+        message: AppLocalizations.of(_context)!.contextChanged,
+        type: NotificationType.warning,
+      );
+    }
   }
 
   Future<void> forkConversation(ChatMessage message) async {
