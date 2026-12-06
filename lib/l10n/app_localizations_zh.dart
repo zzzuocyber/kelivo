@@ -16374,6 +16374,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get requestBudgetTotalImages => '图片合计（MiB）';
 
   @override
+  String get requestBudgetUnlimited => '不限制';
+
+  @override
   String get requestBudgetImageCount => '图片数量';
 
   @override
@@ -17758,7 +17761,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creationAddReference => '添加参考图';
 
   @override
-  String get creationReferenceTooLarge => '参考图总大小不能超过 20 MB。';
+  String creationReferenceTooLarge(int limit) {
+    return '每张参考图最大为 $limit MiB。';
+  }
 
   @override
   String get creationImageUse => '图片用途';
@@ -35867,6 +35872,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get requestBudgetTotalImages => '图片合计（MiB）';
 
   @override
+  String get requestBudgetUnlimited => '不限制';
+
+  @override
   String get requestBudgetImageCount => '图片数量';
 
   @override
@@ -37244,7 +37252,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get creationAddReference => '添加参考图';
 
   @override
-  String get creationReferenceTooLarge => '参考图总大小不能超过 20 MB。';
+  String creationReferenceTooLarge(int limit) {
+    return '每张参考图最大为 $limit MiB。';
+  }
 
   @override
   String get creationImageUse => '图片用途';
@@ -55380,6 +55390,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get requestBudgetTotalImages => '圖片合計（MiB）';
 
   @override
+  String get requestBudgetUnlimited => '不限制';
+
+  @override
   String get requestBudgetImageCount => '圖片數量';
 
   @override
@@ -56944,7 +56957,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creationAddReference => '新增參考圖';
 
   @override
-  String get creationReferenceTooLarge => '參考圖片總大小必須為 20 MB 或以下。';
+  String creationReferenceTooLarge(int limit) {
+    return '每張參考圖片必須為 $limit MiB 或更小。';
+  }
 
   @override
   String get creationImageUse => '圖片用途';

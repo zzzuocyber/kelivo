@@ -16766,6 +16766,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get requestBudgetTotalImages => '전체 이미지 (MiB)';
 
   @override
+  String get requestBudgetUnlimited => '제한 없음';
+
+  @override
   String get requestBudgetImageCount => '이미지 수';
 
   @override
@@ -18377,7 +18380,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get creationAddReference => '참조 이미지 추가';
 
   @override
-  String get creationReferenceTooLarge => '참조 이미지의 총 크기는 20 MB 이하여야 합니다.';
+  String creationReferenceTooLarge(int limit) {
+    return '각 참조 이미지는 $limit MiB 이하여야 합니다.';
+  }
 
   @override
   String get creationImageUse => '이미지 용도';
