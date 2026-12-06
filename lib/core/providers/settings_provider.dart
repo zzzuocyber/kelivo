@@ -953,6 +953,21 @@ class SettingsProvider extends ChangeNotifier {
     }
     _providerUngroupedPosition =
         prefs.getInt(_providerUngroupedPositionKey) ?? _providerGroups.length;
+    final folded = prefs.get(
+      BusinessKeyRegistry.modelSelectorCollapsedGroupsKey,
+    );
+    if (folded is List) {
+      // Provider keys are nonempty. The empty entry represents Favorites.
+      _collapsedModelSelectorGroups = Set.unmodifiable(
+        folded
+            .whereType<String>()
+            .map((id) => id.isEmpty ? null : id)
+            .where(_isModelSelectorGroup),
+      );
+      if (_collapsedModelSelectorGroups.length != folded.length) {
+        await _persistCollapsedModelSelectorGroups();
+      }
+    }
     // load pinned models
     final pinned = prefs.getStringList(_pinnedModelsKey) ?? const <String>[];
     _pinnedModels
@@ -4692,6 +4707,9 @@ class SettingsProvider extends ChangeNotifier {
       await prefs.remove(_memoryModelKey);
     }
 
+    if (_collapsedModelSelectorGroups.contains(key)) {
+      await setModelSelectorGroupsCollapsed([key], collapsed: false);
+    }
     // Remove pinned models for this provider
     final beforePinned = _pinnedModels.length;
     _pinnedModels.removeWhere((entry) => entry.startsWith('$key::'));
@@ -4713,6 +4731,43 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.setString(_providerGroupMapKey, jsonEncode(_providerGroupMap));
     await clearMetadata;
     notifyListeners();
+  }
+
+  Set<String?> _collapsedModelSelectorGroups = const {};
+  Set<String?> get collapsedModelSelectorGroups =>
+      _collapsedModelSelectorGroups;
+
+  bool _isModelSelectorGroup(String? key) =>
+      key == null ||
+      _providerConfigs.containsKey(key) ||
+      _builtInProviderKeys.contains(key);
+
+  Future<void> setModelSelectorGroupsCollapsed(
+    Iterable<String?> groups, {
+    required bool collapsed,
+  }) {
+    final next = Set.of(_collapsedModelSelectorGroups);
+    if (collapsed) {
+      next.addAll(groups.where(_isModelSelectorGroup));
+    } else {
+      next.removeAll(groups);
+    }
+    // The open picker rebuilds itself. A global notification would rebuild its catalog.
+    _collapsedModelSelectorGroups = UnmodifiableSetView(next);
+    return _persistCollapsedModelSelectorGroups();
+  }
+
+  Future<void> _persistCollapsedModelSelectorGroups() async {
+    try {
+      await _preferences.setStringList(
+        BusinessKeyRegistry.modelSelectorCollapsedGroupsKey,
+        [for (final key in _collapsedModelSelectorGroups) key ?? ''],
+      );
+    } catch (error) {
+      debugPrint(
+        '[SettingsProvider] Could not save model selector groups: $error',
+      );
+    }
   }
 
   // Favorites (pinned models)
@@ -7910,6 +7965,7 @@ Requirements:
     copy._balanceRefreshInterval = _balanceRefreshInterval;
     copy._balanceRefreshOnReply = _balanceRefreshOnReply;
     copy._pinnedModels.addAll(_pinnedModels);
+    copy._collapsedModelSelectorGroups = _collapsedModelSelectorGroups;
     copy._currentModelProvider = _currentModelProvider;
     copy._currentModelId = _currentModelId;
     copy._perChatModelEnabled = _perChatModelEnabled;
