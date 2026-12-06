@@ -4965,6 +4965,9 @@ class ChatService extends ChangeNotifier {
           cachedArtifacts: cachedArtifacts,
           sourceImageSettings: ImageContextSettings(
             automatic: sourceImageSettings.singleOrNull?.automatic == true,
+            historyImageLimit:
+                sourceImageSettings.singleOrNull?.historyImageLimit ??
+                ImageContextSettings.defaultHistoryImageLimit,
             excluded: {
               for (final settings in sourceImageSettings) ...settings.excluded,
             },
@@ -5116,7 +5119,10 @@ class ChatService extends ChangeNotifier {
       messageIdMap,
       retainedOrigins: retainedImageOrigins,
     );
-    if (imageSettings.automatic || imageSettings.excluded.isNotEmpty) {
+    if (imageSettings.automatic ||
+        imageSettings.historyImageLimit !=
+            ImageContextSettings.defaultHistoryImageLimit ||
+        imageSettings.excluded.isNotEmpty) {
       await setImageContextSettings(targetConversationId, imageSettings);
     }
     if (isTemporaryConversation(targetConversationId)) {
