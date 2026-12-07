@@ -200,6 +200,8 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
       SettingsSearchDestination.assistant => _SettingsMenuItem.assistant,
       SettingsSearchDestination.providers => _SettingsMenuItem.providers,
       SettingsSearchDestination.defaultModel => _SettingsMenuItem.defaultModel,
+      // 上游把压缩设置并入默认模型页，桌面这边保持原有独立菜单项，只补映射。
+      SettingsSearchDestination.compression => _SettingsMenuItem.compression,
       SettingsSearchDestination.search => _SettingsMenuItem.search,
       SettingsSearchDestination.tts => _SettingsMenuItem.tts,
       SettingsSearchDestination.mcp => _SettingsMenuItem.mcp,
