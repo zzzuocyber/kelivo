@@ -3083,6 +3083,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sideDrawerMenuCopy => '复制';
 
   @override
+  String get sideDrawerCopySucceeded => '已创建会话副本';
+
+  @override
+  String get sideDrawerCopyFailed => '创建会话副本失败';
+
+  @override
   String get sideDrawerMenuMoveTo => '移动到';
 
   @override
@@ -22586,6 +22592,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sideDrawerMenuCopy => '复制';
+
+  @override
+  String get sideDrawerCopySucceeded => '已创建会话副本';
+
+  @override
+  String get sideDrawerCopyFailed => '创建会话副本失败';
 
   @override
   String get sideDrawerMenuMoveTo => '移动到';
@@ -42094,6 +42106,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sideDrawerMenuCopy => '複製';
+
+  @override
+  String get sideDrawerCopySucceeded => '已建立對話副本';
+
+  @override
+  String get sideDrawerCopyFailed => '無法建立此對話的副本';
 
   @override
   String get sideDrawerMenuMoveTo => '移動到';

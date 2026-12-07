@@ -3252,6 +3252,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sideDrawerMenuCopy => 'Kopyala';
 
   @override
+  String get sideDrawerCopySucceeded => 'Sohbet kopyası oluşturuldu';
+
+  @override
+  String get sideDrawerCopyFailed => 'Bu sohbetin kopyası oluşturulamadı';
+
+  @override
   String get sideDrawerMenuMoveTo => 'Taşı';
 
   @override
