@@ -20915,11 +20915,11 @@ String get mediaPricingTitle => 'Generation pricing';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle =>
-      'Expand Groups on Jump';
+      'Expand Groups on Tap';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandSubtitle =>
-      'Show a collapsed group\'s models when you jump to it from the right-side index.';
+      'Tap the right-side index to expand a group. Sliding keeps groups folded.';
 
   @override
   String modelSelectSheetRailModelCount(int count) {

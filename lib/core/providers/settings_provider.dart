@@ -1322,7 +1322,7 @@ class SettingsProvider extends ChangeNotifier {
     _mobileModelSelectorRightRail =
         prefs.getBool(_mobileModelSelectorRightRailKey) ?? false;
     _mobileModelSelectorAutoExpand =
-        prefs.getBool(_mobileModelSelectorAutoExpandKey) ?? true;
+        prefs.getBool(_mobileModelSelectorAutoExpandKey) ?? false;
     _iosNativeSelectionMenuEnabled =
         localPreferences.getBool(_iosNativeSelectionMenuEnabledKey) ?? true;
     _autoCollapseThinking =
@@ -6434,7 +6434,7 @@ Requirements:
     await _preferences.setBool(_mobileModelSelectorRightRailKey, v);
   }
 
-  bool _mobileModelSelectorAutoExpand = true;
+  bool _mobileModelSelectorAutoExpand = false;
   bool get mobileModelSelectorAutoExpand => _mobileModelSelectorAutoExpand;
   Future<void> setMobileModelSelectorAutoExpand(bool v) async {
     if (_mobileModelSelectorAutoExpand == v) return;

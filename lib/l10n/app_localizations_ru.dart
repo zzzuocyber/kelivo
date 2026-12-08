@@ -21315,11 +21315,11 @@ String get mediaPricingTitle => 'Стоимость генерации';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle =>
-      'Разворачивать группы при переходе';
+      'Разворачивать группы при нажатии';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandSubtitle =>
-      'Показывать модели свёрнутой группы при переходе к ней из индекса справа.';
+      'Нажмите на индекс справа, чтобы развернуть группу. При скольжении группы остаются свёрнутыми.';
 
   @override
   String modelSelectSheetRailModelCount(int count) {
