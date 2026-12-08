@@ -19,6 +19,7 @@ enum SettingsSearchDestination {
   sidebar,
   image,
   messageStyle,
+  modelSelector,
   autoRetry,
   haptics,
   background,
@@ -65,6 +66,8 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.sidebar => l.sidebarSettingsTitle,
     SettingsSearchDestination.image => l.imageSettingsPageTitle,
     SettingsSearchDestination.messageStyle => l.messageStyleSettingsPageTitle,
+    SettingsSearchDestination.modelSelector =>
+      l.displaySettingsPageModelSelectorTitle,
     SettingsSearchDestination.autoRetry => l.settingsPageAutoRetry,
     SettingsSearchDestination.haptics =>
       l.displaySettingsPageHapticsSettingsTitle,
@@ -109,6 +112,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.sidebar => LucideIcons.panelLeft,
     SettingsSearchDestination.image => LucideIcons.image,
     SettingsSearchDestination.messageStyle => LucideIcons.messageSquare,
+    SettingsSearchDestination.modelSelector => LucideIcons.slidersHorizontal,
     SettingsSearchDestination.autoRetry => LucideIcons.refreshCw,
     SettingsSearchDestination.haptics => LucideIcons.vibrate,
     SettingsSearchDestination.background => LucideIcons.activity,
@@ -149,6 +153,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.sidebar ||
     SettingsSearchDestination.image ||
     SettingsSearchDestination.messageStyle ||
+    SettingsSearchDestination.modelSelector ||
     SettingsSearchDestination.autoRetry ||
     SettingsSearchDestination.haptics ||
     SettingsSearchDestination.background => true,
@@ -340,6 +345,27 @@ class SettingsSearchIndex {
       keywords: 'retry timeout error 自动重试 自動重試 失败 失敗 网络 网络错误',
     );
     if (!desktop) {
+      add(
+        'modelSelector',
+        SettingsSearchDestination.modelSelector,
+        (l) => l.displaySettingsPageModelSelectorTitle,
+        page: true,
+      );
+      add(
+        'modelSelectorTwoLine',
+        SettingsSearchDestination.modelSelector,
+        (l) => l.displaySettingsPageModelSelectorTwoLineTitle,
+      );
+      add(
+        'modelSelectorRightRail',
+        SettingsSearchDestination.modelSelector,
+        (l) => l.displaySettingsPageModelSelectorRightRailTitle,
+      );
+      add(
+        'modelSelectorAutoExpand',
+        SettingsSearchDestination.modelSelector,
+        (l) => l.displaySettingsPageModelSelectorAutoExpandTitle,
+      );
       add(
         'haptics',
         SettingsSearchDestination.haptics,
