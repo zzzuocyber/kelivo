@@ -22,6 +22,7 @@ import '../../../core/models/chat_item.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../backup/pages/backup_page.dart';
 import '../../translate/pages/translate_page.dart';
+import '../../markdown_editor/pages/markdown_editor_page.dart';
 import '../../moment/moment_phone_page.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/models/assistant.dart';
@@ -1950,6 +1951,10 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         unawaited(openMomentPhone(context));
       case SidebarEntry.search:
         unawaited(_openSearch());
+      case SidebarEntry.markdownEditor:
+        Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const MarkdownEditorPage()),
+        );
       case SidebarEntry.storage:
         break;
     }

@@ -13,6 +13,7 @@ extension SidebarEntryLabels on SidebarEntry {
     SidebarEntry.translate => l10n.desktopNavTranslateTooltip,
     SidebarEntry.moment => l10n.sidebarEntryMomentLabel,
     SidebarEntry.storage => l10n.desktopNavStorageTooltip,
+    SidebarEntry.markdownEditor => l10n.markdownEditorTitle,
   };
 
   IconData get icon => switch (this) {
@@ -23,6 +24,7 @@ extension SidebarEntryLabels on SidebarEntry {
     SidebarEntry.translate => Lucide.Languages,
     SidebarEntry.moment => Lucide.Compass,
     SidebarEntry.storage => Lucide.Folder,
+    SidebarEntry.markdownEditor => Lucide.SquarePen,
   };
 }
 

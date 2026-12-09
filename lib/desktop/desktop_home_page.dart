@@ -192,6 +192,9 @@ class _DesktopHomePageState extends State<DesktopHomePage> {
       case SidebarEntry.moment:
         // Desktop rail does not offer this entry.
         break;
+      case SidebarEntry.markdownEditor:
+        // Desktop rail does not offer this entry.
+        break;
       case SidebarEntry.history:
         _selectTab(DesktopTab.chat);
         WidgetsBinding.instance.addPostFrameCallback((_) {

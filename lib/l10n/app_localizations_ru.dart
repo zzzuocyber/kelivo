@@ -10157,6 +10157,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messageStyleMarkdownDetailsChevron => 'Fold arrow';
 
   @override
+  String get markdownEditorTitle => 'MD Editor';
+
+  @override
+  String get markdownEditorSelectAll => 'Select all';
+
+  @override
+  String get markdownEditorCopy => 'Copy';
+
+  @override
+  String get markdownEditorDelete => 'Delete';
+
+  @override
+  String get markdownEditorUndo => 'Undo';
+
+  @override
+  String get markdownEditorDone => 'Done';
+
+  @override
+  String get markdownEditorEmptyHint => 'Tap here to start writing…';
+
+  @override
+  String get markdownEditorCopied => 'Copied the whole text';
+
+  @override
+  String get markdownEditorCleared => 'Cleared';
+
+  @override
   String get messageStyleMarkdownTableHeader => 'Table header background';
 
   @override

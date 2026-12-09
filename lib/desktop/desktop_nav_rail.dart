@@ -47,7 +47,8 @@ class DesktopNavRail extends StatelessWidget {
     SidebarEntry.search ||
     SidebarEntry.history ||
     SidebarEntry.favorites ||
-    SidebarEntry.moment => false,
+    SidebarEntry.moment ||
+    SidebarEntry.markdownEditor => false,
   };
 
   @override

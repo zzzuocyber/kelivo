@@ -2,7 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-enum SidebarEntry { search, media, history, favorites, translate, moment, storage }
+enum SidebarEntry {
+  search,
+  media,
+  history,
+  favorites,
+  translate,
+  moment,
+  storage,
+  markdownEditor,
+}
 
 enum SidebarVisibility { show, more, hidden }
 
@@ -115,6 +124,7 @@ const defaultMobileSidebarEntries = {
   SidebarEntry.favorites: SidebarVisibility.show,
   SidebarEntry.translate: SidebarVisibility.show,
   SidebarEntry.moment: SidebarVisibility.more,
+  SidebarEntry.markdownEditor: SidebarVisibility.more,
 };
 
 /// Entries that sit beside the search field while they are shown, instead of

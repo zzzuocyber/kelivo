@@ -9567,6 +9567,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleMarkdownDetailsChevron => '折叠块箭头';
 
   @override
+  String get markdownEditorTitle => 'MD 编辑器';
+
+  @override
+  String get markdownEditorSelectAll => '全选';
+
+  @override
+  String get markdownEditorCopy => '复制';
+
+  @override
+  String get markdownEditorDelete => '删除';
+
+  @override
+  String get markdownEditorUndo => '撤销';
+
+  @override
+  String get markdownEditorDone => '完成';
+
+  @override
+  String get markdownEditorEmptyHint => '点这里开始写…';
+
+  @override
+  String get markdownEditorCopied => '已复制全文';
+
+  @override
+  String get markdownEditorCleared => '已清空';
+
+  @override
   String get messageStyleMarkdownTableHeader => '表头底色';
 
   @override
@@ -29135,6 +29162,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownDetailsChevron => '折叠块箭头';
+
+  @override
+  String get markdownEditorTitle => 'MD 编辑器';
+
+  @override
+  String get markdownEditorSelectAll => '全选';
+
+  @override
+  String get markdownEditorCopy => '复制';
+
+  @override
+  String get markdownEditorDelete => '删除';
+
+  @override
+  String get markdownEditorUndo => '撤销';
+
+  @override
+  String get markdownEditorDone => '完成';
+
+  @override
+  String get markdownEditorEmptyHint => '点这里开始写…';
+
+  @override
+  String get markdownEditorCopied => '已复制全文';
+
+  @override
+  String get markdownEditorCleared => '已清空';
 
   @override
   String get messageStyleMarkdownTableHeader => '表头底色';
@@ -48714,6 +48768,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownDetailsChevron => '摺疊區塊箭頭';
+
+  @override
+  String get markdownEditorTitle => 'MD 編輯器';
+
+  @override
+  String get markdownEditorSelectAll => '全選';
+
+  @override
+  String get markdownEditorCopy => '複製';
+
+  @override
+  String get markdownEditorDelete => '刪除';
+
+  @override
+  String get markdownEditorUndo => '復原';
+
+  @override
+  String get markdownEditorDone => '完成';
+
+  @override
+  String get markdownEditorEmptyHint => '點這裡開始寫…';
+
+  @override
+  String get markdownEditorCopied => '已複製全文';
+
+  @override
+  String get markdownEditorCleared => '已清空';
 
   @override
   String get messageStyleMarkdownTableHeader => '表頭底色';
