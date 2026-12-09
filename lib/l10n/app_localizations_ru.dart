@@ -10184,6 +10184,40 @@ class AppLocalizationsRu extends AppLocalizations {
   String get markdownEditorCleared => 'Cleared';
 
   @override
+  String get markdownEditorSlotsTitle => 'Slots';
+
+  @override
+  String markdownEditorSlotName(int index) => 'Slot $index';
+
+  @override
+  String get markdownEditorSlotEmpty => 'Empty';
+
+  @override
+  String get markdownEditorSlotSave => 'Save';
+
+  @override
+  String get markdownEditorSlotLoad => 'Load';
+
+  @override
+  String get markdownEditorSlotClear => 'Clear';
+
+  @override
+  String get markdownEditorSlotCancel => 'Cancel';
+
+  @override
+  String markdownEditorSlotSaved(int index) => 'Saved to slot $index';
+
+  @override
+  String markdownEditorSlotLoaded(int index) => 'Loaded slot $index';
+
+  @override
+  String markdownEditorSlotCleared(int index) => 'Cleared slot $index';
+
+  @override
+  String markdownEditorSlotLoadConfirm(int index) =>
+      'Loading slot $index replaces the current text';
+
+  @override
   String get messageStyleMarkdownTableHeader => 'Table header background';
 
   @override

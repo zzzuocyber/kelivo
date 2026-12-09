@@ -7334,6 +7334,52 @@
   "markdownEditorEmptyHint": "点这里开始写…",
   "markdownEditorCopied": "已复制全文",
   "markdownEditorCleared": "已清空",
+  "markdownEditorSlotsTitle": "方案槽位",
+  "markdownEditorSlotName": "槽位 {index}",
+  "@markdownEditorSlotName": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotEmpty": "空",
+  "markdownEditorSlotSave": "存入",
+  "markdownEditorSlotLoad": "载入",
+  "markdownEditorSlotClear": "清空",
+  "markdownEditorSlotCancel": "取消",
+  "markdownEditorSlotSaved": "已存入槽位 {index}",
+  "@markdownEditorSlotSaved": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotLoaded": "已载入槽位 {index}",
+  "@markdownEditorSlotLoaded": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotCleared": "已清空槽位 {index}",
+  "@markdownEditorSlotCleared": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotLoadConfirm": "载入槽位 {index} 会替换当前内容",
+  "@markdownEditorSlotLoadConfirm": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "messageStyleMarkdownTableHeader": "表头底色",
   "messageStyleMarkdownTableBody": "表体底色",
   "messageStyleMarkdownTableText": "表格文字",

@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:markstream/markstream.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/database/business_preferences.dart';
 import '../../../core/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/markdown/markdown_with_code_highlight.dart';
+import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/prompt_insert_kit.dart';
 import '../../../theme/app_semantic_colors.dart';
+import '../markdown_editor_store.dart';
 
 /// 侧边栏「MD 编辑器」页面：按块渲染、点块即改的 Markdown 编辑器。
 ///
@@ -18,7 +22,8 @@ import '../../../theme/app_semantic_colors.dart';
 /// 所以代码块 / 折叠块 / `:::scroll` / `==高亮==` 这类自家语法
 /// 与对话里由同一套渲染器渲染，观感一致。
 ///
-/// 内容只存在窗口里：退出页面即丢，改完用工具条的「复制」取走。
+/// 内容会落本机偏好库：改一点存一点（防抖），退出或重启再进来还在。
+/// 右上角另有几个方案槽位，手动把当前全文存成快照，随时取回来。
 class MarkdownEditorPage extends StatefulWidget {
   const MarkdownEditorPage({super.key});
 
@@ -33,6 +38,15 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   final FocusNode _editFocus = FocusNode();
   final ScrollController _scroll = ScrollController();
 
+  /// 槽位内容（空串 = 空的）。页面与弹层共用一个 notifier，弹层里改了立刻回显。
+  final ValueNotifier<List<String>> _slots = ValueNotifier<List<String>>(
+    List<String>.filled(MarkdownEditorStore.slotCount, ''),
+  );
+
+  MarkdownEditorStore? _store;
+  bool _storeAttached = false;
+  Timer? _draftTimer;
+
   String _source = '';
   List<_MdBlock> _blocks = const <_MdBlock>[];
 
@@ -42,11 +56,65 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   String? _undoSource;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_storeAttached) return;
+    _storeAttached = true;
+    final store = MarkdownEditorStore(context.read<BusinessPreferences>());
+    _store = store;
+    unawaited(_restoreFromStore(store));
+  }
+
+  @override
   void dispose() {
+    _draftTimer?.cancel();
+    final store = _store;
+    if (store != null) unawaited(_writeDraftQuietly(store, _composedSource()));
+    _slots.dispose();
     _editController.dispose();
     _editFocus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  // ---------------------------------------------------------------- 存取
+
+  Future<void> _restoreFromStore(MarkdownEditorStore store) async {
+    try {
+      await store.load();
+    } catch (_) {}
+    if (!mounted) return;
+    _slots.value = store.readSlots();
+    final draft = store.readDraft();
+    if (draft.isEmpty) return;
+    // 读完之前用户已经动手了，就别拿旧草稿盖掉。
+    if (_source.isNotEmpty || _editing != null) return;
+    setState(() {
+      _source = draft;
+      _blocks = _parseBlocks(draft);
+    });
+  }
+
+  Future<void> _writeDraftQuietly(MarkdownEditorStore store, String text) async {
+    try {
+      await store.writeDraft(text);
+    } catch (_) {
+      // 存不进去不影响继续写，静默。
+    }
+  }
+
+  /// 每次改动都排一次延迟存，连续打字只在停手后写一次。
+  void _scheduleDraftSave() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), _saveDraftNow);
+  }
+
+  void _saveDraftNow() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    final store = _store;
+    if (store == null) return;
+    unawaited(_writeDraftQuietly(store, _composedSource()));
   }
 
   // ---------------------------------------------------------------- 解析
@@ -112,24 +180,29 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
 
   /// 把编辑框里的文本写回全文；空的新块直接丢掉。
   void _commitEdit() {
-    final index = _editing;
-    if (index == null) return;
-    final text = _editController.text;
-    if (index >= _blocks.length) {
-      if (text.trim().isNotEmpty) _source = _appendBlock(_source, text);
-    } else {
-      final block = _blocks[index];
-      if (text != block.text) {
-        // 原文块尾带换行时补回去，免得下一块被粘成同一段。
-        final replacement = block.text.endsWith('\n') && !text.endsWith('\n')
-            ? '$text\n'
-            : text;
-        _source = _source.replaceRange(block.start, block.end, replacement);
-      }
-    }
+    if (_editing == null) return;
+    _source = _composedSource();
     _editing = null;
     _blocks = _parseBlocks(_source);
+    _saveDraftNow();
     if (mounted) setState(() {});
+  }
+
+  /// 「当前真实内容」= 已提交的全文 + 编辑框里还没提交的那一块。
+  String _composedSource() {
+    final index = _editing;
+    if (index == null) return _source;
+    final text = _editController.text;
+    if (index >= _blocks.length) {
+      return text.trim().isEmpty ? _source : _appendBlock(_source, text);
+    }
+    final block = _blocks[index];
+    if (text == block.text) return _source;
+    // 原文块尾带换行时补回去，免得下一块被粘成同一段。
+    final replacement = block.text.endsWith('\n') && !text.endsWith('\n')
+        ? '$text\n'
+        : text;
+    return _source.replaceRange(block.start, block.end, replacement);
   }
 
   String _appendBlock(String source, String text) {
@@ -170,6 +243,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
       _allSelected = false;
     });
     _editController.value = const TextEditingValue(text: '');
+    _saveDraftNow();
     _toast(
       l10n.markdownEditorCleared,
       action: SnackBarAction(
@@ -188,6 +262,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
       _blocks = _parseBlocks(source);
       _allSelected = false;
     });
+    _saveDraftNow();
     _undoSource = null;
   }
 
@@ -215,6 +290,184 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     _scrollToEditorSoon();
   }
 
+  // ---------------------------------------------------------------- 槽位
+
+  /// 右上角那个按钮：拉出方案槽位面板。
+  Future<void> _openSlots() async {
+    _commitEdit();
+    final l10n = AppLocalizations.of(context)!;
+    final hasContent = _source.trim().isNotEmpty;
+    Haptics.light();
+    await showCustomBottomSheet<void>(
+      context: context,
+      title: l10n.markdownEditorSlotsTitle,
+      partialHeightFactor: 0.46,
+      expandedHeightFactor: 0.68,
+      builder: (sheetContext, scrollController) =>
+          ValueListenableBuilder<List<String>>(
+            valueListenable: _slots,
+            builder: (context, slots, _) => ListView.separated(
+              controller: scrollController,
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+              itemCount: MarkdownEditorStore.slotCount,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) => _buildSlotRow(
+                context,
+                l10n,
+                index,
+                slots[index],
+                canSaveCurrent: hasContent,
+              ),
+            ),
+          ),
+    );
+  }
+
+  Widget _buildSlotRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    int index,
+    String text, {
+    required bool canSaveCurrent,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final filled = text.trim().isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.markdownEditorSlotName(index + 1),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  filled ? _slotPreview(text) : l10n.markdownEditorSlotEmpty,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: cs.onSurfaceVariant.withValues(
+                      alpha: filled ? 0.72 : 0.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          _SlotAction(
+            label: l10n.markdownEditorSlotSave,
+            onTap: canSaveCurrent
+                ? () => unawaited(_saveToSlot(index))
+                : null,
+          ),
+          _SlotAction(
+            label: l10n.markdownEditorSlotLoad,
+            onTap: filled
+                ? () => unawaited(_loadSlot(index, context))
+                : null,
+          ),
+          _SlotAction(
+            label: l10n.markdownEditorSlotClear,
+            onTap: filled ? () => unawaited(_clearSlot(index)) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 槽位里第一行有字的，压成一行给小字预览用。
+  String _slotPreview(String text) {
+    for (final line in text.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      return trimmed.length > 40 ? '${trimmed.substring(0, 40)}…' : trimmed;
+    }
+    return '';
+  }
+
+  Future<void> _saveToSlot(int index) async {
+    final store = _store;
+    if (store == null) return;
+    _commitEdit();
+    if (_source.trim().isEmpty) return;
+    final slots = List<String>.of(_slots.value);
+    slots[index] = _source;
+    _slots.value = slots;
+    Haptics.light();
+    try {
+      await store.writeSlot(index, _source);
+    } catch (_) {}
+    if (!mounted) return;
+    _toast(AppLocalizations.of(context)!.markdownEditorSlotSaved(index + 1));
+  }
+
+  Future<void> _loadSlot(int index, BuildContext sheetContext) async {
+    final text = _slots.value[index];
+    if (text.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    _commitEdit();
+    if (_source.trim().isNotEmpty && _source != text) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          content: Text(l10n.markdownEditorSlotLoadConfirm(index + 1)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.markdownEditorSlotCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.markdownEditorSlotLoad),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    Haptics.light();
+    setState(() {
+      _source = text;
+      _blocks = _parseBlocks(text);
+      _editing = null;
+      _allSelected = false;
+    });
+    _editController.value = const TextEditingValue(text: '');
+    _saveDraftNow();
+    Navigator.of(sheetContext).pop();
+    _toast(l10n.markdownEditorSlotLoaded(index + 1));
+  }
+
+  Future<void> _clearSlot(int index) async {
+    final store = _store;
+    if (store == null) return;
+    final slots = List<String>.of(_slots.value);
+    slots[index] = '';
+    _slots.value = slots;
+    Haptics.light();
+    try {
+      await store.writeSlot(index, '');
+    } catch (_) {}
+    if (!mounted) return;
+    _toast(AppLocalizations.of(context)!.markdownEditorSlotCleared(index + 1));
+  }
+
   // ---------------------------------------------------------------- 构建
 
   @override
@@ -228,6 +481,17 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
+        actions: [
+          IconButton(
+            tooltip: l10n.markdownEditorSlotsTitle,
+            icon: Icon(
+              Lucide.Layers,
+              size: 20,
+              color: cs.onSurface.withValues(alpha: 0.72),
+            ),
+            onPressed: () => unawaited(_openSlots()),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -376,6 +640,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
             scrollPadding: const EdgeInsets.only(bottom: 160),
+            onChanged: (_) => _scheduleDraftSave(),
             style: TextStyle(
               fontFamily: 'monospace',
               fontFamilyFallback: const ['Roboto Mono', 'Menlo', 'Courier'],
@@ -435,6 +700,36 @@ class _MdBlock {
   final int start;
   final int end;
   final String text;
+}
+
+class _SlotAction extends StatelessWidget {
+  const _SlotAction({required this.label, this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: enabled
+                ? cs.primary
+                : cs.onSurfaceVariant.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ToolButton extends StatelessWidget {

@@ -17865,6 +17865,17 @@ abstract class AppLocalizations {
   String get markdownEditorEmptyHint;
   String get markdownEditorCopied;
   String get markdownEditorCleared;
+  String get markdownEditorSlotsTitle;
+  String markdownEditorSlotName(int index);
+  String get markdownEditorSlotEmpty;
+  String get markdownEditorSlotSave;
+  String get markdownEditorSlotLoad;
+  String get markdownEditorSlotClear;
+  String get markdownEditorSlotCancel;
+  String markdownEditorSlotSaved(int index);
+  String markdownEditorSlotLoaded(int index);
+  String markdownEditorSlotCleared(int index);
+  String markdownEditorSlotLoadConfirm(int index);
   String get messageStyleMarkdownTableHeader;
   String get messageStyleMarkdownTableBody;
   String get messageStyleMarkdownTableText;

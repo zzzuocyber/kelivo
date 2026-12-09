@@ -40,6 +40,8 @@ final class BusinessKeyRegistry {
   static const creationAutoTitleKey = 'creation_auto_title_v1';
   static const creationTopicViewKey = 'creation_topic_view_v1';
   static const creationWaitGameKey = 'creation_wait_game_v1';
+  static const markdownEditorDraftKey = 'markdown_editor_draft_v1';
+  static const markdownEditorSlotsKey = 'markdown_editor_slots_v1';
 
   static const conversationSearchRecentKey = 'conversation_search_recent_v1';
   static const desktopShowWindowPinButtonKey =
@@ -90,6 +92,8 @@ final class BusinessKeyRegistry {
     creationAutoTitleKey,
     creationTopicViewKey,
     creationWaitGameKey,
+    markdownEditorDraftKey,
+    markdownEditorSlotsKey,
     'desktop_scheduled_tasks_v1',
     'scheduled_task_results_v1',
     'current_assistant_id_v1',

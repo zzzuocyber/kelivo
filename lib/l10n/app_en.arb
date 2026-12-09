@@ -26758,6 +26758,52 @@
   "markdownEditorEmptyHint": "Tap here to start writing…",
   "markdownEditorCopied": "Copied the whole text",
   "markdownEditorCleared": "Cleared",
+  "markdownEditorSlotsTitle": "Slots",
+  "markdownEditorSlotName": "Slot {index}",
+  "@markdownEditorSlotName": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotEmpty": "Empty",
+  "markdownEditorSlotSave": "Save",
+  "markdownEditorSlotLoad": "Load",
+  "markdownEditorSlotClear": "Clear",
+  "markdownEditorSlotCancel": "Cancel",
+  "markdownEditorSlotSaved": "Saved to slot {index}",
+  "@markdownEditorSlotSaved": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotLoaded": "Loaded slot {index}",
+  "@markdownEditorSlotLoaded": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotCleared": "Cleared slot {index}",
+  "@markdownEditorSlotCleared": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "markdownEditorSlotLoadConfirm": "Loading slot {index} replaces the current text",
+  "@markdownEditorSlotLoadConfirm": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "messageStyleMarkdownTableHeader": "Table header background",
   "messageStyleMarkdownTableBody": "Table body background",
   "messageStyleMarkdownTableText": "Table text",

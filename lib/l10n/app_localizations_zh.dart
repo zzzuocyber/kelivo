@@ -9594,6 +9594,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get markdownEditorCleared => '已清空';
 
   @override
+  String get markdownEditorSlotsTitle => '方案槽位';
+
+  @override
+  String markdownEditorSlotName(int index) => '槽位 $index';
+
+  @override
+  String get markdownEditorSlotEmpty => '空';
+
+  @override
+  String get markdownEditorSlotSave => '存入';
+
+  @override
+  String get markdownEditorSlotLoad => '载入';
+
+  @override
+  String get markdownEditorSlotClear => '清空';
+
+  @override
+  String get markdownEditorSlotCancel => '取消';
+
+  @override
+  String markdownEditorSlotSaved(int index) => '已存入槽位 $index';
+
+  @override
+  String markdownEditorSlotLoaded(int index) => '已载入槽位 $index';
+
+  @override
+  String markdownEditorSlotCleared(int index) => '已清空槽位 $index';
+
+  @override
+  String markdownEditorSlotLoadConfirm(int index) => '载入槽位 $index 会替换当前内容';
+
+  @override
   String get messageStyleMarkdownTableHeader => '表头底色';
 
   @override
@@ -29189,6 +29222,39 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get markdownEditorCleared => '已清空';
+
+  @override
+  String get markdownEditorSlotsTitle => '方案槽位';
+
+  @override
+  String markdownEditorSlotName(int index) => '槽位 $index';
+
+  @override
+  String get markdownEditorSlotEmpty => '空';
+
+  @override
+  String get markdownEditorSlotSave => '存入';
+
+  @override
+  String get markdownEditorSlotLoad => '载入';
+
+  @override
+  String get markdownEditorSlotClear => '清空';
+
+  @override
+  String get markdownEditorSlotCancel => '取消';
+
+  @override
+  String markdownEditorSlotSaved(int index) => '已存入槽位 $index';
+
+  @override
+  String markdownEditorSlotLoaded(int index) => '已载入槽位 $index';
+
+  @override
+  String markdownEditorSlotCleared(int index) => '已清空槽位 $index';
+
+  @override
+  String markdownEditorSlotLoadConfirm(int index) => '载入槽位 $index 会替换当前内容';
 
   @override
   String get messageStyleMarkdownTableHeader => '表头底色';
@@ -48795,6 +48861,39 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get markdownEditorCleared => '已清空';
+
+  @override
+  String get markdownEditorSlotsTitle => '方案槽位';
+
+  @override
+  String markdownEditorSlotName(int index) => '槽位 $index';
+
+  @override
+  String get markdownEditorSlotEmpty => '空';
+
+  @override
+  String get markdownEditorSlotSave => '存入';
+
+  @override
+  String get markdownEditorSlotLoad => '載入';
+
+  @override
+  String get markdownEditorSlotClear => '清空';
+
+  @override
+  String get markdownEditorSlotCancel => '取消';
+
+  @override
+  String markdownEditorSlotSaved(int index) => '已存入槽位 $index';
+
+  @override
+  String markdownEditorSlotLoaded(int index) => '已載入槽位 $index';
+
+  @override
+  String markdownEditorSlotCleared(int index) => '已清空槽位 $index';
+
+  @override
+  String markdownEditorSlotLoadConfirm(int index) => '載入槽位 $index 會替換目前內容';
 
   @override
   String get messageStyleMarkdownTableHeader => '表頭底色';
