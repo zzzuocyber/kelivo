@@ -131,17 +131,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             children: [
               _iosNavRow(
                 context,
-                icon: Lucide.SlidersHorizontal,
-                label: l10n.displaySettingsPageModelSelectorTitle,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ModelSelectorSettingsPage(),
-                  ),
-                ),
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
                 icon: Lucide.Type,
                 label: l10n.displaySettingsPageAppFontTitle,
                 detailBuilder: (ctx) {
@@ -2248,6 +2237,17 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
                       .setKeepScreenOnDuringGeneration(v),
                 ),
               ],
+              _iosDivider(context),
+              _iosNavRow(
+                context,
+                icon: Lucide.SlidersHorizontal,
+                label: l10n.displaySettingsPageModelSelectorTitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ModelSelectorSettingsPage(),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
