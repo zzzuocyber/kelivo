@@ -13873,6 +13873,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browserCopyLink => '复制链接';
 
   @override
+  String get browserCopyImageAddress => '复制图片地址';
+
+  @override
   String get browserLinkCopied => '已复制链接';
 
   @override
@@ -33435,6 +33438,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get browserCopyLink => '复制链接';
+
+  @override
+  String get browserCopyImageAddress => '复制图片地址';
 
   @override
   String get browserLinkCopied => '已复制链接';
@@ -53012,6 +53018,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get browserCopyLink => '複製連結';
+
+  @override
+  String get browserCopyImageAddress => '複製圖片網址';
 
   @override
   String get browserLinkCopied => '已複製連結';

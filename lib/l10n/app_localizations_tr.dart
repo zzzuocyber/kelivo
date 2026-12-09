@@ -14651,6 +14651,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get browserCopyLink => 'Bağlantıyı kopyala';
 
   @override
+  String get browserCopyImageAddress => 'Resim adresini kopyala';
+
+  @override
   String get browserLinkCopied => 'Bağlantı kopyalandı';
 
   @override
