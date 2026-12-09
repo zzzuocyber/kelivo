@@ -1851,7 +1851,9 @@ class _MarkdownPreview extends StatelessWidget {
                       Icon(
                         Lucide.ChevronRight,
                         size: 12,
-                        color: md.chrome.actionColor,
+                        // 与真实折叠块同一条取值链：自定义色优先，没设才用默认灰。
+                        color:
+                            md.details.chevronColor ?? md.chrome.actionColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
