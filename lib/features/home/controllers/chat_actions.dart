@@ -381,8 +381,9 @@ class ChatActions {
   )?
   onContextOverflow;
 
-  /// Called when stream finishes and title may need to be generated.
-  void Function(String conversationId)? onMaybeGenerateTitle;
+  /// Called on the first send or on reply completion, according to title timing.
+  void Function(String conversationId, {String? firstUserText})?
+  onMaybeGenerateTitle;
 
   /// Called when summary may need to be generated (every N messages).
   void Function(String conversationId)? onMaybeGenerateSummary;
@@ -1290,6 +1291,8 @@ class ChatActions {
       }
     }
 
+    final wasNewEntry =
+        chatService.composerDrafts?.isNewEntry(conversation.id) ?? false;
     late final ChatMessage userMessage;
     late final ChatMessage assistantMessage;
     String? generationRunId;
@@ -1347,6 +1350,20 @@ class ChatActions {
     // The loading guard now owns re-entry exclusion for this conversation.
     _sendInFlightClaims.remove(conversation.id);
 
+    // Presets can precede the first submitted message in a new chat.
+    final generateTitleNow =
+        settings.isTitleGenerationEnabled &&
+        settings.titleOnFirstMessage &&
+        (wasNewEntry || chatService.getMessageCount(conversation.id) == 2) &&
+        input.text.trim().isNotEmpty &&
+        userMessage.content.trim().isNotEmpty;
+    if (generateTitleNow) {
+      onMaybeGenerateTitle?.call(
+        conversation.id,
+        firstUserText: userMessage.quotedContent((n) => '[$n]'),
+      );
+    }
+
     // Pre-create streaming notifier BEFORE adding message to list
     // so that MessageListView can detect it's streaming on first render
     streamController.markStreamingStarted(assistantMessage.id);
@@ -1370,6 +1387,7 @@ class ChatActions {
     unawaited(
       _trackGenerationPreparation(
         () => _runSendGeneration(
+          generateTitleOnFinish: !generateTitleNow,
           input: input,
           conversation: conversation,
           settings: settings,
@@ -1395,6 +1413,7 @@ class ChatActions {
   }
 
   Future<void> _runSendGeneration({
+    required bool generateTitleOnFinish,
     required ChatInputData input,
     required Conversation conversation,
     required SettingsProvider settings,
@@ -1492,7 +1511,7 @@ class ChatActions {
         scheduled: scheduled,
         scheduledNotify: scheduledNotify,
         scheduledPreview: scheduledPreview,
-        generateTitleOnFinish: true,
+        generateTitleOnFinish: generateTitleOnFinish,
         generationRunId: generationRunId,
       );
 
