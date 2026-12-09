@@ -2760,6 +2760,18 @@ class HomePageController extends ChangeNotifier {
       );
     }
 
+    // 「仅保存」原地改这一条，不另存新版本：messageId 不变，挂在它上面的
+    // 附言、翻译、思考卡、用量全都留着，不会再出现「新版本取不到附言」的问题。
+    // 代价是编辑前的原文不再保留一版——刻意的取舍。
+    if (!result.shouldSend) {
+      await _applyAssistantEditInPlace(
+        message,
+        result.content,
+        keepThinkingAndToolCards: keepThinkingAndToolCards,
+      );
+      return;
+    }
+
     final newMsg = await _chatService.appendMessageVersion(
       expectedContextState: approved,
       messageId: message.id,
@@ -2780,10 +2792,34 @@ class HomePageController extends ChangeNotifier {
     versionSelections[gid] = newMsg.version;
     notifyListeners();
 
-    if (!result.shouldSend) return;
     if (message.role == 'assistant') {
       await regenerateAtMessage(newMsg, assistantAsNewReply: true);
     }
+  }
+
+  /// 编辑助手消息选「仅保存」：原地改这一条，不生成新版本。
+  ///
+  /// 版本号和 messageId 都不变，所以挂在它上面的附言、翻译、思考卡、用量
+  /// 都还在原地，不会像新版本那样一律取不到。编辑前的原文不留记录。
+  Future<void> _applyAssistantEditInPlace(
+    ChatMessage message,
+    String content, {
+    required bool keepThinkingAndToolCards,
+  }) async {
+    final parts = keepThinkingAndToolCards
+        ? ChatMessage.partsWithRedistributedText(message.parts, content)
+        : ChatMessage.partsWithoutThinkingAndToolCards(message.parts, content);
+    await _chatService.updateMessage(
+      message.id,
+      content: content,
+      parts: parts,
+    );
+    if (!_context.mounted) return;
+    // 内存窗口里那条也要换掉，否则界面还显示编辑前的正文。
+    _chatController.replaceMessageSnapshot(
+      message.copyWith(content: content, parts: parts),
+    );
+    notifyListeners();
   }
 
   Future<void> startUserMessageEdit(ChatMessage message) async {
