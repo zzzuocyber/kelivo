@@ -9627,6 +9627,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String markdownEditorSlotLoadConfirm(int index) => '载入槽位 $index 会替换当前内容';
 
   @override
+  String get markdownEditorSwitchToLight => '切到浅色';
+
+  @override
+  String get markdownEditorSwitchToDark => '切到深色';
+
+  @override
+  String get markdownEditorBackground => '编辑区底色';
+
+  @override
+  String get markdownEditorBackgroundLight => '浅色底色';
+
+  @override
+  String get markdownEditorBackgroundDark => '深色底色';
+
+  @override
+  String get markdownEditorBackgroundFollowTheme => '跟随主题';
+
+  @override
   String get messageStyleMarkdownTableHeader => '表头底色';
 
   @override
@@ -29255,6 +29273,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String markdownEditorSlotLoadConfirm(int index) => '载入槽位 $index 会替换当前内容';
+
+  @override
+  String get markdownEditorSwitchToLight => '切到浅色';
+
+  @override
+  String get markdownEditorSwitchToDark => '切到深色';
+
+  @override
+  String get markdownEditorBackground => '编辑区底色';
+
+  @override
+  String get markdownEditorBackgroundLight => '浅色底色';
+
+  @override
+  String get markdownEditorBackgroundDark => '深色底色';
+
+  @override
+  String get markdownEditorBackgroundFollowTheme => '跟随主题';
 
   @override
   String get messageStyleMarkdownTableHeader => '表头底色';
@@ -48894,6 +48930,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String markdownEditorSlotLoadConfirm(int index) => '載入槽位 $index 會替換目前內容';
+
+  @override
+  String get markdownEditorSwitchToLight => '切到淺色';
+
+  @override
+  String get markdownEditorSwitchToDark => '切到深色';
+
+  @override
+  String get markdownEditorBackground => '編輯區底色';
+
+  @override
+  String get markdownEditorBackgroundLight => '淺色底色';
+
+  @override
+  String get markdownEditorBackgroundDark => '深色底色';
+
+  @override
+  String get markdownEditorBackgroundFollowTheme => '跟隨主題';
 
   @override
   String get messageStyleMarkdownTableHeader => '表頭底色';

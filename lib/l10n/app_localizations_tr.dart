@@ -10144,6 +10144,24 @@ class AppLocalizationsTr extends AppLocalizations {
       'Loading slot $index replaces the current text';
 
   @override
+  String get markdownEditorSwitchToLight => 'Switch to light';
+
+  @override
+  String get markdownEditorSwitchToDark => 'Switch to dark';
+
+  @override
+  String get markdownEditorBackground => 'Editor background';
+
+  @override
+  String get markdownEditorBackgroundLight => 'Light background';
+
+  @override
+  String get markdownEditorBackgroundDark => 'Dark background';
+
+  @override
+  String get markdownEditorBackgroundFollowTheme => 'Follow theme';
+
+  @override
   String get messageStyleMarkdownTableHeader => 'Table header background';
 
   @override

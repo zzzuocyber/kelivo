@@ -7400,6 +7400,12 @@
       }
     }
   },
+  "markdownEditorSwitchToLight": "切到浅色",
+  "markdownEditorSwitchToDark": "切到深色",
+  "markdownEditorBackground": "编辑区底色",
+  "markdownEditorBackgroundLight": "浅色底色",
+  "markdownEditorBackgroundDark": "深色底色",
+  "markdownEditorBackgroundFollowTheme": "跟随主题",
   "messageStyleMarkdownTableHeader": "表头底色",
   "messageStyleMarkdownTableBody": "表体底色",
   "messageStyleMarkdownTableText": "表格文字",

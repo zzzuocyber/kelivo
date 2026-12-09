@@ -6,6 +6,7 @@ import 'package:markstream/markstream.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/database/business_preferences.dart';
+import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,6 +14,7 @@ import '../../../shared/markdown/markdown_with_code_highlight.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/prompt_insert_kit.dart';
 import '../../../theme/app_semantic_colors.dart';
+import '../../settings/widgets/custom_theme_widgets.dart';
 import '../markdown_editor_store.dart';
 
 /// 侧边栏「MD 编辑器」页面：按块渲染、点块即改的 Markdown 编辑器。
@@ -50,6 +52,10 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   String _source = '';
   List<_MdBlock> _blocks = const <_MdBlock>[];
 
+  /// 用户自选的编辑区底色（ARGB），`null` = 跟随主题。浅/深各存一份。
+  int? _bgLightArgb;
+  int? _bgDarkArgb;
+
   /// 正在编辑的块下标；等于 `_blocks.length` 表示文末的新块。
   int? _editing;
   bool _allSelected = false;
@@ -86,6 +92,12 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     if (!mounted) return;
     _slots.value = store.readSlots();
     final draft = store.readDraft();
+    final bgLight = store.readBackground(dark: false);
+    final bgDark = store.readBackground(dark: true);
+    setState(() {
+      _bgLightArgb = bgLight;
+      _bgDarkArgb = bgDark;
+    });
     if (draft.isEmpty) return;
     // 读完之前用户已经动手了，就别拿旧草稿盖掉。
     if (_source.isNotEmpty || _editing != null) return;
@@ -290,6 +302,178 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     _scrollToEditorSoon();
   }
 
+  // ---------------------------------------------------------------- 主题与底色
+
+  /// 按当前实际亮度切到另一边；markdown 的颜色体系跟着全局主题走。
+  Future<void> _toggleBrightness() async {
+    final settings = context.read<SettingsProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    Haptics.light();
+    await settings.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);
+  }
+
+  /// 当前的编辑区自选底色；`null` = 跟随主题。
+  Color? _customBackground() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final argb = isDark ? _bgDarkArgb : _bgLightArgb;
+    return argb == null ? null : Color(argb);
+  }
+
+  /// 输入块 / 预览块的填充色：自选底色上提一点亮度，免得跟页面糊成一片。
+  Color _contentFill(ColorScheme cs) {
+    final custom = _customBackground();
+    if (custom == null) return context.appColors.surfaceFill;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Color.alphaBlend(
+      cs.onSurface.withValues(alpha: isDark ? 0.08 : 0.05),
+      custom,
+    );
+  }
+
+  Future<void> _applyBackground({required bool dark, int? argb}) async {
+    Haptics.light();
+    if (mounted) {
+      setState(() {
+        if (dark) {
+          _bgDarkArgb = argb;
+        } else {
+          _bgLightArgb = argb;
+        }
+      });
+    }
+    final store = _store;
+    if (store == null) return;
+    try {
+      await store.writeBackground(dark: dark, argb: argb);
+    } catch (_) {}
+  }
+
+  Future<void> _openBackgroundSheet() async {
+    _commitEdit();
+    final l10n = AppLocalizations.of(context)!;
+    Haptics.light();
+    await showCustomBottomSheet<void>(
+      context: context,
+      title: l10n.markdownEditorBackground,
+      partialHeightFactor: 0.4,
+      expandedHeightFactor: 0.58,
+      builder: (sheetContext, scrollController) => StatefulBuilder(
+        builder: (builderContext, sheetSetState) => ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+          children: [
+            _buildBackgroundRow(
+              builderContext,
+              l10n,
+              dark: false,
+              argb: _bgLightArgb,
+              onChanged: (value) {
+                unawaited(_applyBackground(dark: false, argb: value));
+                sheetSetState(() {});
+              },
+            ),
+            const SizedBox(height: 8),
+            _buildBackgroundRow(
+              builderContext,
+              l10n,
+              dark: true,
+              argb: _bgDarkArgb,
+              onChanged: (value) {
+                unawaited(_applyBackground(dark: true, argb: value));
+                sheetSetState(() {});
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBackgroundRow(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required bool dark,
+    required int? argb,
+    required ValueChanged<int?> onChanged,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final fallback = dark ? const Color(0xFF121213) : const Color(0xFFF7F7F7);
+    final current = argb == null ? fallback : Color(argb);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dark
+                      ? l10n.markdownEditorBackgroundDark
+                      : l10n.markdownEditorBackgroundLight,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  argb == null
+                      ? l10n.markdownEditorBackgroundFollowTheme
+                      : '#${argb.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: cs.onSurfaceVariant.withValues(alpha: 0.68),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (argb != null)
+            TextButton(
+              onPressed: () => onChanged(null),
+              child: Text(
+                l10n.markdownEditorBackgroundFollowTheme,
+                style: TextStyle(fontSize: 12.5, color: cs.primary),
+              ),
+            ),
+          const SizedBox(width: 4),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () async {
+              final picked = await showAppColorPicker(
+                context,
+                title: dark
+                    ? l10n.markdownEditorBackgroundDark
+                    : l10n.markdownEditorBackgroundLight,
+                initial: current,
+              );
+              if (picked == null) return;
+              onChanged(picked.withValues(alpha: 1).toARGB32());
+            },
+            child: Container(
+              width: 44,
+              height: 30,
+              decoration: BoxDecoration(
+                color: current,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: cs.onSurface.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------- 槽位
 
   /// 右上角那个按钮：拉出方案槽位面板。
@@ -474,8 +658,9 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    final customBg = _customBackground();
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: customBg ?? Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(l10n.markdownEditorTitle),
         centerTitle: false,
@@ -511,6 +696,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     AppLocalizations l10n,
     ColorScheme cs,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
       decoration: BoxDecoration(
@@ -535,6 +721,20 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
             icon: Lucide.Trash2,
             label: l10n.markdownEditorDelete,
             onTap: _clearAll,
+          ),
+          const Spacer(),
+          _ToolIconButton(
+            icon: isDark ? Lucide.Sun : Lucide.Moon,
+            tooltip: isDark
+                ? l10n.markdownEditorSwitchToLight
+                : l10n.markdownEditorSwitchToDark,
+            onTap: () => unawaited(_toggleBrightness()),
+          ),
+          _ToolIconButton(
+            icon: Lucide.Palette,
+            tooltip: l10n.markdownEditorBackground,
+            active: _customBackground() != null,
+            onTap: () => unawaited(_openBackgroundSheet()),
           ),
         ],
       ),
@@ -625,7 +825,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
       decoration: BoxDecoration(
-        color: context.appColors.surfaceFill,
+        color: _contentFill(cs),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cs.primary.withValues(alpha: 0.35)),
       ),
@@ -768,6 +968,38 @@ class _ToolButton extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 工具条右侧的纯图标按钮（日夜切换、编辑区底色）。
+class _ToolIconButton extends StatelessWidget {
+  const _ToolIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final color = active ? cs.primary : cs.onSurfaceVariant;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+          child: Icon(icon, size: 17, color: color),
         ),
       ),
     );

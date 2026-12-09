@@ -26804,6 +26804,12 @@
       }
     }
   },
+  "markdownEditorSwitchToLight": "Switch to light",
+  "markdownEditorSwitchToDark": "Switch to dark",
+  "markdownEditorBackground": "Editor background",
+  "markdownEditorBackgroundLight": "Light background",
+  "markdownEditorBackgroundDark": "Dark background",
+  "markdownEditorBackgroundFollowTheme": "Follow theme",
   "messageStyleMarkdownTableHeader": "Table header background",
   "messageStyleMarkdownTableBody": "Table body background",
   "messageStyleMarkdownTableText": "Table text",

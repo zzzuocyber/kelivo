@@ -17,6 +17,8 @@ class MarkdownEditorStore {
 
   static const String _draftKey = BusinessKeyRegistry.markdownEditorDraftKey;
   static const String _slotsKey = BusinessKeyRegistry.markdownEditorSlotsKey;
+  static const String _bgLightKey = BusinessKeyRegistry.markdownEditorBgLightKey;
+  static const String _bgDarkKey = BusinessKeyRegistry.markdownEditorBgDarkKey;
 
   Future<void> load() => _preferences.load();
 
@@ -65,5 +67,16 @@ class MarkdownEditorStore {
         await _preferences.setString(_slotsKey, jsonEncode(filled));
       }
     });
+  }
+
+  /// 用户自选的编辑区底色（ARGB），`null` 表示跟随主题。
+  int? readBackground({required bool dark}) =>
+      _preferences.getInt(dark ? _bgDarkKey : _bgLightKey);
+
+  /// 写编辑区底色；传 `null` 等于恢复跟随主题。
+  Future<void> writeBackground({required bool dark, int? argb}) {
+    final key = dark ? _bgDarkKey : _bgLightKey;
+    if (argb == null) return _preferences.remove(key);
+    return _preferences.setInt(key, argb);
   }
 }

@@ -5986,6 +5986,12 @@
       }
     }
   },
+  "markdownEditorSwitchToLight": "切到淺色",
+  "markdownEditorSwitchToDark": "切到深色",
+  "markdownEditorBackground": "編輯區底色",
+  "markdownEditorBackgroundLight": "淺色底色",
+  "markdownEditorBackgroundDark": "深色底色",
+  "markdownEditorBackgroundFollowTheme": "跟隨主題",
   "messageStyleMarkdownTableHeader": "表頭底色",
   "messageStyleMarkdownTableBody": "表體底色",
   "messageStyleMarkdownTableText": "表格文字",
