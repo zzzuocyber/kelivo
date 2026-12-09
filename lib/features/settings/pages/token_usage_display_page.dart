@@ -43,6 +43,49 @@ class TokenUsageDisplayPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Text(text, style: small),
     );
+    Widget toggle(String label, bool value, ValueChanged<bool> onChanged) =>
+        SettingsSearchTarget.wrap(
+          context,
+          label,
+          SectionCard(
+            radius: 14,
+            borderSide: tokenSettingsBorder(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: IosCardPress(
+                          baseColor: Colors.transparent,
+                          onTap: () => onChanged(!value),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                label,
+                                style: const TextStyle(fontSize: 15),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IosSwitch(
+                      focusable: true,
+                      value: value,
+                      onChanged: onChanged,
+                      semanticLabel: label,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 48,
@@ -202,6 +245,12 @@ class TokenUsageDisplayPage extends StatelessWidget {
                       ],
                     ),
                     note(l.tokenUsageRequestsHint),
+                    heading(l.tokenUsageDetails),
+                    toggle(
+                      l.tokenUsageShowConversationCost,
+                      s.showConversationCost,
+                      s.setShowConversationCost,
+                    ),
                     heading(l.tokenUsageMultiRequest),
                     SettingsSearchTarget.wrap(
                       context,

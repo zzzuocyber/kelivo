@@ -270,6 +270,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayShowTokenStatsKey = 'display_show_token_stats_v1';
   static const String _displayShowTotalTokensKey =
       'display_show_total_tokens_v1';
+  static const _showConversationCostKey = 'display_show_conversation_cost_v1';
   static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
   static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
   static const _tokenDetailRowsKey = 'display_token_detail_rows_v1';
@@ -1266,6 +1267,7 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowModelNameTimestampKey) ?? true;
     _showTokenStats = prefs.getBool(_displayShowTokenStatsKey) ?? true;
     _showTotalTokens = prefs.getBool(_displayShowTotalTokensKey) ?? false;
+    _showConversationCost = prefs.getBool(_showConversationCostKey) ?? false;
     _tokenFooterPlacement =
         prefs.getString(_tokenFooterPlacementKey) ==
             TokenFooterPlacement.below.name
@@ -6343,6 +6345,28 @@ Requirements:
     await _preferences.setBool(_displayShowTotalTokensKey, v);
   }
 
+  bool _showConversationCost = false;
+  bool get showConversationCost => _showConversationCost;
+  Future<void> setShowConversationCost(bool value) async {
+    if (_showConversationCost == value) return;
+    _showConversationCost = value;
+    notifyListeners();
+    await _preferences.setBool(_showConversationCostKey, value);
+  }
+
+  UsagePrice? usagePriceFor(String providerId, String modelId) {
+    final config = _providerConfigs[providerId];
+    if (config == null || modelId.isEmpty) return null;
+    return resolveUsagePrice(
+      ModelSpecResolver.instance.spec(config, modelId).pricing,
+      claude: config.kind == ProviderKind.claude,
+      priceRate: config.priceRate,
+      topUpRate: config.topUpRate,
+      topUpCurrency: config.topUpCurrency,
+      currency: usageCurrency,
+    );
+  }
+
   // Statistics: the currency costs are shown in, and its exchange rate.
   UsageCurrency _usageCurrency = const UsageCurrency();
   UsageCurrency get usageCurrency => _usageCurrency;
@@ -8136,6 +8160,7 @@ Requirements:
     copy._showModelNameTimestamp = _showModelNameTimestamp;
     copy._showTokenStats = _showTokenStats;
     copy._showTotalTokens = _showTotalTokens;
+    copy._showConversationCost = _showConversationCost;
     copy._tokenFooterPlacement = _tokenFooterPlacement;
     copy._tokenFooterItems = _tokenFooterItems;
     copy._tokenDetailRows = _tokenDetailRows;

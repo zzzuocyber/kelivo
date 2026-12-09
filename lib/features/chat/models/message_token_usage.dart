@@ -18,6 +18,7 @@ class MessageTokenUsage {
     this.durationMs,
     this.firstResponseMs,
     this.firstTokenMs,
+    this.conversationId,
     this.providerId,
     this.modelId,
     this.timestamp,
@@ -30,6 +31,7 @@ class MessageTokenUsage {
       durationMs = message.durationMs,
       firstResponseMs = message.firstResponseMs,
       firstTokenMs = message.firstTokenMs,
+      conversationId = message.conversationId,
       providerId = message.providerId,
       modelId = message.modelId,
       timestamp = message.timestamp;
@@ -37,7 +39,7 @@ class MessageTokenUsage {
   final TokenUsage turn;
   final TokenUsage? last;
   final int? requests, durationMs, firstResponseMs, firstTokenMs;
-  final String? providerId, modelId;
+  final String? conversationId, providerId, modelId;
 
   /// When the reply was stored: split pricing picks its side from this rather
   /// than from the moment the card happens to be drawn.
