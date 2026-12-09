@@ -110,7 +110,8 @@ class _MarkstreamDetailsBlockState extends State<MarkstreamDetailsBlock> {
                             dimension: theme.chevronSize,
                             child: CustomPaint(
                               painter: _Chevron(
-                                widget.theme.chrome.actionColor,
+                                theme.chevronColor ??
+                                    widget.theme.chrome.actionColor,
                               ),
                             ),
                           ),

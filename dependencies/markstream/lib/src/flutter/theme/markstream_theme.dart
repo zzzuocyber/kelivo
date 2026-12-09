@@ -505,6 +505,7 @@ final class DetailsTheme extends _ThemeTokens {
     required this.chevronSize,
     required this.chevronDuration,
     this.bodyColor,
+    this.chevronColor,
   });
   final EdgeInsetsGeometry contentPadding;
   final EdgeInsetsGeometry margin;
@@ -519,6 +520,9 @@ final class DetailsTheme extends _ThemeTokens {
 
   /// 折叠块展开后正文的颜色；null 表示沿用 [MarkstreamColors.ink2]。
   final Color? bodyColor;
+
+  /// 折叠块左边的展开箭头颜色；null 表示沿用 [ChromeTheme.actionColor]。
+  final Color? chevronColor;
   DetailsTheme copyWith({
     EdgeInsetsGeometry? contentPadding,
     EdgeInsetsGeometry? margin,
@@ -531,6 +535,7 @@ final class DetailsTheme extends _ThemeTokens {
     double? chevronSize,
     Duration? chevronDuration,
     Color? bodyColor,
+    Color? chevronColor,
   }) => DetailsTheme(
     contentPadding: contentPadding ?? this.contentPadding,
     margin: margin ?? this.margin,
@@ -543,6 +548,7 @@ final class DetailsTheme extends _ThemeTokens {
     chevronSize: chevronSize ?? this.chevronSize,
     chevronDuration: chevronDuration ?? this.chevronDuration,
     bodyColor: bodyColor ?? this.bodyColor,
+    chevronColor: chevronColor ?? this.chevronColor,
   );
   @override
   List<Object?> get _values => [
@@ -557,6 +563,7 @@ final class DetailsTheme extends _ThemeTokens {
     chevronSize,
     chevronDuration,
     bodyColor,
+    chevronColor,
   ];
 }
 

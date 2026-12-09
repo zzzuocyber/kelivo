@@ -23,6 +23,9 @@ enum MarkdownColorSlot {
   /// 折叠块标题与正文的文字色。
   detailsText,
 
+  /// 折叠块左边展开箭头的颜色。
+  detailsChevron,
+
   /// 表格表头底色。
   tableHeaderBackground,
 

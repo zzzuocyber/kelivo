@@ -9564,6 +9564,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleMarkdownDetailsText => '折叠块文字';
 
   @override
+  String get messageStyleMarkdownDetailsChevron => '折叠块箭头';
+
+  @override
   String get messageStyleMarkdownTableHeader => '表头底色';
 
   @override
@@ -29129,6 +29132,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownDetailsText => '折叠块文字';
+
+  @override
+  String get messageStyleMarkdownDetailsChevron => '折叠块箭头';
 
   @override
   String get messageStyleMarkdownTableHeader => '表头底色';
@@ -48705,6 +48711,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageStyleMarkdownDetailsText => '摺疊區塊文字';
+
+  @override
+  String get messageStyleMarkdownDetailsChevron => '摺疊區塊箭頭';
 
   @override
   String get messageStyleMarkdownTableHeader => '表頭底色';

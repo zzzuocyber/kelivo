@@ -7344,6 +7344,7 @@
   "messageStyleMarkdownInlineText": "行内代码文字",
   "messageStyleMarkdownDetailsBackground": "折叠块底色",
   "messageStyleMarkdownDetailsText": "折叠块文字",
+  "messageStyleMarkdownDetailsChevron": "折叠块箭头",
   "messageStyleMarkdownTableHeader": "表头底色",
   "messageStyleMarkdownTableBody": "表体底色",
   "messageStyleMarkdownTableText": "表格文字",

@@ -10154,6 +10154,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messageStyleMarkdownDetailsText => 'Fold text';
 
   @override
+  String get messageStyleMarkdownDetailsChevron => 'Fold arrow';
+
+  @override
   String get messageStyleMarkdownTableHeader => 'Table header background';
 
   @override

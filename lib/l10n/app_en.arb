@@ -26748,6 +26748,7 @@
   "messageStyleMarkdownInlineText": "Inline code text",
   "messageStyleMarkdownDetailsBackground": "Fold background",
   "messageStyleMarkdownDetailsText": "Fold text",
+  "messageStyleMarkdownDetailsChevron": "Fold arrow",
   "messageStyleMarkdownTableHeader": "Table header background",
   "messageStyleMarkdownTableBody": "Table body background",
   "messageStyleMarkdownTableText": "Table text",

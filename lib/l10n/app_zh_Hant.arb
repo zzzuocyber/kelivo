@@ -5930,6 +5930,7 @@
   "messageStyleMarkdownInlineText": "行內程式碼文字",
   "messageStyleMarkdownDetailsBackground": "摺疊區塊底色",
   "messageStyleMarkdownDetailsText": "摺疊區塊文字",
+  "messageStyleMarkdownDetailsChevron": "摺疊區塊箭頭",
   "messageStyleMarkdownTableHeader": "表頭底色",
   "messageStyleMarkdownTableBody": "表體底色",
   "messageStyleMarkdownTableText": "表格文字",

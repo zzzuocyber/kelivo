@@ -224,10 +224,13 @@ MarkstreamTheme _applyMarkdownColorOverrides(
     );
   }
 
-  // 折叠块：底色、标题与正文共用一个文字色。
+  // 折叠块：底色、标题与正文共用一个文字色；展开箭头可单独设。
   final detailsBackground = pick(MarkdownColorSlot.detailsBackground);
   final detailsText = pick(MarkdownColorSlot.detailsText);
-  if (detailsBackground != null || detailsText != null) {
+  final detailsChevron = pick(MarkdownColorSlot.detailsChevron);
+  if (detailsBackground != null ||
+      detailsText != null ||
+      detailsChevron != null) {
     // 只改底色时，文字自动取对比色，免得深底上还压着深字。
     final ink =
         detailsText ??
@@ -240,6 +243,7 @@ MarkstreamTheme _applyMarkdownColorOverrides(
             ? theme.details.summary
             : theme.details.summary.copyWith(color: ink),
         bodyColor: ink,
+        chevronColor: detailsChevron,
       ),
     );
   }

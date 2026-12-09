@@ -17855,6 +17855,7 @@ abstract class AppLocalizations {
   String get messageStyleMarkdownInlineText;
   String get messageStyleMarkdownDetailsBackground;
   String get messageStyleMarkdownDetailsText;
+  String get messageStyleMarkdownDetailsChevron;
   String get messageStyleMarkdownTableHeader;
   String get messageStyleMarkdownTableBody;
   String get messageStyleMarkdownTableText;

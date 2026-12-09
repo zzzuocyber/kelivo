@@ -1021,6 +1021,11 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
           slot: MarkdownColorSlot.taskBorder,
           fallback: cs.outline,
         ),
+        (
+          label: l10n.messageStyleMarkdownDetailsChevron,
+          slot: MarkdownColorSlot.detailsChevron,
+          fallback: cs.onSurface.withValues(alpha: 0.5),
+        ),
       ]),
     ];
   }
