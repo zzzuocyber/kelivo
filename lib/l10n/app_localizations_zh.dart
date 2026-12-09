@@ -19559,7 +19559,7 @@ String get mediaPricingTitle => '生成定价';
 
   @override
   String get displaySettingsPageModelSelectorRightRailSubtitle =>
-      '将底部供应商栏移至右侧轻轨，按住上下拖滑即可预览并快速定位。';
+      '上下滑动可定位分组，按住供应商图标不动可打开该供应商的模型列表。';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle => '点按索引时展开分组';
@@ -39107,7 +39107,7 @@ String get mediaPricingTitle => '生成定价';
 
   @override
   String get displaySettingsPageModelSelectorRightRailSubtitle =>
-      '将底部供应商栏移至右侧轻轨，按住上下拖滑即可预览并快速定位。';
+      '上下滑动可定位分组，按住供应商图标不动可打开该供应商的模型列表。';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle => '点按索引时展开分组';
@@ -58900,7 +58900,7 @@ String get mediaPricingTitle => '生成定價';
 
   @override
   String get displaySettingsPageModelSelectorRightRailSubtitle =>
-      '將底部供應商列移至右側索引列。按住並上下滑動即可預覽並跳至供應商。';
+      '上下滑動可跳至分組，按住供應商圖示不放可開啟該供應商的模型清單。';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle => '點按索引時展開分組';

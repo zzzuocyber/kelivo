@@ -21032,7 +21032,7 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
 
   @override
   String get displaySettingsPageModelSelectorRightRailSubtitle =>
-      'Alt sağlayıcı çubuğunu sağ kenar rayına taşıyın. Sağlayıcıları önizlemek ve hızlıca atlamak için basılı tutup dikey olarak kaydırın.';
+      'Bir gruba atlamak için yukarı veya aşağı kaydırın. Bir sağlayıcının model listesini açmak için sağlayıcı simgesini basılı tutun.';
 
   @override
   String get displaySettingsPageModelSelectorAutoExpandTitle =>
