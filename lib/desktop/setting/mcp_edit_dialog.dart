@@ -55,7 +55,6 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
       : null;
 
   late final McpOAuthFormController _oauth;
-  McpServerConfig? _original;
   bool _enabled = true;
   McpServerIcon? _icon;
   String? _groupId;
@@ -81,7 +80,6 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
     );
     if (isEdit) {
       final server = context.read<McpProvider>().getById(widget.serverId!)!;
-      _original = server;
       final presentation = context.read<McpProvider>().presentationFor(
         server.id,
       );
@@ -142,35 +140,13 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
   }
 
   Future<void> _save() async {
-    try {
-      await _saveCurrent();
-    } on McpServerEditConflict {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          message: AppLocalizations.of(context)!.appControlEditConflict,
-          type: NotificationType.warning,
-        );
-      }
-    }
-  }
-
-  Future<void> _saveCurrent() async {
     var savedId = widget.serverId;
     final l10n = AppLocalizations.of(context)!;
     final mcp = context.read<McpProvider>();
-    void check() {
-      if (_original case final original?) mcp.checkEditedServer(original);
-    }
-
-    check();
     // Built-in server: only allow toggling enabled, no other changes
     if (isEdit && _transport == McpTransportType.inmemory) {
       final old = mcp.getById(widget.serverId!)!;
-      await mcp.updateServerMetadata(
-        old.copyWith(enabled: _enabled),
-        beforeCommit: check,
-      );
+      await mcp.updateServerMetadata(old.copyWith(enabled: _enabled));
       await _savePresentation(mcp, savedId!);
       if (mounted) Navigator.of(context).maybePop();
       return;
@@ -237,7 +213,6 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
             clearWorkspace: _workspaceId == null,
             followConversationWorkspace: _followWorkspace,
           ),
-          beforeCommit: check,
         );
       } else {
         savedId = await mcp.addServer(
@@ -290,7 +265,6 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
             clearOAuthRedirectUri: _oauth.redirectUri == null,
             clearWorkspace: true,
           ),
-          beforeCommit: check,
           replaceOAuthSettings: true,
         );
       } else {

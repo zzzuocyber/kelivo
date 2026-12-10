@@ -20418,6 +20418,9 @@ String get mediaPricingTitle => '생성 가격';
       '이 어시스턴트가 Kelivo 설정을 관리하고 앱 기능을 조회할 수 있도록 허용합니다.';
 
   @override
+  String get appControlEnableAction => '활성화';
+
+  @override
   String get appControlEnableTitle => '앱 제어 활성화';
 
   @override
@@ -20488,16 +20491,6 @@ String get mediaPricingTitle => '생성 가격';
       count,
       locale: localeName,
       other: '$count개의 대화가 각자의 어시스턴트 모델로 다시 전환됩니다.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String appControlMoreDetails(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '세부 정보 $count개 더 보기',
     );
     return '$_temp0';
   }

@@ -21163,6 +21163,9 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
       'Bu asistanın Kelivo ayarlarını yönetmesine ve uygulama yeteneklerini sorgulamasına izin ver.';
 
   @override
+  String get appControlEnableAction => 'Etkinleştir';
+
+  @override
   String get appControlEnableTitle => 'Uygulama kontrolünü etkinleştir';
 
   @override
@@ -21236,17 +21239,6 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
       locale: localeName,
       other: '$count sohbet, asistanlarının modellerine geri dönecek.',
       one: 'Bir sohbet, asistanının modeline geri dönecek.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String appControlMoreDetails(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count ayrıntı daha',
-      one: '1 ayrıntı daha',
     );
     return '$_temp0';
   }

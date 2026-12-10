@@ -117,21 +117,10 @@ class _DesktopSearchServicesPaneState extends State<DesktopSearchServicesPane> {
                             );
                             if (!context.mounted) return;
                             if (updated != null) {
-                              final saved = await settingsProvider
-                                  .updateSearchService(
-                                    updated.service,
-                                    avatar: updated.avatar,
-                                    expected: s,
-                                  );
-                              if (!saved && context.mounted) {
-                                showAppSnackBar(
-                                  context,
-                                  message: AppLocalizations.of(
-                                    context,
-                                  )!.appControlEditConflict,
-                                  type: NotificationType.warning,
-                                );
-                              }
+                              await settingsProvider.updateSearchService(
+                                updated.service,
+                                avatar: updated.avatar,
+                              );
                             }
                           },
                           onDelete: () async {
@@ -140,8 +129,11 @@ class _DesktopSearchServicesPaneState extends State<DesktopSearchServicesPane> {
                               sp.searchServices,
                             );
                             if (list.length <= 1) return;
-                            list.removeWhere((item) => item.id == s.id);
+                            list.removeAt(index);
                             await sp.setSearchServices(list);
+                            var idx = sp.searchServiceSelected;
+                            if (idx >= list.length) idx = list.length - 1;
+                            await sp.setSearchServiceSelected(idx);
                           },
                           onTest: () => _testConnection(context, s),
                         ),
@@ -162,7 +154,19 @@ class _DesktopSearchServicesPaneState extends State<DesktopSearchServicesPane> {
                   }
                   final moved = current.removeAt(oldIndex);
                   current.insert(newIndex, moved);
+                  final selectedId =
+                      (sp.searchServices.isNotEmpty &&
+                          sp.searchServiceSelected >= 0 &&
+                          sp.searchServiceSelected < sp.searchServices.length)
+                      ? sp.searchServices[sp.searchServiceSelected].id
+                      : null;
                   await sp.setSearchServices(current);
+                  if (selectedId != null) {
+                    final newSel = current.indexWhere(
+                      (e) => e.id == selectedId,
+                    );
+                    if (newSel >= 0) await sp.setSearchServiceSelected(newSel);
+                  }
                 },
               ),
 

@@ -21051,6 +21051,9 @@ String get mediaPricingTitle => 'Generation pricing';
       'Let this assistant manage Kelivo settings and look up app capabilities.';
 
   @override
+  String get appControlEnableAction => 'Enable';
+
+  @override
   String get appControlEnableTitle => 'Enable app control';
 
   @override
@@ -21125,17 +21128,6 @@ String get mediaPricingTitle => 'Generation pricing';
       other:
           '$count conversations will switch back to their assistants’ models.',
       one: 'One conversation will switch back to its assistant’s model.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String appControlMoreDetails(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count more details',
-      one: '1 more detail',
     );
     return '$_temp0';
   }
