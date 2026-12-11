@@ -245,15 +245,20 @@ class _HomePageState extends State<HomePage>
   ConversationFindService _findService() {
     final settings = context.read<SettingsProvider>();
     final conversation = _controller.currentConversation;
+    final conversationId = conversation?.id;
     final id = conversation?.assistantId;
     final assistant = id == null
         ? null
         : context.read<AssistantProvider>().getById(id);
+    final chatService = context.read<ChatService>();
+    final promptExtras = conversationId == null
+        ? null
+        : chatService.getConversation(conversationId)?.extras;
     return ConversationFindService(
       assistant: assistant,
       // 搜索高亮要和气泡里看到的一致：对话关掉的正则，搜索也不该套用。
       activeLibraryRuleIds: conversationActiveLibraryRuleIds(
-        context.read<ChatService>().getConversation(conversation?.id)?.extras,
+        promptExtras,
         assistant,
       ),
       userMarkdown: settings.enableUserMarkdown,

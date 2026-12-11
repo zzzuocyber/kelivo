@@ -280,7 +280,9 @@ class MessageGenerationService {
           scope: AssistantRegexScope.assistant,
           target: AssistantRegexTransformTarget.send,
           activeLibraryRuleIds: conversationActiveLibraryRuleIds(
-            chatService.getConversation(conversationId)?.extras,
+            currentConversation == null
+                ? null
+                : chatService.getConversation(currentConversation.id)?.extras,
             assistant,
           ),
         );
