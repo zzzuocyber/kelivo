@@ -71,6 +71,7 @@ import '../../../icons/reasoning_icons.dart';
 import '../../favorites/widgets/message_favorite_star.dart';
 // import '../../../theme/design_tokens.dart';
 import '../../../core/providers/user_provider.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/providers/assistant_provider.dart';
 import 'package:intl/intl.dart';
@@ -1828,11 +1829,30 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     return parsed;
   }
 
-  String _visualRegexSignature(Assistant assistant) {
+  /// 本对话对正则库的勾选范围；null = 不受限（跟随助手）。
+  ///
+  /// 对话里点开关会写 conversation.extras，所以这里每次都用 read 取最新值：
+  /// 外层 build 已经 watch 了 ChatService，切换后整条消息会重建。
+  Set<String>? _regexScopeFor(Assistant? assistant) {
+    final chat = context.read<ChatService>();
+    return conversationActiveLibraryRuleIds(
+      chat.getConversation(widget.message.conversationId)?.extras,
+      assistant,
+    );
+  }
+
+  String _visualRegexSignature(
+    Assistant assistant,
+    Set<String>? activeLibraryRuleIds,
+  ) {
     // String signature (not a hash) so rule edits can never collide into a
     // stale memo hit.
     return <AssistantRegex>[
-          ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs),
+          ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs).where(
+            (rule) =>
+                activeLibraryRuleIds == null ||
+                activeLibraryRuleIds.contains(rule.id),
+          ),
           ...assistant.regexRules,
         ]
         .map(
@@ -1849,6 +1869,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     required Assistant? assistant,
     required AssistantRegexScope scope,
   }) {
+    final activeIds = _regexScopeFor(assistant);
     if (input.isEmpty ||
         assistant == null ||
         !assistantHasRegexRules(assistant) ||
@@ -1859,9 +1880,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         assistant: assistant,
         scope: scope,
         target: AssistantRegexTransformTarget.visual,
+        activeLibraryRuleIds: activeIds,
       ).text;
     }
-    final signature = _visualRegexSignature(assistant);
+    final signature = _visualRegexSignature(assistant, activeIds);
     if (signature != _visualRegexMemoSignature) {
       _visualRegexMemo.clear();
       _visualRegexMemoSignature = signature;
@@ -1874,6 +1896,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         assistant: assistant,
         scope: scope,
         target: AssistantRegexTransformTarget.visual,
+        activeLibraryRuleIds: activeIds,
       ).text,
     );
   }
@@ -2328,6 +2351,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       assistant: assistant,
       scope: AssistantRegexScope.user,
       target: AssistantRegexTransformTarget.visual,
+      activeLibraryRuleIds: _regexScopeFor(assistant),
     );
     final visualText = mappedUser.text;
     final showUserActions =
@@ -3505,6 +3529,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         assistant: assistant,
         scope: AssistantRegexScope.assistant,
         target: AssistantRegexTransformTarget.visual,
+        activeLibraryRuleIds: _regexScopeFor(assistant),
       ),
       transformText: (text) => _applyVisualAssistantRegexes(
         text,
@@ -3671,6 +3696,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       assistant: assistant,
       scope: AssistantRegexScope.assistant,
       target: AssistantRegexTransformTarget.visual,
+      activeLibraryRuleIds: _regexScopeFor(assistant),
     );
     final visualContent = mappedVisual.text;
     final visualTranslation = widget.message.translation != null

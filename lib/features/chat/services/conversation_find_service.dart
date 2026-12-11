@@ -84,6 +84,7 @@ class ConversationFindCache {
 class ConversationFindService {
   const ConversationFindService({
     this.assistant,
+    this.activeLibraryRuleIds,
     this.userMarkdown = true,
     this.assistantMarkdown = true,
     this.splitAssistantParagraphs = false,
@@ -93,6 +94,9 @@ class ConversationFindService {
   });
 
   final Assistant? assistant;
+
+  /// 本对话对正则库的勾选范围；null = 跟随助手（不受对话级开关限制）。
+  final Set<String>? activeLibraryRuleIds;
   final bool userMarkdown, assistantMarkdown, reasoningMarkdown;
   final bool splitAssistantParagraphs;
   final ParserOptions parserOptions;
@@ -119,13 +123,20 @@ class ConversationFindService {
       reasoningMarkdown == other.reasoningMarkdown &&
       parserOptions == other.parserOptions &&
       translationPlaceholder == other.translationPlaceholder &&
+      setEquals(activeLibraryRuleIds, other.activeLibraryRuleIds) &&
       listEquals(assistant?.regexRules, other.assistant?.regexRules) &&
       listEquals(
         assistant?.regexLibraryRefs,
         other.assistant?.regexLibraryRefs,
       ) &&
-      assistantRegexLibrarySignature(assistant) ==
-          assistantRegexLibrarySignature(other.assistant);
+      assistantRegexLibrarySignature(
+            assistant,
+            activeLibraryRuleIds: activeLibraryRuleIds,
+          ) ==
+          assistantRegexLibrarySignature(
+            other.assistant,
+            activeLibraryRuleIds: other.activeLibraryRuleIds,
+          );
 
   Future<Map<String, List<ConversationFindHit>>> search(
     Stream<List<ConversationFindCandidate>> candidates,
@@ -337,6 +348,7 @@ class ConversationFindService {
           assistant: assistant,
           scope: scope,
           target: AssistantRegexTransformTarget.visual,
+          activeLibraryRuleIds: activeLibraryRuleIds,
         );
     if (row.role == 'user') {
       final text = UiUserContextParts.read(message.parts).bodyText;

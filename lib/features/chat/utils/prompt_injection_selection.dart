@@ -2,11 +2,31 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/conversation_prompt_settings.dart';
+import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 
-enum PromptSelectionKind { instruction, worldBook }
+enum PromptSelectionKind { instruction, worldBook, regex }
+
+/// 助手当前引用的正则库规则 id（助手级选择）。
+///
+/// 正则的助手级不是独立 store，直接存在 `assistant.regexLibraryRefs` 里。
+List<String> assistantRegexRefs(
+  BuildContext context,
+  String? assistantId, {
+  bool listen = true,
+}) {
+  final provider = listen
+      ? context.watch<AssistantProvider>()
+      : context.read<AssistantProvider>();
+  final assistant = assistantId == null
+      ? provider.currentAssistant
+      : provider.getById(assistantId);
+  return List<String>.unmodifiable(
+    assistant?.regexLibraryRefs ?? const <String>[],
+  );
+}
 
 /// A non-null [conversationId] selects conversation scope. Callers only supply
 /// it when the assistant enables per-conversation prompt injections.
@@ -17,6 +37,29 @@ List<String> promptSelectionIds(
   String? conversationId,
   bool listen = true,
 }) {
+  if (kind == PromptSelectionKind.regex) {
+    if (conversationId != null) {
+      bool hasScope(ChatService chat) =>
+          ConversationPromptSettings.fromExtras(
+            chat.getConversation(conversationId)?.extras ?? const {},
+          ).hasRegexScope;
+      final scoped = listen
+          ? context.select<ChatService, bool>(hasScope)
+          : hasScope(context.read<ChatService>());
+      // 没动过正则开关的对话 = 跟随助手，不能把「空集」当成「一条都不用」。
+      if (!scoped) {
+        return assistantRegexRefs(context, assistantId, listen: listen);
+      }
+      List<String> select(ChatService chat) =>
+          ConversationPromptSettings.fromExtras(
+            chat.getConversation(conversationId)?.extras ?? const {},
+          ).regexIds;
+      return listen
+          ? context.select<ChatService, List<String>>(select)
+          : select(context.read<ChatService>());
+    }
+    return assistantRegexRefs(context, assistantId, listen: listen);
+  }
   if (conversationId != null) {
     List<String> select(ChatService chat) {
       final settings = ConversationPromptSettings.fromExtras(
@@ -50,6 +93,24 @@ Future<void> setPromptSelection(
   String? assistantId,
   String? conversationId,
 }) {
+  if (kind == PromptSelectionKind.regex) {
+    final next = ids.toSet().toList();
+    if (conversationId != null) {
+      return context.read<ChatService>().updateConversationExtras(
+        conversationId,
+        (extras) => {
+          ...extras,
+          ConversationPromptSettings.regexIdsKey: next,
+        },
+      );
+    }
+    final provider = context.read<AssistantProvider>();
+    final assistant = assistantId == null
+        ? provider.currentAssistant
+        : provider.getById(assistantId);
+    if (assistant == null) return Future<void>.value();
+    return provider.setRegexLibraryRefs(assistant.id, next);
+  }
   if (conversationId != null) {
     final key = kind == PromptSelectionKind.worldBook
         ? ConversationPromptSettings.worldBookIdsKey
@@ -77,6 +138,24 @@ Future<void> togglePromptSelection(
   String? assistantId,
   String? conversationId,
 }) {
+  if (kind == PromptSelectionKind.regex) {
+    final current = promptSelectionIds(
+      context,
+      kind: kind,
+      assistantId: assistantId,
+      conversationId: conversationId,
+      listen: false,
+    );
+    final next = current.toSet();
+    if (!next.remove(id)) next.add(id);
+    return setPromptSelection(
+      context,
+      next.toList(),
+      kind: kind,
+      assistantId: assistantId,
+      conversationId: conversationId,
+    );
+  }
   if (conversationId == null) {
     return kind == PromptSelectionKind.worldBook
         ? context.read<WorldBookProvider>().toggleActiveBookId(

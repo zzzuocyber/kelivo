@@ -41,6 +41,7 @@ import '../../../core/providers/tts_provider.dart';
 import '../../../core/providers/quick_phrase_provider.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/memory_provider.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/utils/scheduler_idle.dart';
 import '../../../core/services/tts/tts_text_selection.dart';
@@ -3080,7 +3081,7 @@ class HomePageController extends ChangeNotifier {
     final omittedText = AppLocalizations.of(_context)!.genuiChipOmitted;
     final parts = await MessageGenerationService.buildPersistedUserMessageParts(
       input,
-      assistant: assistant,
+      assistant: assistantScopedToConversation(assistant, conversation.extras),
     );
 
     await _chatService.clearConversationSuggestions(conversation.id);
@@ -4793,6 +4794,12 @@ class HomePageController extends ChangeNotifier {
       assistant: state.ctx.assistant,
       scope: AssistantRegexScope.assistant,
       target: AssistantRegexTransformTarget.persist,
+      activeLibraryRuleIds: conversationActiveLibraryRuleIds(
+        _chatService
+            .getConversation(state.ctx.assistantMessage.conversationId)
+            ?.extras,
+        state.ctx.assistant,
+      ),
     );
   }
 

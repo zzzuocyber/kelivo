@@ -61,6 +61,7 @@ import '../../../core/services/api/stream/stream_image_files.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/api/stream/stream_chunk_handler.dart';
 import '../../../core/services/api/tool_call_cancellation.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/visible_conversations.dart';
 import '../../../core/services/app_exit_flush.dart';
@@ -1379,6 +1380,12 @@ class ChatActions {
       assistant: state.ctx.assistant,
       scope: AssistantRegexScope.assistant,
       target: AssistantRegexTransformTarget.persist,
+      activeLibraryRuleIds: conversationActiveLibraryRuleIds(
+        chatService
+            .getConversation(state.ctx.assistantMessage.conversationId)
+            ?.extras,
+        state.ctx.assistant,
+      ),
     );
   }
 
@@ -1925,7 +1932,13 @@ class ChatActions {
     GroupChatRuntime.markActive(conversation.id);
     try {
       final userParts = await MessageGenerationService
-          .buildPersistedUserMessageParts(input, assistant: assistant);
+          .buildPersistedUserMessageParts(
+            input,
+            assistant: assistantScopedToConversation(
+              assistant,
+              conversation.extras,
+            ),
+          );
       final userMessage = await chatService.addMessage(
         conversationId: conversation.id,
         role: 'user',

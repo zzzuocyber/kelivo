@@ -14,12 +14,15 @@ import '../../../core/services/haptics.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/providers/regex_library_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../home/widgets/instruction_injection_sheet.dart';
 import '../../home/widgets/world_book_sheet.dart';
 import '../../instruction_injection/pages/instruction_injection_page.dart';
+import '../../regex_library/pages/regex_library_page.dart';
+import '../../regex_library/widgets/regex_conversation_sheet.dart';
 import '../../world_book/pages/world_book_page.dart';
 import 'composer_asset_picker_sheet.dart';
 import 'tools_drawer_sheet.dart';
@@ -365,6 +368,12 @@ class _LearningAndClearSectionState extends State<_LearningAndClearSection> {
     final enabledInstructionCount = injections.items
         .where((item) => activeInstructionIds.contains(item.id))
         .length;
+    // 正则库：跟世界书同一套两级选择（本对话 / 本助手），这里只算计数。
+    final regexLibrary = context.watch<RegexLibraryProvider>();
+    final activeRegexIds = activeIds(PromptSelectionKind.regex);
+    final enabledRegexCount = regexLibrary.rules
+        .where((rule) => rule.enabled && activeRegexIds.contains(rule.id))
+        .length;
     final skillBinding = SkillsBinding.fromExtras(
       scopeId == null
           ? const {}
@@ -469,6 +478,44 @@ class _LearningAndClearSectionState extends State<_LearningAndClearSection> {
             trailing: selectionTrailing(
               enabledWorldBookCount,
               worldBookProvider.books.length,
+            ),
+          ),
+        ],
+        if (regexLibrary.rules.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          // 2026-12-11：正则库排在世界书下面、本地工具上面，交互照世界书那套。
+          ToolsSheetRow(
+            key: const ValueKey('bottom-tools-regex-library'),
+            icon: Lucide.FileCode,
+            label: '正则库',
+            onTap: () async {
+              Haptics.light();
+              final scoped =
+                  _assistant()?.allowConversationPromptInjection == true;
+              final scopeId = await _promptScopeId();
+              if (!context.mounted || (scoped && scopeId == null)) return;
+              await showRegexConversationSheet(
+                context,
+                assistantId: widget.assistantId,
+                conversationId: scopeId,
+              );
+            },
+            onLongPress: () {
+              Haptics.light();
+              final rootNav = Navigator.of(context, rootNavigator: true);
+              Navigator.of(context).maybePop();
+              Future.microtask(() {
+                if (!rootNav.mounted) return;
+                rootNav.push(
+                  MaterialPageRoute(
+                    builder: (_) => const RegexLibraryPage(),
+                  ),
+                );
+              });
+            },
+            trailing: selectionTrailing(
+              enabledRegexCount,
+              regexLibrary.rules.length,
             ),
           ),
         ],

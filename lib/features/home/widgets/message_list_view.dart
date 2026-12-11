@@ -27,6 +27,8 @@ import '../../../core/providers/settings_provider.dart'
 import '../../../core/models/message_part.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
+import '../../../core/services/chat/chat_service.dart';
 import '../../../core/providers/regex_library_provider.dart';
 import '../../../core/services/regex_library_snapshot.dart';
 import '../../../utils/assistant_regex.dart';
@@ -974,6 +976,7 @@ class _MessageListViewState extends State<MessageListView> {
       scope: message.role == 'user'
           ? AssistantRegexScope.user
           : AssistantRegexScope.assistant,
+      conversationId: message.conversationId,
     );
     final timeline = _estimateTimelineExtent(
       message: message,
@@ -1114,12 +1117,16 @@ class _MessageListViewState extends State<MessageListView> {
       contentSplitOffsets: contentSplitOffsets,
       reasoningCountAtSplit: reasoningCountAtSplit,
       toolCountAtSplit: toolCountAtSplit,
-      transformText: _estimateVisualTransform,
+      transformText: (text) => _estimateVisualTransform(
+        text,
+        conversationId: message.conversationId,
+      ),
       transformProtectedText: (text) => applyAssistantRegexesProtected(
         text,
         assistant: widget.assistant,
         scope: AssistantRegexScope.assistant,
         target: AssistantRegexTransformTarget.visual,
+        activeLibraryRuleIds: _regexScopeFor(message.conversationId),
       ),
       partsArrivalOrdered: message.isStreaming,
       inlineThinkingExpanded: !settings.collapseThinking,
@@ -1277,9 +1284,20 @@ class _MessageListViewState extends State<MessageListView> {
     return extent;
   }
 
+  /// 本对话对正则库的勾选范围；null = 跟随助手。
+  Set<String>? _regexScopeFor(String? conversationId) {
+    if (conversationId == null) return null;
+    final chat = context.read<ChatService>();
+    return conversationActiveLibraryRuleIds(
+      chat.getConversation(conversationId)?.extras,
+      widget.assistant,
+    );
+  }
+
   String _estimateVisualTransform(
     String text, {
     AssistantRegexScope scope = AssistantRegexScope.assistant,
+    String? conversationId,
   }) {
     // 与渲染保持一致：代码区间不参与视觉正则。
     return applyAssistantRegexesProtected(
@@ -1287,6 +1305,7 @@ class _MessageListViewState extends State<MessageListView> {
       assistant: widget.assistant,
       scope: scope,
       target: AssistantRegexTransformTarget.visual,
+      activeLibraryRuleIds: _regexScopeFor(conversationId),
     ).text;
   }
 

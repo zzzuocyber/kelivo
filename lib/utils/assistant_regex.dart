@@ -33,13 +33,21 @@ bool assistantHasRegexRules(Assistant? assistant) {
 /// 引用到的库规则的内容签名，用于缓存失效判断。
 ///
 /// 库规则是共享的，库里改一个字，引用它的助手渲染缓存必须跟着失效。
-String assistantRegexLibrarySignature(Assistant? assistant) {
+/// [activeLibraryRuleIds] 非空时表示本对话只让这些库规则生效（对话级开关），
+/// 它变了同样要算进签名，否则关掉开关后画面不会重绘。
+String assistantRegexLibrarySignature(
+  Assistant? assistant, {
+  Set<String>? activeLibraryRuleIds,
+}) {
   final refs = assistant?.regexLibraryRefs ?? const <String>[];
   if (refs.isEmpty) return '';
   final buffer = StringBuffer();
   for (final id in refs) {
-    final rule = RegexLibrarySnapshot.byId[id];
     buffer.write(id);
+    if (activeLibraryRuleIds != null) {
+      buffer.write(activeLibraryRuleIds.contains(id) ? ':on' : ':off');
+    }
+    final rule = RegexLibrarySnapshot.byId[id];
     if (rule == null) {
       buffer.write(':missing;');
       continue;
@@ -67,6 +75,7 @@ String applyAssistantRegexes(
   required Assistant? assistant,
   required AssistantRegexScope scope,
   required AssistantRegexTransformTarget target,
+  Set<String>? activeLibraryRuleIds,
 }) {
   if (input.isEmpty) return input;
   if (assistant == null) return input;
@@ -75,7 +84,12 @@ String applyAssistantRegexes(
   }
 
   var out = input;
-  for (final (regex, replacement) in _activeRules(assistant, scope, target)) {
+  for (final (regex, replacement) in _activeRules(
+    assistant,
+    scope,
+    target,
+    activeLibraryRuleIds,
+  )) {
     out = out.replaceAllMapped(
       regex,
       (match) => _expandReplacement(replacement, match),
@@ -89,6 +103,7 @@ ProtectedText applyAssistantRegexesProtected(
   required Assistant? assistant,
   required AssistantRegexScope scope,
   required AssistantRegexTransformTarget target,
+  Set<String>? activeLibraryRuleIds,
 }) {
   if (input.text.isEmpty || assistant == null) return input;
   if (assistant.regexRules.isEmpty && assistant.regexLibraryRefs.isEmpty) {
@@ -97,7 +112,12 @@ ProtectedText applyAssistantRegexesProtected(
   var out = target == AssistantRegexTransformTarget.visual
       ? withMarkdownCodeProtection(input)
       : input;
-  for (final (regex, replacement) in _activeRules(assistant, scope, target)) {
+  for (final (regex, replacement) in _activeRules(
+    assistant,
+    scope,
+    target,
+    activeLibraryRuleIds,
+  )) {
     out = out.replaceAllMapped(
       regex,
       (match) => _expandReplacement(replacement, match),
@@ -110,10 +130,14 @@ Iterable<(RegExp, String)> _activeRules(
   Assistant assistant,
   AssistantRegexScope scope,
   AssistantRegexTransformTarget target,
+  Set<String>? activeLibraryRuleIds,
 ) sync* {
   // 先跑正则库里引用的规则（按助手里排好的顺序），再跑助手本地的。
+  // 对话级开关只筛库规则：助手本地规则不归正则库面板管。
   final rules = <AssistantRegex>[
-    ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs),
+    ...RegexLibrarySnapshot.resolve(assistant.regexLibraryRefs).where(
+      (rule) => activeLibraryRuleIds == null || activeLibraryRuleIds.contains(rule.id),
+    ),
     ...assistant.regexRules,
   ];
   for (final rule in rules) {

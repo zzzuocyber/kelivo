@@ -33,6 +33,7 @@ import 'package:Kelivo/shared/text_input/message_editing_controller.dart';
 import '../../chat/controllers/quote_editing_controller.dart';
 import '../../chat/widgets/quote_interaction_scope.dart';
 import '../../../core/models/quote_ref.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/inner_voice.dart';
 import '../../../core/services/chat/conversation_color_mode.dart';
@@ -243,11 +244,18 @@ class _HomePageState extends State<HomePage>
 
   ConversationFindService _findService() {
     final settings = context.read<SettingsProvider>();
-    final id = _controller.currentConversation?.assistantId;
+    final conversation = _controller.currentConversation;
+    final id = conversation?.assistantId;
+    final assistant = id == null
+        ? null
+        : context.read<AssistantProvider>().getById(id);
     return ConversationFindService(
-      assistant: id == null
-          ? null
-          : context.read<AssistantProvider>().getById(id),
+      assistant: assistant,
+      // 搜索高亮要和气泡里看到的一致：对话关掉的正则，搜索也不该套用。
+      activeLibraryRuleIds: conversationActiveLibraryRuleIds(
+        context.read<ChatService>().getConversation(conversation?.id)?.extras,
+        assistant,
+      ),
       userMarkdown: settings.enableUserMarkdown,
       assistantMarkdown: settings.enableAssistantMarkdown,
       splitAssistantParagraphs: settings.assistantBubbleSplitParagraphs,

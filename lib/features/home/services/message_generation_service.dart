@@ -37,6 +37,7 @@ import '../../../core/services/api/providers/openai/responses_history.dart';
 import '../../../core/services/api/reasoning/reasoning_dialects.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/providers/workspace_provider.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
 import '../../../l10n/app_localizations.dart';
@@ -278,6 +279,10 @@ class MessageGenerationService {
           assistant: assistant,
           scope: AssistantRegexScope.assistant,
           target: AssistantRegexTransformTarget.send,
+          activeLibraryRuleIds: conversationActiveLibraryRuleIds(
+            chatService.getConversation(conversationId)?.extras,
+            assistant,
+          ),
         );
       }
     }
@@ -1067,7 +1072,10 @@ class MessageGenerationService {
     final uiContext = _uiContext(input);
     final parts = await MessageGenerationService.buildPersistedUserMessageParts(
       input,
-      assistant: assistant,
+      assistant: assistantScopedToConversation(
+        assistant,
+        chatService.getConversation(conversationId)?.extras,
+      ),
     );
     return chatService.addMessage(
       conversationId: conversationId,
@@ -1091,7 +1099,10 @@ class MessageGenerationService {
     final uiContext = _uiContext(input);
     final userParts = await buildPersistedUserMessageParts(
       input,
-      assistant: assistant,
+      assistant: assistantScopedToConversation(
+        assistant,
+        chatService.getConversation(conversationId)?.extras,
+      ),
     );
     if (chatService.isTemporaryConversation(conversationId)) {
       final userMessage = await chatService.addMessage(

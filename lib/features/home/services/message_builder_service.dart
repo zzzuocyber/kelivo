@@ -1521,6 +1521,10 @@ class MessageBuilderService {
         assistant: assistant,
         scope: AssistantRegexScope.user,
         target: AssistantRegexTransformTarget.send,
+        activeLibraryRuleIds: conversationActiveLibraryRuleIds(
+          conversation?.extras,
+          assistant,
+        ),
       );
 
       // Attachments travel via internalMediaPathsKey / lastUserImagePaths —
