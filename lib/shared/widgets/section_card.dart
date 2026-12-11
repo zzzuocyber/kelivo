@@ -34,6 +34,7 @@ class SectionCard extends StatelessWidget {
     this.child,
     this.padding,
     this.radius,
+    this.backgroundColor,
     this.borderSide,
     this.color,
     this.variant = SectionCardVariant.standard,
@@ -49,6 +50,7 @@ class SectionCard extends StatelessWidget {
   final Widget? child;
   final EdgeInsetsGeometry? padding;
   final double? radius;
+  final Color? backgroundColor;
   final BorderSide? borderSide;
 
   /// Fill override. Callers that need a card to stand out from the theme's
@@ -91,7 +93,7 @@ class SectionCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: color ?? colors.surfaceCard,
+        color: color ?? backgroundColor ?? colors.surfaceCard,
         borderRadius: BorderRadius.circular(resolvedRadius),
         border: Border.fromBorderSide(
           borderSide ?? BorderSide(color: borderColor, width: 0.6),

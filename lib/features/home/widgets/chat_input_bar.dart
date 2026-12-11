@@ -1,4 +1,5 @@
 import '../../subagent/subagent_composer.dart';
+import '../../chat/widgets/chat_surface.dart';
 import '../../../core/models/compression_config.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../chat/widgets/compression_notice_banner.dart';
@@ -5912,14 +5913,17 @@ class _QueuedInputBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final wallpaper = chatWallpaperCardColors(context, floating: true);
     final preview = previewText?.trim();
     final hasPreview = preview != null && preview.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark
-            ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
-            : theme.colorScheme.surface.withValues(alpha: 0.84),
+        color:
+            wallpaper?.fill ??
+            (isDark
+                ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
+                : theme.colorScheme.surface.withValues(alpha: 0.84)),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: theme.colorScheme.outline.withValues(alpha: 0.16),
@@ -5939,7 +5943,7 @@ class _QueuedInputBanner extends StatelessWidget {
               size: 16,
               color: paused
                   ? context.appColors.warning
-                  : theme.colorScheme.primary,
+                  : (wallpaper?.accent ?? theme.colorScheme.primary),
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
@@ -5963,7 +5967,9 @@ class _QueuedInputBanner extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color:
+                              wallpaper?.foreground ??
+                              theme.colorScheme.onSurfaceVariant,
                           fontSize: 12.5,
                         ),
                       ),
@@ -5976,9 +5982,9 @@ class _QueuedInputBanner extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.72,
-                      ),
+                      color:
+                          wallpaper?.foreground ??
+                          theme.colorScheme.onSurface.withValues(alpha: 0.72),
                       height: 1.3,
                     ),
                   ),
@@ -5998,7 +6004,7 @@ class _QueuedInputBanner extends StatelessWidget {
             child: Text(
               cancelLabel,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.primary,
+                color: wallpaper?.accent ?? theme.colorScheme.primary,
                 fontWeight: AppFontWeights.semibold,
               ),
             ),
