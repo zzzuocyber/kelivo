@@ -3144,8 +3144,7 @@ class ChatService extends ChangeNotifier {
         };
         uris.forEach(add);
       }
-      for (final event
-          in toolEvents[message.id] ?? const <Map<String, dynamic>>[]) {
+      for (final event in message.events) {
         storageToolAttachmentUris(event, root, id).forEach(add);
       }
     }

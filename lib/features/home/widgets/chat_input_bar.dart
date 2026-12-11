@@ -5349,7 +5349,7 @@ class _ChatInputBarState extends State<ChatInputBar>
               onTap:
                   _composerLocked ||
                       widget.loading ||
-                      asr.isActive
+                      (asr?.isActive ?? false)
                   ? null
                   : showVoiceInput
                   ? () => unawaited(
