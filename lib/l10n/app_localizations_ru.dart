@@ -6694,6 +6694,31 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get ttsServicesVolcengineApiKeyLabel => 'API-ключ Doubao Speech';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': 'Туаньцзы',
+      'xiaotian': 'Сяотянь',
+      'yunzhou': 'Юньчжоу',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': 'Сяохэ',
+      'other': 'Другой',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      'Введите базовый URL-адрес HTTP или HTTPS без учётных данных и фрагмента.';
+
+  @override
+  String get ttsServicesVoiceIdInvalid =>
+      'Введите допустимый ID голоса для выбранной модели.';
+
+  @override
   String get ttsServicesFieldVoiceIdLabel => 'ID голоса';
 
   @override

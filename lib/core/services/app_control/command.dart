@@ -706,7 +706,9 @@ final commandSpecs = [
     },
     actions: 'list show add set remove select enable disable',
     help:
-        'Speech output types: openai_compatible, openai_realtime, deepseek, gemini, azure, minimax, qwen, qwen_audio, groq, xai, elevenlabs, mimo, step, fish_audio.',
+        'Speech output types: openai_compatible, openai_realtime, deepseek, volcengine, gemini, azure, minimax, qwen, qwen_audio, groq, xai, elevenlabs, mimo, step, fish_audio. '
+        'Volcengine uses a Doubao Speech API key. Choose --model doubao-seed-tts-3.0 (default) or doubao-seed-tts-2.0. '
+        'Changing versions resets the default base URL and voice. Custom base URLs are retained. Use --voice for a matching voice ID.',
   ),
   ..._resource(
     'voice input',

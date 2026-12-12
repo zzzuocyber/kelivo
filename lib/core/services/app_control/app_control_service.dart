@@ -351,6 +351,11 @@ class AppControlService {
         'enabled': action == 'enable',
       if (adding && isModels) 'name': target,
     };
+    if (object == 'voice' &&
+        (adding || action == 'set') &&
+        (old?.fields['type'] ?? changes['type']) == 'volcengine') {
+      _prepareVolcengineVoice(changes, old);
+    }
     if (changes.containsKey('name') &&
         (changes['name'] is! String ||
             (changes['name'] as String).trim().isEmpty)) {

@@ -6418,6 +6418,30 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get ttsServicesVolcengineApiKeyLabel => 'Doubao 음성 API 키';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': '투안쯔',
+      'xiaotian': '샤오티안',
+      'yunzhou': '윈저우',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': '샤오허',
+      'other': '사용자 지정',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      '사용자 인증 정보나 # 프래그먼트가 없는 HTTP 또는 HTTPS 기본 URL을 입력하세요.';
+
+  @override
+  String get ttsServicesVoiceIdInvalid => '선택한 모델에 유효한 음성 ID를 입력하세요.';
+
+  @override
   String get ttsServicesFieldVoiceIdLabel => '음성 ID';
 
   @override

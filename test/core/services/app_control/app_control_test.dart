@@ -38,6 +38,7 @@ import 'package:Kelivo/core/services/app_control/app_control_service.dart';
 import 'package:Kelivo/core/services/app_control/command.dart';
 import 'package:Kelivo/core/services/app_control/transcript.dart';
 import 'package:Kelivo/core/services/conversation_tool_permissions.dart';
+import 'package:Kelivo/core/services/tts/network_tts.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
@@ -340,6 +341,41 @@ void main() {
       expect(token.listenerCount, 0);
     },
   );
+  test('Volcengine voice switches versions with approval and undo', () async {
+    final added = await run(
+      'voice add --type volcengine --name Reader --model doubao-seed-tts-2.0 '
+      '--api-key secret-speech-key --voice custom-id',
+    );
+    expect(data(added)['status'], 'done');
+    VolcengineTtsOptions current() =>
+        settings.ttsServices.single as VolcengineTtsOptions;
+    final original = current().toJson();
+    expect(current().baseUrl, VolcengineTtsModel.v2.baseUrl);
+    expect(current().voiceId, 'custom-id');
+    final shown = await run('voice show Reader');
+    for (final result in [added, shown]) {
+      expect(result.content, isNot(contains('secret-speech-key')));
+      expect(jsonEncode(result.metadata), isNot(contains('secret-speech-key')));
+    }
+    for (final flag in ['--model invalid', '--voice ..']) {
+      expect(data(await run('voice set Reader $flag'))['status'], 'error');
+      expect(current().toJson(), original);
+    }
+    const change = 'voice set Reader --model doubao-seed-tts-3.0';
+    final pending = run(change);
+    await pumpEventQueue(times: 100);
+    final approval = approvals.pendingRequests.single;
+    expect(approval.arguments['effects'], contains('endpoint'));
+    approvals.deny(approval.toolCallId, conversationId: 'chat');
+    expect(data(await pending)['status'], 'denied');
+    expect(current().toJson(), original);
+    final changed = await run(change, full: true);
+    expect(current().baseUrl, VolcengineTtsModel.v3.baseUrl);
+    expect(current().voiceId, VolcengineTtsModel.v3.defaultVoiceId);
+    await undo(changed);
+    expect(current().toJson(), original);
+  });
+
   test(
     'assistant, prompt, injection, tag, model and service settings round-trip',
     () async {

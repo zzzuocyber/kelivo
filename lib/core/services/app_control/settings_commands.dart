@@ -167,6 +167,31 @@ extension _SettingsCommands on AppControlService {
     );
   }
 
+  // Include version-dependent changes in endpoint approval and undo.
+  void _prepareVolcengineVoice(Fields changes, ControlRecord? old) {
+    final previous = VolcengineTtsModel.byId(old?.fields['model']);
+    final model = changes.containsKey('model')
+        ? VolcengineTtsModel.byId(changes['model'])
+        : previous ?? VolcengineTtsModel.v3;
+    if (model == null) {
+      throw const ControlError(
+        'Choose doubao-seed-tts-3.0 or doubao-seed-tts-2.0.',
+      );
+    }
+    if (previous != model) {
+      if (previous == null ||
+          previous.usesDefaultBaseUrl(old!.fields['base-url'])) {
+        changes.putIfAbsent('base-url', () => model.baseUrl);
+      }
+      changes.putIfAbsent('voice', () => model.defaultVoiceId);
+    }
+    if (changes.containsKey('voice') && !model.acceptsVoice(changes['voice'])) {
+      throw const ControlError(
+        'Supply a valid --voice for the selected model.',
+      );
+    }
+  }
+
   ControlResource _networkService(String object) {
     final search = object == 'search', asr = object == 'voice input';
     Iterable<Fields> all() => search

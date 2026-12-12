@@ -3259,6 +3259,10 @@
   "ttsServicesFieldModelLabel": "Model",
   "ttsServicesFieldVoiceLabel": "Voice",
   "ttsServicesDeepSeekVoice": "{voiceId, select, stella{Stella (female)} tide{Tide (male)} other{{voiceId}}}",
+  "ttsServicesVolcengineApiKeyLabel": "Doubao Speech API Key",
+  "ttsServicesVolcengineVoice": "{voice, select, tuanzi{Tuanzi} xiaotian{Xiaotian} yunzhou{Yunzhou} marcus{Marcus} vivi{Vivi} xiaohe{Xiaohe} other{Custom}}",
+  "ttsServicesBaseUrlInvalid": "Enter an HTTP or HTTPS base URL without credentials or a fragment.",
+  "ttsServicesVoiceIdInvalid": "Enter a valid voice ID for the selected model.",
   "ttsServicesFieldVoiceIdLabel": "Voice ID",
   "ttsServicesFieldEmotionLabel": "Emotion",
   "ttsServicesFieldSpeedLabel": "Speed",
@@ -14908,6 +14912,23 @@
         "type": "String"
       }
     }
+  },
+  "@ttsServicesVolcengineApiKeyLabel": {
+    "description": "Label for the API key field in the mobile and desktop Volcengine text-to-speech editor. Doubao Speech is the specific speech service the key must authorize."
+  },
+  "@ttsServicesVolcengineVoice": {
+    "description": "Voice selector in the mobile and desktop Volcengine text-to-speech editor. The voice placeholder is the preset name key. Preserve all select keys, transliterate the Chinese voice names as appropriate, and use the other branch for entering a custom voice ID.",
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      }
+    }
+  },
+  "@ttsServicesBaseUrlInvalid": {
+    "description": "Error shown when the API base URL in the text-to-speech editor is invalid. Credentials are embedded username or password information, and a fragment is the part after a hash sign."
+  },
+  "@ttsServicesVoiceIdInvalid": {
+    "description": "Validation error for an empty, invalid or incompatible custom voice identifier in the text-to-speech editor."
   },
   "@ttsServicesFieldVoiceIdLabel": {
     "description": "Label for the voice ID field, used for providers like MiniMax, xAI and ElevenLabs."

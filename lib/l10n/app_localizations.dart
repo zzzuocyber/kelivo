@@ -11910,6 +11910,30 @@ abstract class AppLocalizations {
   /// **'{voiceId, select, stella{Stella (female)} tide{Tide (male)} other{{voiceId}}}'**
   String ttsServicesDeepSeekVoice(String voiceId);
 
+  /// Label for the API key field in the mobile and desktop Volcengine text-to-speech editor. Doubao Speech is the specific speech service the key must authorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubao Speech API Key'**
+  String get ttsServicesVolcengineApiKeyLabel;
+
+  /// Voice selector in the mobile and desktop Volcengine text-to-speech editor. The voice placeholder is the preset name key. Preserve all select keys, transliterate the Chinese voice names as appropriate, and use the other branch for entering a custom voice ID.
+  ///
+  /// In en, this message translates to:
+  /// **'{voice, select, tuanzi{Tuanzi} xiaotian{Xiaotian} yunzhou{Yunzhou} marcus{Marcus} vivi{Vivi} xiaohe{Xiaohe} other{Custom}}'**
+  String ttsServicesVolcengineVoice(String voice);
+
+  /// Error shown when the API base URL in the text-to-speech editor is invalid. Credentials are embedded username or password information, and a fragment is the part after a hash sign.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP or HTTPS base URL without credentials or a fragment.'**
+  String get ttsServicesBaseUrlInvalid;
+
+  /// Validation error for an empty, invalid or incompatible custom voice identifier in the text-to-speech editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid voice ID for the selected model.'**
+  String get ttsServicesVoiceIdInvalid;
+
   /// Label for the voice ID field, used for providers like MiniMax, xAI and ElevenLabs.
   ///
   /// In en, this message translates to:
