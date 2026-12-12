@@ -30,7 +30,9 @@ import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/services/memory/memory_pipeline.dart';
+import '../../../core/services/memory/memory_prompts.dart';
 import '../../../core/services/memory/memory_trace.dart';
+import '../../../core/utils/token_estimator.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../chat/widgets/chat_message_widget.dart' show ToolUIPart;
 import '../services/context_usage_service.dart';
@@ -1476,13 +1478,24 @@ class HomeViewModel extends ChangeNotifier {
         )).withOverrides(
           CompressionConfig.conversationValues(options.settingsOverrides),
         );
+    // The serialized time suffix has a fixed size for each format. Reserve
+    // it once per eligible copy, including both JSON-escaped newlines.
+    final referenceTime = DateTime.now();
+    final timeTagTokens = assistant?.appendCurrentTimeToUserMessage == true
+        ? estimateTokens(
+            r'\n\n' +
+                MemoryPrompts.formatCurrentTimeTag(
+                  referenceTime,
+                  useIso8601: assistant!.useIso8601TimeFormat,
+                ),
+          )
+        : 0;
     if (options.native) {
       final provider = chatModel.providerKey;
       final model = chatModel.modelId;
       if (provider == null || model == null) throw StateError('no_model');
       final config =
           activeGeneration?.config ?? settings.getProviderConfig(provider);
-      final referenceTime = DateTime.now();
       Future<ContextAssemblyPreview> prepare(CompressionSelection selection) =>
           _messageGenerationService.previewContextAssembly(
             conversationId: conversationId,
@@ -1503,6 +1516,7 @@ class HomeViewModel extends ChangeNotifier {
         options: options,
         codex: config.oauthProvider == OAuthProvider.chatgpt,
         carryBudgetTokens: carryBudgetTokens,
+        carryTimeTagTokens: timeTagTokens,
         prepareNative: (selection) async {
           final prepared = await prepare(selection);
           return ChatApiService.prepareNativeCompactionBody(
@@ -1575,9 +1589,6 @@ class HomeViewModel extends ChangeNotifier {
           ).firstWhere((t) => t.id == preferences.templateId)
         : await library.template(preferences.templateId, locale: locale);
     final reasoning = settings.compressGenerationReasoningFor(assistant);
-    // Revalidate live instructions after generation without treating passage of
-    // time in prompt placeholders as a user edit.
-    final referenceTime = DateTime.now();
 
     final spec = ModelSpecResolver.instance.spec(config, modelId);
     CompressionGenerate generate(ReasoningRequest choice) =>
@@ -1605,6 +1616,7 @@ class HomeViewModel extends ChangeNotifier {
     return CompressionRequest(
       options: options,
       carryBudgetTokens: carryBudgetTokens,
+      carryTimeTagTokens: timeTagTokens,
       canUseUserProfile: canUseUserProfile,
       carryProviderKind: chatModel.providerKey == null
           ? ProviderKind.openai

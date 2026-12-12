@@ -1121,6 +1121,33 @@ class MessageBuilderService {
     return false;
   }
 
+  // Carried copies bypass ordinary prompts. Add only the time, after any
+  // profile filtering, and keep the separate Responses input in sync.
+  void _appendCarriedTime(
+    Map<String, dynamic> message,
+    DateTime timestamp,
+    Assistant assistant,
+  ) {
+    final text = message['content'] as String;
+    if (MemoryPrompts.hasTimeTag(text)) return;
+    final tag = MemoryPrompts.formatCurrentTimeTag(
+      timestamp,
+      useIso8601: assistant.useIso8601TimeFormat,
+    );
+    final suffix = '\n\n$tag';
+    final content = '$text$suffix';
+    message['content'] = content;
+    message[multimodalInternalLiteralTextKey] = content;
+    ContextSegmentTags.append(
+      message,
+      source: ContextSource.chatHistory,
+      length: suffix.length,
+    );
+    if (message[carriedWireKey] case final Map<String, dynamic> wire) {
+      message[carriedWireKey] = appendCarriedWireSuffix(wire, suffix);
+    }
+  }
+
   /// Process user messages in apiMessages: prefer frozen `promptContent`, else
   /// assemble (docs/OCR → memory prefix → template → time) and freeze (§8).
   ///
@@ -1298,9 +1325,25 @@ class MessageBuilderService {
     // block and stripped off their message.
     final snapshotRevisionIds = <String>{};
     final workspaceAttachmentPrompts = <int, String>{};
+    late final carriedTimes = {
+      for (final m in sourceMessages ?? const <ChatMessage>[])
+        if (m.id.startsWith(carriedPrefix) &&
+            m.timestamp != unknownCarriedTimestamp &&
+            !m.providerArtifactSnapshot.containsKey(carriedFrozenInputKey))
+          m.id: m.timestamp,
+    };
 
     for (int i = 0; i < apiMessages.length; i++) {
-      if (!isPersistedUserMessage(apiMessages[i])) continue;
+      if (!isPersistedUserMessage(apiMessages[i])) {
+        final message = apiMessages[i];
+        if (assistant?.appendCurrentTimeToUserMessage == true &&
+            message['role'] == 'user' &&
+            message[carriedTextOnlyKey] == true) {
+          final time = carriedTimes[message[imageContextOwnerKey]];
+          if (time != null) _appendCarriedTime(message, time, assistant!);
+        }
+        continue;
+      }
       final revisionId = (apiMessages[i][internalRevisionIdKey] ?? '')
           .toString()
           .trim();
