@@ -41,8 +41,9 @@ final class AttachmentFileLock {
       <
         Object,
         ({
-          AttachmentReferenceReader? Function() capture,
-          bool Function() active,
+          AttachmentReferenceReader? Function()? capture,
+          bool Function()? active,
+          Iterable<String> Function()? sessionIds,
         })
       >{};
 
@@ -52,11 +53,16 @@ final class AttachmentFileLock {
     Object owner, {
     AttachmentReferenceReader? Function()? capture,
     Map<String, Map<String, String>> Function()? references,
-    required bool Function() active,
+    bool Function()? active,
+    Iterable<String> Function()? sessionIds,
   }) {
-    final AttachmentReferenceReader? Function() reader =
-        capture ?? (references == null ? () => null : () => references);
-    _transientOwners[owner] = (capture: reader, active: active);
+    final AttachmentReferenceReader? Function()? reader =
+        capture ?? (references == null ? null : () => references);
+    _transientOwners[owner] = (
+      capture: reader,
+      active: active,
+      sessionIds: sessionIds,
+    );
     notifyTransientChanged();
   }
 
@@ -69,11 +75,17 @@ final class AttachmentFileLock {
   }
 
   static bool get hasActiveTransientGeneration =>
-      _transientOwners.values.any((owner) => owner.active());
+      _transientOwners.values.any((owner) => owner.active?.call() ?? false);
+
+  /// Memory-only chats and live terminals own their whole session directory,
+  /// including files that have never been linked in a message.
+  static Set<String> get liveSessionIds => {
+    for (final owner in _transientOwners.values) ...?owner.sessionIds?.call(),
+  };
 
   static TransientAttachmentSnapshot captureTransient() =>
       TransientAttachmentSnapshot._([
-        for (final owner in _transientOwners.values) ?owner.capture(),
+        for (final owner in _transientOwners.values) ?owner.capture?.call(),
       ], hasActiveTransientGeneration);
 
   static Future<Map<String, Map<String, String>>>
