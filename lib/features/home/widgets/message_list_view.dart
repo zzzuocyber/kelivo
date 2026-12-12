@@ -2087,13 +2087,6 @@ class _MessageListViewState extends State<MessageListView> {
 
               final userScrollAwareList = Listener(
                 onPointerDown: (event) {
-                  // Keep copy shortcuts on a focused text selection when the
-                  // second click of a double-click reaches the list.
-                  if (_isDesktopPlatform &&
-                      !_keyboardFocusNode.hasFocus &&
-                      !GenUiControlPointer.contains(event)) {
-                    _keyboardFocusNode.requestFocus();
-                  }
                   if (event.buttons != 0 &&
                       event.buttons != kSecondaryMouseButton) {
                     _pointerDragInProgress = true;
@@ -2109,12 +2102,7 @@ class _MessageListViewState extends State<MessageListView> {
                     _schedulePointerScrollActivityCheck();
                   }
                 },
-                child: Focus(
-                  key: const ValueKey('timeline-keyboard-scroll-region'),
-                  focusNode: _keyboardFocusNode,
-                  onKeyEvent: _handleTimelineKeyEvent,
-                  child: historyList,
-                ),
+                child: _buildKeyboardScrollRegion(historyList),
               );
 
               return Stack(
@@ -2142,21 +2130,71 @@ class _MessageListViewState extends State<MessageListView> {
     );
   }
 
+  Widget _buildKeyboardScrollRegion(Widget child) {
+    final region = Focus(
+      key: const ValueKey('timeline-keyboard-scroll-region'),
+      focusNode: _keyboardFocusNode,
+      onKeyEvent: _handleTimelineKeyEvent,
+      child: child,
+    );
+    if (!_isDesktopPlatform) return region;
+
+    // The list's focus node sits above its scrollable. Let Flutter's
+    // ScrollAction use the same controller when the list itself has focus.
+    return PrimaryScrollController(
+      controller: widget.scrollController,
+      child: TapRegion(
+        // Run after the composer's outside tap. Don't take focus back from
+        // text selection on the second click of a double-click.
+        onTapInside: (event) {
+          if (!_keyboardFocusNode.hasFocus &&
+              !GenUiControlPointer.contains(event)) {
+            _keyboardFocusNode.requestFocus();
+          }
+        },
+        child: region,
+      ),
+    );
+  }
+
   KeyEventResult _handleTimelineKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    final paging =
+        key == LogicalKeyboardKey.pageUp || key == LogicalKeyboardKey.pageDown;
     if (key != LogicalKeyboardKey.arrowUp &&
         key != LogicalKeyboardKey.arrowDown &&
-        key != LogicalKeyboardKey.pageUp &&
-        key != LogicalKeyboardKey.pageDown &&
+        !paging &&
         key != LogicalKeyboardKey.home &&
         key != LogicalKeyboardKey.end) {
       return KeyEventResult.ignored;
     }
+    if (paging &&
+        _isDesktopPlatform &&
+        !node.hasPrimaryFocus &&
+        event is KeyDownEvent &&
+        SingleActivator(key).accepts(event, HardwareKeyboard.instance)) {
+      _rememberListFocusForPaging();
+    }
     widget.onUserScrollIntent?.call();
     return KeyEventResult.ignored;
+  }
+
+  void _rememberListFocusForPaging() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null || !_isSelectionFocus(focus)) return;
+    if (Scrollable.maybeOf(focus.context!)?.widget.controller !=
+        widget.scrollController) {
+      return;
+    }
+
+    // Flutter records focus history immediately but applies the last request
+    // in a microtask. Keep the reply's Shift-click anchor while it is mounted
+    // and return to the list instead of a card control when it is recycled.
+    _keyboardFocusNode.requestFocus();
+    focus.requestFocus();
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
@@ -2217,15 +2255,19 @@ class _MessageListViewState extends State<MessageListView> {
     return false;
   }
 
+  bool _isSelectionFocus(FocusNode focus) {
+    final selection = focus.context
+        ?.findAncestorStateOfType<SelectableRegionState>();
+    return selection?.widget.focusNode == focus;
+  }
+
   void _dismissKeyboardForScroll() {
     final scope = FocusScope.of(context, createDependency: false);
     if (!scope.hasFocus || scope.hasPrimaryFocus) return;
     final focus = FocusManager.instance.primaryFocus;
     if (focus == null) return;
     // Flutter's on-drag behavior also unfocuses selectable text, clearing it.
-    final selection = focus.context
-        ?.findAncestorStateOfType<SelectableRegionState>();
-    if (selection?.widget.focusNode != focus) focus.unfocus();
+    if (!_isSelectionFocus(focus)) focus.unfocus();
   }
 
   int _readDragRevision() => _dragRevision;
