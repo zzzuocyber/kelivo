@@ -2002,6 +2002,8 @@ String _defaultBaseUrl(NetworkTtsKind k) {
       return 'https://api.stepfun.com/v1';
     case NetworkTtsKind.fishAudio:
       return 'https://api.fish.audio';
+    case NetworkTtsKind.volcengine:
+      return VolcengineTtsModel.v3.baseUrl;
   }
 }
 
@@ -2034,6 +2036,8 @@ String _defaultModel(NetworkTtsKind k) {
       return 'stepaudio-2.5-tts';
     case NetworkTtsKind.fishAudio:
       return 's2.1-pro';
+    case NetworkTtsKind.volcengine:
+      return VolcengineTtsModel.v3.id;
   }
 }
 
@@ -2067,6 +2071,8 @@ String _defaultVoice(NetworkTtsKind k) {
       return 'cixingnansheng';
     case NetworkTtsKind.fishAudio:
       return '';
+    case NetworkTtsKind.volcengine:
+      return VolcengineTtsModel.v3.defaultVoiceId;
   }
 }
 
@@ -2097,6 +2103,7 @@ String _voiceLabelFor(NetworkTtsKind k, AppLocalizations l10n) {
     case NetworkTtsKind.step:
       return l10n.ttsServicesFieldVoiceLabel;
     case NetworkTtsKind.fishAudio:
+    case NetworkTtsKind.volcengine:
       return l10n.ttsServicesFieldVoiceIdLabel;
   }
 }
