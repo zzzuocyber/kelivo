@@ -271,6 +271,8 @@ class ChatActions {
     maxRequests: () =>
         contextProvider.read<SettingsProvider>().subagentMaxRequests,
     assistants: () => contextProvider.read<AssistantProvider>().assistants,
+    modelChoices: () =>
+        Delegation.modelChoices(contextProvider.read<SettingsProvider>()),
     modelFor: (a) {
       final route = messageGenerationService.getModelConfig(
         contextProvider.read<SettingsProvider>(),
@@ -3542,6 +3544,7 @@ class ChatActions {
                     call: toolCallId ?? const Uuid().v4(),
                     assistant: target!,
                     model: (providerKey: ctx.providerKey, modelId: ctx.modelId),
+                    offeredModels: ctx.delegationModels,
                     arguments: args,
                   );
                 } on FormatException catch (e) {

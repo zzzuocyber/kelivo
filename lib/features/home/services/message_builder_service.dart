@@ -2802,6 +2802,7 @@ class MessageBuilderService {
         reports.add({
           'title': c.title,
           'agent': data['agent'],
+          if (data['selectedModel'] != null) 'model': data['selectedModel'],
           // A saved nonterminal child with no live batch was interrupted.
           'status': data['conclusion'] == null
               ? SubagentStatus.interrupted.name

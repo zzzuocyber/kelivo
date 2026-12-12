@@ -19848,6 +19848,17 @@ String get mediaPricingTitle => '生成定价';
   String get subagentRounds => '单个任务的请求轮数上限';
 
   @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp => '主助手按你的要求从收藏里选';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    return '收藏的 $count 个';
+  }
+
+  @override
   String get subagentPlanning => '正在拆分任务';
 
   @override
@@ -39751,6 +39762,17 @@ String get mediaPricingTitle => '生成定价';
 
   @override
   String get subagentRounds => '单个任务的请求轮数上限';
+
+  @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp => '主助手按你的要求从收藏里选';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    return '收藏的 $count 个';
+  }
 
   @override
   String get subagentPlanning => '正在拆分任务';
@@ -59911,6 +59933,22 @@ String get mediaPricingTitle => '生成定價';
 
   @override
   String get subagentRounds => '每個子任務的模型請求次數';
+
+  @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp => '主助手會依你的要求從收藏中選擇';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '收藏的 $count 個',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get subagentPlanning => '正在拆分任務';

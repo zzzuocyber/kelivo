@@ -21653,6 +21653,26 @@ String get mediaPricingTitle => 'Стоимость генерации';
   String get subagentRounds => 'Запросов к модели на подзадачу';
 
   @override
+  String get subagentModelChoices => 'Доступные модели';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      'Основной ассистент может выбрать из ваших избранных по запросу.';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count избранных',
+      many: '$count избранных',
+      few: '$count избранные',
+      one: '$count избранная',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get subagentPlanning => 'Разделение задачи';
 
   @override
