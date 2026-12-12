@@ -18867,6 +18867,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 수를 초과하면 여러 요청으로 나뉘며 결과는 같은 그룹에 표시됩니다.';
 
   @override
+  String get creationGeminiCountHelp =>
+      'Gemini는 요청한 수와 다른 수의 이미지를 반환할 수 있습니다. 생성에서 총 개수를 선택하세요. Kelivo는 한 번에 하나의 이미지를 요청하고 결과를 그룹화합니다.';
+
+  @override
   String get creationReferenceLimit => '참조 이미지';
 
   @override

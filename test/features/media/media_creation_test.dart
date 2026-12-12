@@ -405,11 +405,12 @@ void main() {
         await media.preferences.flushPendingWrites();
       });
       const banana = 'gemini-nano-banana-2.1',
+          banana3 = 'nano-banana-3',
           lite = 'gemini-3.1-flash-lite-image';
       await tester.runAsync(() async {
         final google = ProviderConfig.defaultsFor('Gemini').copyWith(
           id: 'gemini-fixture',
-          models: [banana, lite],
+          models: [banana, banana3, lite],
           enabled: true,
           apiKey: 'fixture',
         );
@@ -426,7 +427,54 @@ void main() {
       await tap('Images and text');
       expect(media.parameters['thinkingLevel'], 'MEDIUM');
       expect(media.parameters['responseModalities'], 'mixed');
+      expect(find.text('8K'), findsNothing);
       await tester.runAsync(() async {
+        media.selectModel(
+          media.models.singleWhere((choice) => choice.spec.id == banana3),
+        );
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+      await tap('8K');
+      await tap('JPEG');
+      expect(media.parameters['size'], '8K');
+      expect(media.parameters['format'], 'jpeg');
+      await tap('Transparent');
+      expect(media.parameters['format'], 'png');
+      expect(find.text('JPEG'), findsNothing);
+      expect(find.text('Google Search'), findsOneWidget);
+      await tester.runAsync(() async {
+        media.setParameter(
+          'extra',
+          '{"generationConfig":{"imageConfig":{"background":"OPAQUE"}}}',
+        );
+        expect(media.imageFormatsFor(null), ['png', 'jpeg']);
+        final google = media.model!.provider;
+        await media.settings.setProviderConfig(
+          google.id,
+          google.copyWith(
+            modelOverrides: {
+              banana3: {
+                'media': {
+                  'transparent': false,
+                  'extra': {
+                    'generationConfig': {
+                      'imageConfig': {'background': 'TRANSPARENT'},
+                    },
+                  },
+                },
+              },
+            },
+          ),
+        );
+        expect(media.imageFormatsFor(null), ['png', 'jpeg']);
+        media.setParameter('extra', null);
+        expect(media.imageFormatsFor(null), ['png']);
+        media.setParameter(
+          'extra',
+          '{"generationConfig":{"imageConfig":{"background":null}}}',
+        );
+        expect(media.imageFormatsFor(null), ['png', 'jpeg']);
         media.selectModel(
           media.models.singleWhere((choice) => choice.spec.id == lite),
         );
@@ -434,6 +482,8 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(find.text('Google Search'), findsNothing);
+      expect(find.text('8K'), findsNothing);
+      expect(find.text('Transparent'), findsNothing);
       expect(find.text('Medium'), findsNothing);
       expect(media.parameters.containsKey('thinkingLevel'), isFalse);
       await tester.pumpWidget(const SizedBox.shrink());

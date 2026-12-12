@@ -19804,6 +19804,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Большие пакеты разбиваются на несколько запросов и объединяются в одну группу.';
 
   @override
+  String get creationGeminiCountHelp =>
+      'Gemini может вернуть не то количество изображений, которое было запрошено. Выберите общее количество в разделе «Создание». Kelivo запрашивает по одному изображению за раз и группирует результаты.';
+
+  @override
   String get creationReferenceLimit => 'Референсные изображения';
 
   @override

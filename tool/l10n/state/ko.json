@@ -5499,6 +5499,7 @@
   "creationModelUnknown": "3440c7b46ec73051865c5a0439feaf60be05953663c6deed653ff98b8d2ea155",
   "creationMaxPerRequest": "07a82c5e53f2387ad655ccdd6053cdd91d10bd7c44ca6fe0e2e7839c8b24d5b8",
   "creationMaxPerRequestHelp": "c6f45de3367378716c68489d0785f9b5344b0ad71b7c2f4cde75d76c1bd33f51",
+  "creationGeminiCountHelp": "34b0f5e3d3b216af0fc549e5486cd45c1285def5211d903f19fd9d32f472f6a6",
   "creationReferenceLimit": "8db5a5c3cd2bc5c230fe56a4a1d51c47ca178483579b40bf20e317d193b872af",
   "creationReferenceLimitHelp": "ee811e60744b5056cecf17ab3e08714a7845e1660dfa750afaa11b497576637b",
   "creationRatioHelp": "6d5830f88f67e74803d8bf5e56a3bdf85940e600a903994846cf289ac431b5a1",

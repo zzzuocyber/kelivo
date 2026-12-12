@@ -19444,6 +19444,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Larger batches are split into multiple requests and kept in one group.';
 
   @override
+  String get creationGeminiCountHelp =>
+      'Gemini may return a different number of images than requested. Choose the total in Creation. Kelivo requests one image at a time and groups the results.';
+
+  @override
   String get creationReferenceLimit => 'Reference images';
 
   @override

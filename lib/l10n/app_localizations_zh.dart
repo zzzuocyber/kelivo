@@ -18213,6 +18213,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
 
   @override
+  String get creationGeminiCountHelp =>
+      'Gemini 不保证按指定张数出图。可在「创作」页选择总张数，Kelivo 会逐张请求，结果放在同一组。';
+
+  @override
   String get creationReferenceLimit => '参考图';
 
   @override
@@ -38153,6 +38157,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
+
+  @override
+  String get creationGeminiCountHelp =>
+      'Gemini 不保证按指定张数出图。可在「创作」页选择总张数，Kelivo 会逐张请求，结果放在同一组。';
 
   @override
   String get creationReferenceLimit => '参考图';
@@ -58314,6 +58322,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超過此數量時會拆成多次請求，結果放在同一組。';
+
+  @override
+  String get creationGeminiCountHelp =>
+      'Gemini 不一定會依照指定張數產生圖片。可在「創作」頁選擇總張數，Kelivo 會逐張請求，並將結果放在同一組。';
 
   @override
   String get creationReferenceLimit => '參考圖';

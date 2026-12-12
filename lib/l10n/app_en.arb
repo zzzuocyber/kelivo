@@ -24975,6 +24975,10 @@
   "@creationMaxPerRequestHelp": {
     "description": "Explains automatic batching in the media model options editor."
   },
+  "creationGeminiCountHelp": "Gemini may return a different number of images than requested. Choose the total in Creation. Kelivo requests one image at a time and groups the results.",
+  "@creationGeminiCountHelp": {
+    "description": "Help below the fixed per-request image count in the model editor for Gemini generateContent. Creation is the app's image creation page, where users can still choose the total number of images."
+  },
   "creationReferenceLimit": "Reference images",
   "@creationReferenceLimit": {
     "description": "Model editor field for the maximum number of input images accepted by this model."

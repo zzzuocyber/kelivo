@@ -126,6 +126,7 @@ class MediaModelOverrides {
       protocolFrameRoles: base.protocolFrameRoles,
       fixedAspectRatio: base.fixedAspectRatio,
       configurableReferences: base.configurableReferences,
+      requestTimeout: base.requestTimeout,
       maxPerRequest: video
           ? 1
           : (maxPerRequest ?? base.maxPerRequest).clamp(
@@ -170,7 +171,11 @@ class MediaModelOverrides {
       maxCombinedInputsAndOutputs: base.maxCombinedInputsAndOutputs,
       sizes:
           sizes
-              ?.where((size) => size != 'custom' || base.sizes.contains(size))
+              ?.where(
+                (size) =>
+                    !const {'custom', '8K'}.contains(size) ||
+                    base.sizes.contains(size),
+              )
               .toList() ??
           base.sizes,
       imageSizePresets: base.imageSizePresets,

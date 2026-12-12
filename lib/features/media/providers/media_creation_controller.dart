@@ -18,7 +18,9 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/chat_api_helpers.dart'
     show apiModelId, customBody;
+import '../../../core/services/custom_request_merger.dart';
 import '../../../core/services/media/adapters/fal_media.dart';
+import '../../../core/services/media/adapters/gemini_images.dart';
 import '../../../core/services/media/adapters/openai_images.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
 import '../../../core/services/media/media_adapter_resolver.dart';
@@ -494,13 +496,41 @@ class MediaCreationController extends ChangeNotifier {
     required Map<String, dynamic>? extra,
   }) {
     final caps = choice.capabilities;
-    // These two scalar fields follow the same precedence as the outgoing request.
+    // Match the precedence of the outgoing request, including nested Gemini overrides.
+    final body = customBody(choice.provider, choice.spec.id);
+    final overrides = MediaAdapterResolver.overrides(
+      choice.provider,
+      choice.spec.id,
+    );
     final settings = {
       if (caps.supportsTransparent) 'background': draft['background'],
-      ...customBody(choice.provider, choice.spec.id),
-      ...MediaAdapterResolver.overrides(choice.provider, choice.spec.id).extra,
+      ...body,
+      ...overrides.extra,
       ...?extra,
     };
+    if (caps.formats.isNotEmpty &&
+        settings.containsKey('generationConfig') &&
+        const MediaAdapterResolver().resolve(
+              choice.provider,
+              MediaMode.image,
+              modelId: choice.spec.id,
+            )
+            is GeminiImagesAdapter) {
+      final merged = <String, dynamic>{
+        if (caps.supportsTransparent)
+          'generationConfig': {
+            'imageConfig': {'background': draft['background']},
+          },
+      };
+      CustomRequestMerger.applyBody(merged, body);
+      CustomRequestMerger.applyBody(
+        merged,
+        overrides.requestExtra(extra ?? const {}),
+      );
+      settings['background'] = GeminiImagesAdapter.imageBackground(
+        merged['generationConfig'],
+      );
+    }
     final choices = caps.formatsFor(
       editing: caps.usesReferenceImages && hasReferences,
       transparent: settings['background'] == 'transparent',

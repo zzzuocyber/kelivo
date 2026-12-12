@@ -33479,6 +33479,12 @@ abstract class AppLocalizations {
   /// **'Larger batches are split into multiple requests and kept in one group.'**
   String get creationMaxPerRequestHelp;
 
+  /// Help below the fixed per-request image count in the model editor for Gemini generateContent. Creation is the app's image creation page, where users can still choose the total number of images.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini may return a different number of images than requested. Choose the total in Creation. Kelivo requests one image at a time and groups the results.'**
+  String get creationGeminiCountHelp;
+
   /// Model editor field for the maximum number of input images accepted by this model.
   ///
   /// In en, this message translates to:

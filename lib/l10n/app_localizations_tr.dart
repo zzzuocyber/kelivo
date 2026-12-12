@@ -19551,6 +19551,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Daha büyük gruplar birden çok isteğe bölünür ve tek bir grupta tutulur.';
 
   @override
+  String get creationGeminiCountHelp =>
+      'Gemini, istenen sayıdan farklı sayıda görsel döndürebilir. Toplam sayıyı Oluşturma bölümünde seçin. Kelivo her seferinde bir görsel ister ve sonuçları gruplar.';
+
+  @override
   String get creationReferenceLimit => 'Referans görseller';
 
   @override

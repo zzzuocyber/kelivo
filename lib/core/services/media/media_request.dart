@@ -187,6 +187,7 @@ class MediaCapabilities {
   const MediaCapabilities({
     required this.aspectRatios,
     this.maxPerRequest = 1,
+    this.requestTimeout,
     this.customImageEndpoint = false,
     this.protocolFrameRoles,
     this.fixedAspectRatio = false,
@@ -242,6 +243,7 @@ class MediaCapabilities {
     bool? supportsNegativePrompt,
   }) : aspectRatios = aspectRatios ?? base.aspectRatios,
        maxPerRequest = base.maxPerRequest,
+       requestTimeout = base.requestTimeout,
        customImageEndpoint = base.customImageEndpoint,
        protocolFrameRoles = base.protocolFrameRoles,
        fixedAspectRatio = base.fixedAspectRatio,
@@ -279,6 +281,7 @@ class MediaCapabilities {
 
   final List<String> aspectRatios;
   final int maxPerRequest;
+  final Duration? requestTimeout;
   // OpenAI-compatible relays can accept additional images, n, and optional
   // JSON parameters even when an unlisted model has conservative defaults.
   final bool customImageEndpoint;
