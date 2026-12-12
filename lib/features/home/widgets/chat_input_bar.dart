@@ -458,6 +458,28 @@ class ChatInputBarController {
             (state._controller as MessageEditingController).isInputPaused);
   }
 
+  bool get canInsertKeyboardImage =>
+      _canStageDraft && _root._state!.widget.focusNode?.hasFocus == true;
+
+  /// The Android inbox copied these into this captured draft's directory.
+  /// Use the same processing queue as commitContent, keeping the live editor
+  /// (including its selection, undo history and other attachments) intact.
+  Future<void> insertKeyboardImages(
+    List<String> paths,
+    Iterable<String> shareIds,
+  ) async {
+    final state = _root._state!;
+    enqueueImages(
+      paths,
+      state.context.read<SettingsProvider>().resolveImageCompressConfig(),
+      deleteSourcesAfterProcessing: true,
+    );
+    if (persistent) {
+      final store = _root.draftStore!;
+      await store.acceptShare(_owner!, store.peek(_owner!)!.active, shareIds);
+    }
+  }
+
   /// Flush accepted native work before a preview. A captured controller can
   /// only stage into the still-visible owner/edit/input epoch.
   Future<ComposerDraftInput?> prepareExternalDraft() async {
