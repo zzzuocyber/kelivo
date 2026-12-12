@@ -503,13 +503,14 @@ void main() {
     final editor = tester.widget<CodeEditor>(find.byType(CodeEditor));
     editor.focusNode!.requestFocus();
     await tester.pump();
-    // At the tablet-sized MediaQuery, Enter belongs to the app's send policy.
-    // A rejected send must not also insert a newline in the line editor.
+    // A rejected desktop send must not also insert a newline in the editor.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(controller.text, source);
     expect(submissions, hasLength(1));
     expect(submissions.single.text, source.trim());
+    expect(editor.focusNode!.hasPrimaryFocus, isTrue);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
     await tester.tap(find.byTooltip('Expand'));
     await tester.pumpAndSettle();
     expect(barHeight(tester), greaterThan(bodyHeight * .9));
@@ -520,7 +521,7 @@ void main() {
     expect(events, [true, false]);
     expect(controller.text, source);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('collapse lands on the height of text edited while expanded', (
     tester,
@@ -630,7 +631,17 @@ void main() {
       expect(controller.text, 'previous draft');
       expect(barHeight(tester), lessThan(bodyHeight / 2));
       expect(events, [true, false]);
+      if (Theme.of(tester.element(find.byKey(barKey))).platform ==
+          TargetPlatform.windows) {
+        tester.testTextInput.enterText('previous draft continued');
+        await tester.pump();
+        expect(controller.text, 'previous draft continued');
+      }
     },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.windows,
+    }),
   );
 
   testWidgets('a late send leaves a newer message edit expanded', (
