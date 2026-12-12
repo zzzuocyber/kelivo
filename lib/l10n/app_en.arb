@@ -24875,6 +24875,10 @@
   "@creationInvalidImageSize": {
     "description": "Validation message under a custom GPT Image size in Creation when its shape or pixel budget is unsupported."
   },
+  "creationInvalidImageDimensions": "Enter two positive whole numbers for width and height, e.g. 1536×864.",
+  "@creationInvalidImageDimensions": {
+    "description": "Validation message below the custom image size field in Creation for OpenAI-compatible endpoints that accept arbitrary pixel dimensions. Keep the width × height example."
+  },
   "creationExtraHighQuality": "Extra high",
   "@creationExtraHighQuality": {
     "description": "Rendering quality option for GPT Image in Creation, above High and below Max."

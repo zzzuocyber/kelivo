@@ -18787,6 +18787,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '각 변은 16의 배수여야 하며 최대 3840px, 총 픽셀 수는 최대 8,294,400픽셀입니다. 가로세로 비율은 1:3에서 3:1 사이여야 합니다. 정지 이미지는 최소 655,360픽셀이 필요합니다.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      '너비와 높이에 양의 정수를 입력하세요. 예: 1536×864.';
+
+  @override
   String get creationExtraHighQuality => '매우 높음';
 
   @override

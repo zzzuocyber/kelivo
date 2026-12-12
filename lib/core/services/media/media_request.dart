@@ -212,6 +212,7 @@ class MediaCapabilities {
     this.maxCombinedInputsAndOutputs,
     this.sizes = const [],
     this.imageSizePresets = const {},
+    this.flexibleImageSize = false,
     this.qualities = const [],
     this.formats = const [],
     this.generationOnlyFormats = const {},
@@ -267,6 +268,7 @@ class MediaCapabilities {
            maxCombinedInputsAndOutputs ?? base.maxCombinedInputsAndOutputs,
        sizes = sizes ?? base.sizes,
        imageSizePresets = base.imageSizePresets,
+       flexibleImageSize = base.flexibleImageSize,
        qualities = base.qualities,
        formats = formats ?? base.formats,
        generationOnlyFormats = base.generationOnlyFormats,
@@ -329,6 +331,9 @@ class MediaCapabilities {
 
   /// Concrete image dimensions for presets that depend on the aspect ratio.
   final Map<String, Map<String, String>> imageSizePresets;
+
+  /// The endpoint handles any size limits beyond positive pixel dimensions.
+  final bool flexibleImageSize;
   final bool supportsNegativePrompt, supportsSeed, supportsTransparent;
   final List<MediaParameter> platformOptions;
 
@@ -355,20 +360,29 @@ class MediaCapabilities {
 
   List<String> sizesForRatio(String ratio, {Object? selectedSize}) {
     if (imageSizePresets.isEmpty) return sizes;
-    final choices = [...sizes];
-    if (sizes.contains('custom') &&
-        selectedSize is String &&
-        !choices.contains(selectedSize) &&
-        imageSizePresets[selectedSize]?['auto'] == selectedSize) {
-      choices.add(selectedSize);
+    // When Auto is hidden, only explicit dimensions can be using it.
+    if (ratio == 'auto' &&
+        !aspectRatios.contains('auto') &&
+        sizes.contains('custom')) {
+      return const ['custom'];
     }
-    return choices.where((size) {
-      final pixels = imageSizePresets[size];
-      // Saved composers can have an explicit pixel size that overrides the ratio.
-      return pixels == null ||
-          pixels.containsKey(ratio) ||
-          (size == selectedSize && pixels['auto'] == size);
-    }).toList();
+    // GPT Image drafts can predate the 1K/2K/4K presets and store exact pixels.
+    final savedPixels =
+        !flexibleImageSize &&
+            selectedSize is String &&
+            imageSizePresets[selectedSize]?['auto'] == selectedSize
+        ? selectedSize
+        : null;
+    return [
+      for (final size in sizes)
+        if (size == savedPixels ||
+            (imageSizePresets[size]?.containsKey(ratio) ?? true))
+          size,
+      if (savedPixels != null &&
+          sizes.contains('custom') &&
+          !sizes.contains(savedPixels))
+        savedPixels,
+    ];
   }
 
   List<int> durationsFor({required bool hasLastFrame}) =>

@@ -5474,6 +5474,7 @@
   "creationCustomImageSize": "6960cc2fdeffc7e4fff448127e3c88a4e67f2fd870ced051dde06e16b41d9730",
   "creationCustomImageSizeHint": "3231c8a4907945838a2a82c28ac7060718f846b092a584012141a92664484954",
   "creationInvalidImageSize": "ae49019b10e185344c4358e88fb5932cbc7b0e7a80b0bdafbc86c0b193841b89",
+  "creationInvalidImageDimensions": "26f4aa3f1bb86859f4ab14fcdbdebe85144aec3a63d4ce1e9b735064ce3b142d",
   "creationExtraHighQuality": "dfe408a53748c01ba410bb40fd36906bd007d6193b0fe55f1bdbec0d4d0b94a0",
   "creationMaxQuality": "5bd1e0f70352b18c46ac08fdda43cd96ffcc2ec4c1bd017a996ebad740ca26cf",
   "creationOutputCompression": "ab8a854b996d4009ce694e818c18ba52e51c1fffea2c49f454528eb392449254",

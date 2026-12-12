@@ -172,11 +172,7 @@ class MediaGenerationRunner extends ChangeNotifier {
         request.count < 1 ||
         request.count > maxCount ||
         (caps.requiresPrompt && request.prompt.trim().isEmpty) ||
-        (!caps.ratiosFor(request.resolution).contains(request.aspectRatio) &&
-            !(request.mode == MediaMode.video &&
-                request.aspectRatio == 'auto' &&
-                caps.framesUseAutomaticRatio &&
-                request.frame(MediaReferenceRole.firstFrame) != null)) ||
+        !_validAspectRatio(request, caps) ||
         (!hasFrames &&
             (images.length > referenceLimits!.max ||
                 images.length < referenceLimits.min)) ||
@@ -221,6 +217,26 @@ class MediaGenerationRunner extends ChangeNotifier {
       );
     }
     return caps;
+  }
+
+  static bool _validAspectRatio(MediaRequest request, MediaCapabilities caps) {
+    if (caps.ratiosFor(request.resolution).contains(request.aspectRatio)) {
+      return true;
+    }
+    if (request.aspectRatio != 'auto') return false;
+    // Exact pixels or a first frame can determine the shape independently.
+    return switch (request.mode) {
+      MediaMode.image =>
+        caps.sizes.contains('custom') &&
+            OpenAiImagesAdapter.customDimensions(
+                  request.parameters['size'],
+                  flexible: true,
+                ) !=
+                null,
+      MediaMode.video =>
+        caps.framesUseAutomaticRatio &&
+            request.frame(MediaReferenceRole.firstFrame) != null,
+    };
   }
 
   static bool _validVideoRequest(MediaRequest request, MediaCapabilities caps) {

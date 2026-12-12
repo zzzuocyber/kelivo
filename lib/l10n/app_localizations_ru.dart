@@ -19724,6 +19724,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Используйте значения, кратные 16, до 3840 px на сторону и до 8 294 400 пикселей всего. Соотношение сторон должно быть от 1:3 до 3:1. Для статичных изображений требуется не менее 655 360 пикселей.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      'Введите два положительных целых числа для ширины и высоты, например 1536×864.';
+
+  @override
   String get creationExtraHighQuality => 'Очень высокое';
 
   @override

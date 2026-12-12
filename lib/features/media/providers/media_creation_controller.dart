@@ -452,9 +452,15 @@ class MediaCreationController extends ChangeNotifier {
 
   String ratioFor(String? topicId) {
     final ratios = ratiosFor(topicId);
-    return ratios.contains(_currentOptions.ratio)
-        ? _currentOptions.ratio
-        : ratios.firstOrNull ?? 'auto';
+    final ratio = _currentOptions.ratio;
+    if (ratios.contains(ratio)) return ratio;
+    // Exact pixels determine the shape even if Auto is hidden in the editor.
+    if (ratio == 'auto' &&
+        parameters['size'] == 'custom' &&
+        model?.capabilities.sizes.contains('custom') == true) {
+      return 'auto';
+    }
+    return ratios.firstOrNull ?? 'auto';
   }
 
   List<String> imageSizesFor(MediaModelChoice choice, String ratio) {
@@ -511,11 +517,14 @@ class MediaCreationController extends ChangeNotifier {
     );
   }
 
-  String? customImageSizeFor(String? topicId) =>
-      OpenAiImagesAdapter.customDimensions(
-        parameters['customSize'],
-        gif: _formatsFor(topicId).output == 'gif',
-      );
+  String? customImageSizeFor(String? topicId) {
+    final flexible = model?.capabilities.flexibleImageSize == true;
+    return OpenAiImagesAdapter.customDimensions(
+      parameters['customSize'],
+      flexible: flexible,
+      gif: !flexible && _formatsFor(topicId).output == 'gif',
+    );
+  }
 
   bool canFetchFalSettings(MediaModelChoice choice) =>
       choice.provider.usesOfficialFalQueue &&
@@ -657,8 +666,16 @@ class MediaCreationController extends ChangeNotifier {
   void selectDuration(int value) => _updateOptions(duration: value);
   void selectResolution(String value) => _updateOptions(resolution: value);
 
-  Map<String, dynamic> get parameters =>
-      _currentOptions.parameters[model?.key] ?? const {};
+  Map<String, dynamic> get parameters {
+    final saved = _currentOptions;
+    final draft = saved.parameters[model?.key] ?? const <String, dynamic>{};
+    // Startup and automatic model switches can bypass selectModel. Keep the
+    // typed dimensions, but don't apply them over a newer explicit ratio.
+    if (saved.ratio != 'auto' && draft['size'] == 'custom') {
+      return {...draft}..remove('size');
+    }
+    return draft;
+  }
 
   void setParameter(String field, Object? value) {
     final selected = model;
@@ -1097,6 +1114,7 @@ class MediaCreationController extends ChangeNotifier {
     final customSize = sizes.contains('custom') && !sizes.contains(size)
         ? OpenAiImagesAdapter.customDimensions(
             size,
+            flexible: caps.flexibleImageSize,
             gif: formats.output == 'gif',
           )
         : null;

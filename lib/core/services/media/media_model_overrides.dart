@@ -168,8 +168,13 @@ class MediaModelOverrides {
       requiresReference: base.requiresReference,
       referenceBounds: base.referenceBounds,
       maxCombinedInputsAndOutputs: base.maxCombinedInputsAndOutputs,
-      sizes: sizes ?? base.sizes,
+      sizes:
+          sizes
+              ?.where((size) => size != 'custom' || base.sizes.contains(size))
+              .toList() ??
+          base.sizes,
       imageSizePresets: base.imageSizePresets,
+      flexibleImageSize: base.flexibleImageSize,
       qualities: base.qualities,
       generationOnlyFormats: base.generationOnlyFormats,
       formats: formats == null

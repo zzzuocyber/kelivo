@@ -19364,6 +19364,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use multiples of 16, up to 3840 px per side and 8,294,400 pixels total. The ratio must be between 1:3 and 3:1. Still images need at least 655,360 pixels.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      'Enter two positive whole numbers for width and height, e.g. 1536×864.';
+
+  @override
   String get creationExtraHighQuality => 'Extra high';
 
   @override

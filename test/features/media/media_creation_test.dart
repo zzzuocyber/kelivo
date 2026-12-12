@@ -174,6 +174,133 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  Future<void> enterCustomSize(
+    WidgetTester tester,
+    MediaCreationController media,
+    String text,
+  ) async {
+    final input = find.descendant(
+      of: find.byKey(const ValueKey('customSize')),
+      matching: find.byType(EditableText),
+    );
+    await tester.showKeyboard(input);
+    await tester.runAsync(() async {
+      tester
+          .state<EditableTextState>(input)
+          .updateEditingValue(TextEditingValue(text: text));
+      await media.preferences.flushPendingWrites();
+    });
+    await tester.pump();
+  }
+
+  testWidgets('custom OpenAI Images sizes follow the ratio and survive reuse', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const id = 'comfyui-local';
+    final modelKey = '${_provider.id}::$id';
+    final media = await _pumpCreationGallery(
+      tester,
+      desktop: false,
+      seedTopic: false,
+      initial: {
+        CreationModelSlot.image.settingKey: modelKey,
+        BusinessKeyRegistry.creationComposerKey: jsonEncode({
+          'image': {
+            'model': '${_provider.id}::$_model',
+            'ratio': '16:9',
+            'parameters': {
+              modelKey: {'size': 'custom', 'customSize': '520x'},
+            },
+          },
+        }),
+      },
+    );
+    await tester.runAsync(() async {
+      await media.settings.setProviderConfig(
+        _provider.id,
+        _provider.copyWith(
+          models: [_model, id],
+          modelOverrides: {
+            id: {
+              'type': 'image',
+              'media': {
+                'protocol': 'openAiImage',
+                'aspectRatios': ['1:1', '16:9'],
+              },
+            },
+          },
+        ),
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(media.model!.key, modelKey);
+    expect(media.ratioFor(null), '16:9');
+    expect(media.parameters.containsKey('size'), isFalse);
+    expect(media.canSubmit(null), isTrue);
+
+    Future<void> tap(String label) async {
+      final control = find.text(label);
+      await tester.ensureVisible(control);
+      await tester.runAsync(() async {
+        await tester.tap(control);
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tap('16:9 · 1 image');
+    await tap('1:1');
+    await tap('1024x1024');
+    expect(media.parameters['size'], '1024x1024');
+    await tap('16:9');
+    expect(media.parameters.containsKey('size'), isFalse);
+    expect(find.text('1024x1024'), findsNothing);
+    await tap('Custom size');
+    expect(media.ratioFor(null), 'auto');
+    expect(find.text('1536x1024'), findsNothing);
+    expect(media.canSubmit(null), isFalse);
+    await enterCustomSize(tester, media, '0x512');
+    expect(media.canSubmit(null), isFalse);
+    expect(find.textContaining('positive whole numbers'), findsOneWidget);
+    await enterCustomSize(tester, media, '520 × 512');
+    expect(media.canSubmit(null), isTrue);
+    await tester.runAsync(() async {
+      media.updatePrompt(null, 'A tree');
+      final topic = (await media.submit(null))!;
+      final id = media.lastSubmission(topic)!;
+      final batch = (await media.runner.repository.batch(id))!;
+      final request = MediaRequest.fromBatch(batch);
+      expect(request.aspectRatio, 'auto');
+      expect(request.parameters['size'], '520x512');
+      media.selectRatio('16:9');
+      expect(media.parameters.containsKey('size'), isFalse);
+      await media.runner.repository
+          .watchBatches()
+          .firstWhere(
+            (rows) => rows.any((row) => row.id == id && !row.status.isActive),
+          )
+          .timeout(const Duration(seconds: 5));
+      media.reuseImageSettings(null, id);
+      expect(media.ratioFor(null), 'auto');
+      expect(media.parameters['size'], 'custom');
+      expect(media.parameters['customSize'], '520x512');
+
+      media.selectModel(media.models.singleWhere((m) => m.spec.id == _model));
+      media.selectRatio('16:9');
+      await media.settings.setModelEnabled(_provider.id, _model, false);
+      expect(media.model!.key, modelKey);
+      expect(media.ratioFor(null), '16:9');
+      expect(media.parameters.containsKey('size'), isFalse);
+      expect(media.parameters['customSize'], '520x512');
+      await media.preferences.flushPendingWrites();
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'creation options switch between formats and validate exact pixel sizes',
     (tester) async {
@@ -224,24 +351,9 @@ void main() {
       expect(find.text('SVG'), findsNothing);
       await tap('Custom size');
       expect(media.ratioFor(null), 'auto');
-      final input = find.descendant(
-        of: find.byKey(const ValueKey('customSize')),
-        matching: find.byType(EditableText),
-      );
-      await tester.showKeyboard(input);
-      Future<void> typeSize(String text) async {
-        await tester.runAsync(() async {
-          tester
-              .state<EditableTextState>(input)
-              .updateEditingValue(TextEditingValue(text: text));
-          await media.preferences.flushPendingWrites();
-        });
-        await tester.pump();
-      }
-
-      await typeSize('511x511');
+      await enterCustomSize(tester, media, '511x511');
       expect(media.canSubmit(null), isFalse);
-      await typeSize('1536×864');
+      await enterCustomSize(tester, media, '1536×864');
       expect(media.canSubmit(null), isTrue);
       await tester.runAsync(() async {
         final choice = media.model!;

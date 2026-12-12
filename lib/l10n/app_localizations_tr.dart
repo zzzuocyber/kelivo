@@ -19471,6 +19471,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Her kenar için 16\'nın katlarını kullanın, kenar başına en fazla 3840 px ve toplamda 8.294.400 piksel. Oran 1:3 ile 3:1 arasında olmalıdır. Sabit görseller en az 655.360 piksele ihtiyaç duyar.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      'Genişlik ve yükseklik için iki pozitif tam sayı girin, ör. 1536×864.';
+
+  @override
   String get creationExtraHighQuality => 'Ekstra yüksek';
 
   @override

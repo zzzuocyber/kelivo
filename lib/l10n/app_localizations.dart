@@ -33329,6 +33329,12 @@ abstract class AppLocalizations {
   /// **'Use multiples of 16, up to 3840 px per side and 8,294,400 pixels total. The ratio must be between 1:3 and 3:1. Still images need at least 655,360 pixels.'**
   String get creationInvalidImageSize;
 
+  /// Validation message below the custom image size field in Creation for OpenAI-compatible endpoints that accept arbitrary pixel dimensions. Keep the width × height example.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter two positive whole numbers for width and height, e.g. 1536×864.'**
+  String get creationInvalidImageDimensions;
+
   /// Rendering quality option for GPT Image in Creation, above High and below Max.
   ///
   /// In en, this message translates to:

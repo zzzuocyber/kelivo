@@ -18138,6 +18138,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '每边须为 16 的倍数且不超过 3840 像素，总像素最多 8,294,400。宽高比须介于 1:3 和 3:1 之间，静态图片至少需要 655,360 像素。';
 
   @override
+  String get creationInvalidImageDimensions => '宽和高都应为正整数，例如 1536×864。';
+
+  @override
   String get creationExtraHighQuality => '超高';
 
   @override
@@ -38075,6 +38078,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get creationInvalidImageSize =>
       '每边须为 16 的倍数且不超过 3840 像素，总像素最多 8,294,400。宽高比须介于 1:3 和 3:1 之间，静态图片至少需要 655,360 像素。';
+
+  @override
+  String get creationInvalidImageDimensions => '宽和高都应为正整数，例如 1536×864。';
 
   @override
   String get creationExtraHighQuality => '超高';
@@ -58233,6 +58239,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get creationInvalidImageSize =>
       '每邊須為 16 的倍數且不超過 3840 像素，總像素最多 8,294,400。寬高比須介於 1:3 和 3:1 之間，靜態圖片至少需要 655,360 像素。';
+
+  @override
+  String get creationInvalidImageDimensions => '寬和高都應為正整數，例如 1536×864。';
 
   @override
   String get creationExtraHighQuality => '超高';
