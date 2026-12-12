@@ -1,4 +1,5 @@
 import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/utils/multimodal_input_utils.dart';
 import 'package:Kelivo/core/models/request_budget.dart';
 import 'package:Kelivo/core/models/native_compaction.dart';
 import 'package:Kelivo/core/services/api/providers/openai/native_compaction.dart';
@@ -63,6 +64,79 @@ void main() {
     await settings.loaded;
   });
   tearDown(() => settings.dispose());
+
+  test(
+    'Codex carries original audio through authenticated tool continuation',
+    () async {
+      final service = ProviderOAuthService()..bind(settings);
+      addTearDown(service.dispose);
+      final cfg = config(provider: OAuthProvider.chatgpt, expired: false);
+      await settings.setProviderConfig(cfg.id, cfg);
+      const audio = 'data:audio/mpeg;base64,AQID';
+      var rounds = 0;
+      final client = service.authenticatedClient(
+        MockClient((request) async {
+          expect(request.url.path, endsWith('/responses'));
+          expect(request.headers['authorization'], 'Bearer access');
+          final body = jsonDecode(request.body) as Map;
+          expect(body['store'], false);
+          expect(body['stream'], true);
+          expect(body['input'].first['content'], [
+            {'type': 'input_text', 'text': '听一下'},
+            {'type': 'input_audio', 'audio_url': audio},
+          ]);
+          final events = [
+            if (++rounds == 1)
+              {
+                'type': 'response.output_item.done',
+                'output_index': 0,
+                'item': {
+                  'type': 'function_call',
+                  'id': 'f',
+                  'call_id': 'call',
+                  'name': 'inspect',
+                  'arguments': '{}',
+                },
+              },
+            {
+              'type': 'response.completed',
+              'response': {
+                'output': [],
+                'usage': {'input_tokens': 10, 'output_tokens': 1},
+              },
+            },
+          ];
+          return http.Response(
+            events.map((e) => 'data: ${jsonEncode(e)}\n\n').join(),
+            200,
+          );
+        }),
+        cfg,
+      );
+      addTearDown(client.close);
+      await sendOpenAIStream(
+        client,
+        cfg,
+        'gpt-6.3-astra',
+        [
+          {
+            'role': 'user',
+            'content': '听一下',
+            multimodalInternalMediaPathsKey: [audio],
+          },
+        ],
+        tools: [
+          {
+            'type': 'function',
+            'name': 'inspect',
+            'parameters': {'type': 'object'},
+          },
+        ],
+        onToolCall: (name, args, {toolCallId}) async => 'ok',
+      ).drain<void>();
+      expect(rounds, 2);
+    },
+  );
 
   for (final provider in [
     OAuthProvider.chatgpt,

@@ -1198,7 +1198,12 @@ class _ProviderOAuthHttpClient extends http.BaseClient {
         config.oauthProvider == OAuthProvider.chatgpt &&
         (request.url.path == '${base.path}/responses' ||
             request.url.path.startsWith('${base.path}/responses/'));
-    final body = request is http.Request
+    final prepared = codexResponses && request is CodexMediaRequest
+        ? request.payload
+        : null;
+    final body = prepared != null
+        ? const <int>[]
+        : request is http.Request
         ? request.bodyBytes
         : await request.finalize().toBytes();
     final isClaude = config.oauthProvider == OAuthProvider.claude;
@@ -1269,8 +1274,9 @@ class _ProviderOAuthHttpClient extends http.BaseClient {
               request.url.path.endsWith('/messages') ||
           config.oauthProvider == OAuthProvider.grok && !grokMedia;
       if (request.method == 'POST' && rewriteBody) {
-        final payload = (jsonDecode(utf8.decode(body)) as Map)
-            .cast<String, dynamic>();
+        final payload = prepared != null
+            ? Map<String, dynamic>.of(prepared)
+            : (jsonDecode(utf8.decode(body)) as Map).cast<String, dynamic>();
         if (codexResponses) {
           applyCodexRequest(
             payload,
@@ -1307,14 +1313,18 @@ class _ProviderOAuthHttpClient extends http.BaseClient {
             'reasoning.encrypted_content',
           }.toList();
         }
-        result.body = isClaude
-            ? encodeClaudeOAuthRequest(
-                payload,
-                config,
-                result.headers,
-                _claudeConversationId,
-              )
-            : jsonEncode(payload);
+        if (prepared != null) {
+          result.bodyBytes = JsonUtf8Encoder().convert(payload);
+        } else {
+          result.body = isClaude
+              ? encodeClaudeOAuthRequest(
+                  payload,
+                  config,
+                  result.headers,
+                  _claudeConversationId,
+                )
+              : jsonEncode(payload);
+        }
         RequestImageContext.current?.validateBodyBytes(result.bodyBytes.length);
       }
       if (identical(result.bodyBytes, body)) {

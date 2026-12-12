@@ -2197,6 +2197,11 @@ class RequestImageContext {
   static Future<String> encodeBody(
     Map<String, dynamic> body, {
     bool claudeOAuth = false,
+  }) async => jsonEncode(await prepareBody(body, claudeOAuth: claudeOAuth));
+
+  static Future<Map<String, dynamic>> prepareBody(
+    Map<String, dynamic> body, {
+    bool claudeOAuth = false,
   }) async {
     final context = current;
     final history = RequestHistoryContext.current;
@@ -2213,7 +2218,7 @@ class RequestImageContext {
         ? RequestHistoryContext.stripSources(_projectTools(amended, null))
         : await context.project(amended);
     RequestToolDeclarations.current?.record(request, claudeOAuth: claudeOAuth);
-    return jsonEncode(AppControlTranscript.request(request));
+    return AppControlTranscript.request(request);
   }
 
   Map<String, dynamic> previewMessage(Map<String, dynamic> message) {
