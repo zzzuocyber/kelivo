@@ -4394,6 +4394,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelSpecFormPricingCacheWrite => '캐시 쓰기';
 
   @override
+  String get modelSpecFormAddPriceTier => '가격 구간 추가';
+
+  @override
+  String get modelSpecFormRemovePriceTier => '가격 구간 제거';
+
+  @override
+  String get modelSpecFormTierThreshold => '입력 초과 (토큰)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      '각 요청은 초과한 가장 높은 임계값의 가격을 적용받습니다. 입력에는 캐시 읽기와 쓰기가 포함됩니다. 캐시 가격을 비워 두면 해당 구간의 입력 가격으로 추정합니다.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      '각 임계값에는 서로 다른 양의 정수를 사용하세요. 기본 가격을 포함한 모든 구간에 음수가 아닌 입력 및 출력 가격을 입력하세요.';
+
+  @override
+  String get tokenUsagePriceTier => '가격 구간';
+
+  @override
+  String get tokenUsageBaseTier => '기본';
+
+  @override
   String get modelSpecFormCurrency => '통화';
 
   @override

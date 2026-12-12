@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/database/usage_ledger_repository.dart';
+import '../../../core/models/token_usage.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/usage/usage_recorder.dart';
@@ -16,9 +17,14 @@ import '../../../theme/app_semantic_colors.dart';
 import '../models/message_token_usage.dart';
 
 class TokenDetailPopup extends StatefulWidget {
-  const TokenDetailPopup({super.key, required this.data});
+  const TokenDetailPopup({
+    super.key,
+    required this.data,
+    this.history = const [],
+  });
 
   final MessageTokenUsage data;
+  final List<TokenUsage> history;
 
   @override
   State<TokenDetailPopup> createState() => _TokenDetailPopupState();
@@ -110,7 +116,11 @@ class _TokenDetailPopupState extends State<TokenDetailPopup> {
     ];
     final last = data.last ?? (data.requests == 1 ? data.turn : null);
     final contextTokens = last?.totalTokens ?? 0;
-    final cost = tokenCost(u, model.price);
+    final cost = data.costForScope(
+      wholeTurn,
+      model.price,
+      history: widget.history,
+    );
     final total = number.format(
       u.totalTokens + (wholeTurn ? data.subtaskTokens : 0),
     );
@@ -267,10 +277,21 @@ class _TokenDetailPopupState extends State<TokenDetailPopup> {
                   divider,
                   _UsageRow(
                     label: l.statsPageCostColumn,
-                    value: cost,
+                    value: cost.amount,
                     heading: true,
                   ),
-                  if (tokenCacheSavings(u, model.price) case final savings?)
+                  if (cost.thresholds.isNotEmpty)
+                    _UsageRow(
+                      label: l.tokenUsagePriceTier,
+                      value: [
+                        for (final threshold
+                            in cost.thresholds.toList()..sort())
+                          threshold == 0
+                              ? l.tokenUsageBaseTier
+                              : '> ${number.format(threshold)}',
+                      ].join(' · '),
+                    ),
+                  if (cost.savings case final savings?)
                     Text(
                       l.tokenUsageCacheSavings(savings),
                       textAlign: TextAlign.end,

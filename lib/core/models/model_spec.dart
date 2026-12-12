@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'context_price_tier.dart';
+
 enum ModelType {
   chat,
   embedding,
@@ -556,6 +558,7 @@ class ModelPricing {
   final double? cacheRead;
   final double? cacheWrite;
   final String currency;
+  final List<ContextPriceTier> tiers;
 
   /// Opt-in split pricing: [input], [output] and the cache prices keep reading
   /// as the off-peak price, and the `*Peak` twins bill the rest of the day. A
@@ -594,6 +597,7 @@ class ModelPricing {
     this.offPeakEnd = defaultOffPeakEnd,
     this.offPeakStart2,
     this.offPeakEnd2,
+    this.tiers = const [],
   });
 
   /// DeepSeek's discounted window; only a starting point the user may edit.
@@ -618,6 +622,7 @@ class ModelPricing {
     bool clearPeaks = false,
     bool clearOffPeakStart2 = false,
     bool clearOffPeakEnd2 = false,
+    List<ContextPriceTier>? tiers,
   }) {
     return ModelPricing(
       input: input ?? this.input,
@@ -638,6 +643,7 @@ class ModelPricing {
           ? null
           : (offPeakStart2 ?? this.offPeakStart2),
       offPeakEnd2: clearOffPeakEnd2 ? null : (offPeakEnd2 ?? this.offPeakEnd2),
+      tiers: tiers ?? this.tiers,
     );
   }
 
@@ -704,6 +710,7 @@ class ModelPricing {
         'offPeakStart2': offPeakStart2,
       if (peakEnabled && offPeakStart2 != null && offPeakEnd2 != null)
         'offPeakEnd2': offPeakEnd2,
+      if (tiers.isNotEmpty) 'tiers': [for (final tier in tiers) tier.toJson()],
     };
   }
 
@@ -728,6 +735,7 @@ class ModelPricing {
       offPeakEnd: _asMinuteOfDay(json['offPeakEnd'], defaultOffPeakEnd),
       offPeakStart2: hasSecondWindow ? start2 : null,
       offPeakEnd2: hasSecondWindow ? end2 : null,
+      tiers: ContextPriceTier.parseList(json['tiers']),
     );
   }
 
@@ -749,7 +757,8 @@ class ModelPricing {
             offPeakStart == other.offPeakStart &&
             offPeakEnd == other.offPeakEnd &&
             offPeakStart2 == other.offPeakStart2 &&
-            offPeakEnd2 == other.offPeakEnd2);
+            offPeakEnd2 == other.offPeakEnd2 &&
+            listEquals(tiers, other.tiers));
   }
 
   @override
@@ -768,6 +777,7 @@ class ModelPricing {
     offPeakEnd,
     offPeakStart2,
     offPeakEnd2,
+    Object.hashAll(tiers),
   );
 }
 

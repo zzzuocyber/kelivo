@@ -996,6 +996,7 @@ class ModelSpecResolver {
       output: model.costOutput,
       cacheRead: model.costCacheRead,
       cacheWrite: model.costCacheWrite,
+      tiers: model.costTiers,
     );
   }
 

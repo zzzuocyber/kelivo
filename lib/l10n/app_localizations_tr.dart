@@ -4533,6 +4533,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modelSpecFormPricingCacheWrite => 'Önbellek yazma';
 
   @override
+  String get modelSpecFormAddPriceTier => 'Fiyatlandırma kademesi ekle';
+
+  @override
+  String get modelSpecFormRemovePriceTier => 'Fiyatlandırma kademesini kaldır';
+
+  @override
+  String get modelSpecFormTierThreshold => 'Giriş üstü (token)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      'Her istek, aştığı en yüksek eşiğin fiyatlarını kullanır. Giriş, önbellek okumalarını ve yazmalarını içerir. Önbellek fiyatlarını boş bırakırsanız bu kademenin giriş fiyatından tahmin edilir.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      'Her eşik için farklı bir pozitif tam sayı kullanın. Temel fiyat dahil her kademe için negatif olmayan giriş ve çıkış fiyatları girin.';
+
+  @override
+  String get tokenUsagePriceTier => 'Fiyatlandırma kademesi';
+
+  @override
+  String get tokenUsageBaseTier => 'Temel';
+
+  @override
   String get modelSpecFormCurrency => 'Para birimi';
 
   @override

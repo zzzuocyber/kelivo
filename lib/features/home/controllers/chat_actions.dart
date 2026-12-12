@@ -909,6 +909,7 @@ class ChatActions {
       reasoningTokens: totalUsage?.reasoningTokens,
       cacheWriteTokens: totalUsage?.cacheWriteTokens,
       finishUsage: finishUsage,
+      requestUsages: state.requestUsages,
       clearFinishUsage: state.requestDispatched && finishUsage == null,
       requestCount: state.requestCount,
       durationMs: state.durationMs,

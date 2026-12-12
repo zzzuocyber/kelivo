@@ -74,6 +74,10 @@ class StreamChunkHandler {
 
   TokenUsage? usage;
   TokenUsage? _completedUsage;
+  final List<TokenUsage> _completedRequests = [];
+
+  /// Keep the boundaries as well as the running sum for context-priced models.
+  Iterable<TokenUsage> get completedRequests => _completedRequests;
   TokenUsage? _resultTotalUsage;
 
   /// All API requests in this turn. [usage] remains the latest request only.
@@ -91,6 +95,7 @@ class StreamChunkHandler {
   void startRequest() {
     final previous = usage?.withInferredSplit();
     if (previous == null) return;
+    if (previous.hasReportedTokens) _completedRequests.add(previous);
     final completed = _completedUsage;
     _completedUsage = completed == null ? previous : completed + previous;
     usage = null;

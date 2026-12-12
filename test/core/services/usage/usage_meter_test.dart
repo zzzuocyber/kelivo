@@ -63,6 +63,35 @@ void main() {
     expect(event.currency, 'USD');
   });
 
+  test('tool rounds are priced individually across a threshold', () {
+    final m = meter(
+      price: const UsagePrice(
+        input: 1,
+        output: 2,
+        cacheRead: .1,
+        cacheWrite: 1,
+        currency: 'USD',
+        tiers: [
+          (
+            threshold: 100000,
+            input: 5,
+            output: 10,
+            cacheRead: .5,
+            cacheWrite: 5,
+          ),
+        ],
+      ),
+    );
+    for (final count in [60000, 70000, 110000]) {
+      m.dispatched();
+      m.add(Usage(TokenUsage(promptTokens: count), startsRequest: true));
+      m.add(const Usage(TokenUsage(completionTokens: 100)));
+      m.add(const AssistantRoundEnd());
+    }
+    m.finish(UsageStatus.ok);
+    expect(events.map((e) => e.costMicros), [60200, 70200, 551000]);
+  });
+
   test('tool rounds are separate requests and later usage replaces', () {
     final m = meter();
     m.dispatched();

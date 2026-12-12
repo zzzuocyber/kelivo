@@ -1828,6 +1828,29 @@ class StreamingState {
   }
 
   final TokenUsage _previousUsage;
+  List<TokenUsage> get requestUsages {
+    final previous = ctx.assistantMessage;
+    final completed = partsHandler.completedRequests;
+    final hasPrevious = _previousUsage.totalTokens > 0;
+    if (!hasPrevious && completed.isEmpty) return const [];
+    // A continuation may start from a message without request boundaries.
+    // Never count that older aggregate as one long prompt.
+    if (hasPrevious &&
+        previous.requestUsages.isEmpty &&
+        previous.requestCount != 1) {
+      return const [];
+    }
+    final requests = [
+      if (previous.requestUsages.isNotEmpty)
+        ...previous.requestUsages
+      else if (hasPrevious)
+        _previousUsage,
+      ...completed,
+      if (usage case final current?) current,
+    ];
+    return requests.length > 1 ? requests : const [];
+  }
+
   TokenUsage? get totalUsage {
     final current = partsHandler.totalUsage;
     // Answering a tool question can resume the same persisted message.

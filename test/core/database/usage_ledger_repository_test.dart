@@ -39,6 +39,7 @@ void main() {
     int input = 1000,
     int output = 100,
     int cached = 0,
+    int written = 0,
     int? cost = 500,
     String? conversationId = 'c1',
   }) => UsageEvent(
@@ -50,6 +51,7 @@ void main() {
       promptTokens: input,
       completionTokens: output,
       cachedTokens: cached,
+      cacheWriteTokens: written,
     ),
     conversationId: conversationId,
     durationMs: 3000,
@@ -334,6 +336,83 @@ void main() {
     },
   );
 
+  test(
+    'SQL repricing selects tiers per request just like live pricing',
+    () async {
+      const price = UsagePrice(
+        input: 1,
+        output: 5,
+        cacheRead: .1,
+        cacheWrite: 1.25,
+        currency: 'USD',
+        tiers: [
+          (
+            threshold: 100000,
+            input: 5,
+            output: 25,
+            cacheRead: .5,
+            cacheWrite: 6.25,
+          ),
+          (
+            threshold: 272000,
+            input: 10,
+            output: 40,
+            cacheRead: 1,
+            cacheWrite: 12.5,
+          ),
+        ],
+      );
+      final events = [
+        for (final input in [60000, 70000, 100000, 100001, 272000, 272001])
+          event(
+            input: input,
+            output: 200000,
+            cached: 45000,
+            written: 5000,
+            cost: null,
+          ),
+      ];
+      await ledger.insertAll(events);
+      await ledger.reprice(
+        dayStart: null,
+        dayEnd: null,
+        priceOf: (_, _) => price,
+      );
+      final rows = await ledger.queryRequests(dayStart: null, dayEnd: null);
+      final costs = events.map((e) => price.micros(e.usage).round());
+      expect(rows.reversed.map((r) => r.costMicros), costs);
+      expect(rows.reversed.map((r) => r.priceThreshold(price)), [
+        0,
+        0,
+        0,
+        100000,
+        100000,
+        272000,
+      ]);
+      const differentPrice = UsagePrice(
+        input: 2,
+        output: 10,
+        cacheRead: .2,
+        cacheWrite: 2,
+        currency: 'USD',
+        tiers: [
+          (
+            threshold: 300000,
+            input: 5,
+            output: 10,
+            cacheRead: .5,
+            cacheWrite: 5,
+          ),
+        ],
+      );
+      expect(rows.first.priceThreshold(differentPrice), isNull);
+      expect(
+        (await stats()).days.single.costMicros,
+        costs.reduce((a, b) => a + b),
+      );
+    },
+  );
+
   test('repricing rewrites costs and rebuilds the day totals', () async {
     await ledger.insertAll([
       event(cached: 400, cost: null),
@@ -373,6 +452,217 @@ void main() {
     final requests = await ledger.queryRequests(dayStart: null, dayEnd: null);
     expect(requests.map((row) => row.modelId), ['m2', 'm1']);
   });
+
+  test(
+    'looking up tool rounds ignores other purposes and other replies',
+    () async {
+      await ledger.insertAll([
+        for (final (id, purpose, count) in [
+          ('m', UsagePurpose.chat, 60000),
+          ('other', UsagePurpose.chat, 99000),
+          ('m', UsagePurpose.translate, 120000),
+          ('m', UsagePurpose.toolRound, 70000),
+        ])
+          UsageEvent(
+            timestamp: day,
+            purpose: purpose,
+            providerId: 'p',
+            modelId: 'a',
+            messageId: id,
+            conversationId: 'c1',
+            usage: TokenUsage(
+              promptTokens: count,
+              completionTokens: 500,
+              cachedTokens: 40000,
+              cacheWriteTokens: 50,
+            ),
+          ),
+      ]);
+      final (requests, other, duplicate) = await (
+        ledger.messageRequests('m'),
+        ledger.messageRequests('other'),
+        ledger.messageRequests('m'),
+      ).wait;
+      expect(other.single.promptTokens, 99000);
+      expect(duplicate, same(requests));
+      expect(requests.map((u) => u.promptTokens), [60000, 70000]);
+      expect(requests.last.cacheWriteTokens, 50);
+    },
+  );
+
+  test('imported tool rounds retain per-request pricing and totals', () async {
+    const price = UsagePrice(
+      input: 1,
+      output: 5,
+      cacheRead: .1,
+      cacheWrite: 1.25,
+      currency: 'USD',
+      tiers: [
+        (
+          threshold: 100000,
+          input: 5,
+          output: 25,
+          cacheRead: .5,
+          cacheWrite: 6.25,
+        ),
+      ],
+    );
+    const rounds = [
+      TokenUsage(
+        promptTokens: 60000,
+        completionTokens: 100,
+        cachedTokens: 40000,
+      ),
+      TokenUsage(
+        promptTokens: 70000,
+        completionTokens: 200,
+        cacheWriteTokens: 5000,
+      ),
+      TokenUsage(
+        promptTokens: 120000,
+        completionTokens: 300,
+        reasoningTokens: 80,
+      ),
+    ];
+    await put(
+      [Conversation(id: 'c1', title: 'Topic', createdAt: day, updatedAt: day)],
+      [
+        ChatMessage(
+          id: 'm',
+          role: 'assistant',
+          conversationId: 'c1',
+          providerId: 'p1',
+          modelId: 'm1',
+          promptTokens: 250000,
+          completionTokens: 600,
+          cachedTokens: 40000,
+          cacheWriteTokens: 5000,
+          reasoningTokens: 80,
+          requestCount: 3,
+          requestUsages: rounds,
+        ),
+      ],
+    );
+    await ledger.backfillFromMessages();
+    await ledger.backfillFromMessages();
+    await ledger.priceBackfillOnce((_, _) => price);
+    final rows = await ledger.queryRequests(dayStart: null, dayEnd: null);
+    expect(rows.reversed.map((r) => r.inputTokens), [60000, 70000, 120000]);
+    expect(
+      rows.reversed.map((r) => r.costMicros),
+      rounds.map((u) => price.micros(u).round()),
+    );
+    expect(rows.reversed.map((r) => r.purpose), [
+      UsagePurpose.chat,
+      UsagePurpose.toolRound,
+      UsagePurpose.toolRound,
+    ]);
+    expect(rows.every((row) => row.backfilled), isTrue);
+    expect(await ledger.messageRequests('m'), isEmpty);
+    final days = (await stats()).days;
+    expect(days.fold<int>(0, (sum, row) => sum + row.cacheReadTokens), 40000);
+    expect(days.fold<int>(0, (sum, row) => sum + row.cacheWriteTokens), 5000);
+  });
+
+  test(
+    'backfill estimates input for each total-only snapshot with explicit zeros',
+    () async {
+      await put(
+        [
+          Conversation(
+            id: 'c1',
+            title: 'Topic',
+            createdAt: day,
+            updatedAt: day,
+          ),
+        ],
+        [
+          ChatMessage(
+            id: 'm',
+            role: 'assistant',
+            conversationId: 'c1',
+            providerId: 'p1',
+            modelId: 'm1',
+            totalTokens: 130000,
+            promptTokens: 0,
+            completionTokens: 0,
+            requestCount: 2,
+            requestUsages: [
+              const TokenUsage(totalTokens: 60000).asSnapshot(),
+              const TokenUsage(totalTokens: 70000).asSnapshot(),
+            ],
+          ),
+        ],
+      );
+      await ledger.backfillFromMessages();
+      final rows = await ledger.queryRequests(dayStart: null, dayEnd: null);
+      expect(rows.reversed.map((r) => r.inputTokens), [60000, 70000]);
+      expect(rows.every((r) => r.estimated), isTrue);
+    },
+  );
+
+  test(
+    'older aggregate imports do not turn several short calls into a long prompt',
+    () async {
+      const price = UsagePrice(
+        input: 1,
+        output: 5,
+        cacheRead: .1,
+        cacheWrite: 1.25,
+        currency: 'USD',
+        tiers: [
+          (
+            threshold: 100000,
+            input: 5,
+            output: 25,
+            cacheRead: .5,
+            cacheWrite: 6.25,
+          ),
+        ],
+      );
+      await put(
+        [
+          Conversation(
+            id: 'c1',
+            title: 'Topic',
+            createdAt: day,
+            updatedAt: day,
+          ),
+        ],
+        [
+          for (final (n, tokens) in [(2, 130000), (2, 190000), (3, 240000)])
+            ChatMessage(
+              id: 'm$tokens',
+              role: 'assistant',
+              conversationId: 'c1',
+              providerId: 'p1',
+              modelId: 'm1',
+              promptTokens: tokens,
+              requestCount: n,
+              finishUsage: const TokenUsage(promptTokens: 70000),
+            ),
+        ],
+      );
+      await ledger.backfillFromMessages();
+      await ledger.priceBackfillOnce((_, _) => price);
+      final rows = await ledger.queryRequests(dayStart: null, dayEnd: null);
+      expect(
+        {for (final row in rows) row.inputTokens: row.costMicros},
+        {130000: 130000, 190000: 670000, 240000: null},
+      );
+      await repository.deleteConversation('c1');
+      await ledger.reprice(
+        dayStart: null,
+        dayEnd: null,
+        priceOf: (_, _) => price,
+      );
+      final orphaned = await ledger.queryRequests(dayStart: null, dayEnd: null);
+      expect(
+        orphaned.map((row) => row.costMicros),
+        rows.map((row) => row.costMicros),
+      );
+    },
+  );
 
   test('the upgrade backfill seeds the ledger from messages', () async {
     await put(

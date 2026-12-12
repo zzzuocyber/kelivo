@@ -2242,6 +2242,34 @@
   "modelSpecFormPricingOutput": "Output",
   "modelSpecFormPricingCacheRead": "Cache read",
   "modelSpecFormPricingCacheWrite": "Cache write",
+  "modelSpecFormAddPriceTier": "Add pricing tier",
+  "@modelSpecFormAddPriceTier": {
+    "description": "Action below the model editor's base token prices. Adds another set of rates for requests with longer inputs."
+  },
+  "modelSpecFormRemovePriceTier": "Remove pricing tier",
+  "@modelSpecFormRemovePriceTier": {
+    "description": "Tooltip and accessible label on the model editor button that removes one long-context pricing tier."
+  },
+  "modelSpecFormTierThreshold": "Input over (tokens)",
+  "@modelSpecFormTierThreshold": {
+    "description": "Model editor field for the exclusive lower bound of a pricing tier, measured in input tokens per request."
+  },
+  "modelSpecFormTierHint": "Each request uses the prices for the highest threshold it exceeds. Input includes cache reads and writes. Leave cache prices blank to estimate them from this tier’s input price.",
+  "@modelSpecFormTierHint": {
+    "description": "Help below the model editor pricing tiers. A single tier applies to all tokens of each request. Only the two cache prices are optional within a tier."
+  },
+  "modelSpecFormInvalidPriceTier": "Use a different positive whole number for each threshold. Enter non-negative input and output prices for every tier, including the base price.",
+  "@modelSpecFormInvalidPriceTier": {
+    "description": "Validation message in the model editor when a threshold is invalid or repeated, a required price is missing, or a tier price is invalid."
+  },
+  "tokenUsagePriceTier": "Pricing tier",
+  "@tokenUsagePriceTier": {
+    "description": "Label for the applicable context-length price tier in token usage details and in the model editor. A reply with several requests can use more than one tier."
+  },
+  "tokenUsageBaseTier": "Base",
+  "@tokenUsageBaseTier": {
+    "description": "Name of the lowest pricing tier in the token usage details for a model with context-length tiers."
+  },
   "modelSpecFormCurrency": "Currency",
   "modelSpecFormAdvancedSection": "Request",
   "modelSelectSheetDesktopSearchHint": "Search model name, ID or provider…",

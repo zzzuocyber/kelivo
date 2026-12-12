@@ -8147,6 +8147,48 @@ abstract class AppLocalizations {
   /// **'Cache write'**
   String get modelSpecFormPricingCacheWrite;
 
+  /// Action below the model editor's base token prices. Adds another set of rates for requests with longer inputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pricing tier'**
+  String get modelSpecFormAddPriceTier;
+
+  /// Tooltip and accessible label on the model editor button that removes one long-context pricing tier.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove pricing tier'**
+  String get modelSpecFormRemovePriceTier;
+
+  /// Model editor field for the exclusive lower bound of a pricing tier, measured in input tokens per request.
+  ///
+  /// In en, this message translates to:
+  /// **'Input over (tokens)'**
+  String get modelSpecFormTierThreshold;
+
+  /// Help below the model editor pricing tiers. A single tier applies to all tokens of each request. Only the two cache prices are optional within a tier.
+  ///
+  /// In en, this message translates to:
+  /// **'Each request uses the prices for the highest threshold it exceeds. Input includes cache reads and writes. Leave cache prices blank to estimate them from this tier’s input price.'**
+  String get modelSpecFormTierHint;
+
+  /// Validation message in the model editor when a threshold is invalid or repeated, a required price is missing, or a tier price is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different positive whole number for each threshold. Enter non-negative input and output prices for every tier, including the base price.'**
+  String get modelSpecFormInvalidPriceTier;
+
+  /// Label for the applicable context-length price tier in token usage details and in the model editor. A reply with several requests can use more than one tier.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing tier'**
+  String get tokenUsagePriceTier;
+
+  /// Name of the lowest pricing tier in the token usage details for a model with context-length tiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get tokenUsageBaseTier;
+
   /// Text field label for the pricing currency, with a USD hint placeholder.
   ///
   /// In en, this message translates to:

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/database/usage_ledger_repository.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/models/context_price_tier.dart';
 import 'package:Kelivo/core/models/model_spec.dart';
 import 'package:Kelivo/core/models/token_usage.dart';
 import 'package:Kelivo/core/utils/model_cost.dart';
@@ -29,6 +30,20 @@ class _PricedSettings extends SettingsProvider {
       apiKey: '',
       baseUrl: 'https://api.example.com/v1',
       modelOverrides: {
+        'tiered': const ModelSpecOverride(
+          pricing: ModelPricing(
+            input: 1,
+            output: 5,
+            tiers: [
+              ContextPriceTier(
+                threshold: 100000,
+                input: 5,
+                output: 25,
+                cacheRead: .5,
+              ),
+            ],
+          ),
+        ).toJson(),
         'priced-model': const ModelSpecOverride(
           contextWindow: 200000,
           pricing: ModelPricing(input: 1, output: 5, currency: 'USD'),
@@ -881,6 +896,166 @@ void main() {
     expect(find.text('7'), findsNWidgets(2));
     expect(find.text('3'), findsOneWidget);
     expect(find.text(r'$0'), findsNothing);
+  });
+
+  testWidgets(
+    'tiered whole-turn cost sums the requests and their cache savings',
+    (tester) async {
+      final settings = _PricedSettings();
+      await settings.loaded;
+      addTearDown(settings.dispose);
+      const data = MessageTokenUsage(
+        turn: TokenUsage(promptTokens: 180000, cachedTokens: 60000),
+        last: TokenUsage(promptTokens: 120000, cachedTokens: 40000),
+        requestUsages: [
+          TokenUsage(promptTokens: 60000, cachedTokens: 20000),
+          TokenUsage(promptTokens: 120000, cachedTokens: 40000),
+        ],
+        requests: 2,
+        providerId: 'openai',
+        modelId: 'tiered',
+      );
+      await tester.pumpWidget(
+        _harness(
+          settings: settings,
+          child: const TokenDetailPopup(data: data),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(r'$0.42'), findsOneWidget);
+      expect(find.text('> 100,000'), findsOneWidget);
+      expect(find.text(r'Cache savings $0.18'), findsOneWidget);
+      await tester.tap(find.text('Whole turn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Base · > 100,000'), findsOneWidget);
+      expect(find.text(r'$0.462'), findsOneWidget);
+      expect(find.text(r'Cache savings $0.198'), findsOneWidget);
+      await settings.setShowTotalTokens(true);
+      await settings.toggleTokenFooterItem(TokenFooterItem.cost);
+      await tester.pumpWidget(
+        _harness(
+          settings: settings,
+          child: const TokenDisplayWidget(data: data),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(r'$0.462', findRichText: true),
+        findsOneWidget,
+      );
+    },
+  );
+
+  test('two reported requests can be separated without reading the ledger', () {
+    const data = MessageTokenUsage(
+      turn: TokenUsage(promptTokens: 130000),
+      last: TokenUsage(promptTokens: 70000),
+      requests: 2,
+    );
+    final price = resolveUsagePrice(
+      const ModelPricing(
+        input: 1,
+        output: 5,
+        tiers: [ContextPriceTier(threshold: 100000, input: 5, output: 25)],
+      ),
+    )!;
+    expect(data.needsRequests(price), isFalse);
+    expect(data.costForScope(true, price)!.amount, r'$0.13');
+  });
+
+  test(
+    'incomplete reports use full ledger counts and reject partial charges',
+    () {
+      final price = resolveUsagePrice(
+        const ModelPricing(
+          input: 1,
+          output: 5,
+          tiers: [ContextPriceTier(threshold: 100000, input: 5, output: 25)],
+        ),
+      )!;
+      const first = TokenUsage(promptTokens: 120000);
+      const total = TokenUsage(totalTokens: 130000);
+      const data = MessageTokenUsage(
+        turn: TokenUsage(promptTokens: 120000, totalTokens: 250000),
+        last: total,
+        requests: 2,
+        requestUsages: [first, total],
+      );
+      expect(data.needsRequests(price), isTrue);
+      expect(data.costForScope(true, price), isNull);
+      expect(data.costForScope(true, price, history: const [first]), isNull);
+      final cost = data.costForScope(
+        true,
+        price,
+        history: const [
+          first,
+          TokenUsage(promptTokens: 129000, completionTokens: 1000),
+        ],
+      );
+      expect(cost!.amount, r'$1.27');
+      expect(cost.thresholds, {100000});
+    },
+  );
+
+  test(
+    'an unreported round and an unbilled retry use the recorded charges',
+    () {
+      final price = resolveUsagePrice(
+        const ModelPricing(
+          input: 1,
+          output: 5,
+          tiers: [ContextPriceTier(threshold: 100000, input: 5, output: 25)],
+        ),
+      )!;
+      const short = TokenUsage(promptTokens: 60000);
+      const long = TokenUsage(promptTokens: 120000);
+      for (final last in [null, short]) {
+        final partial = MessageTokenUsage(turn: short, last: last, requests: 2);
+        expect(partial.needsRequests(price), isTrue);
+        expect(
+          partial
+              .costForScope(true, price, history: const [short, long])!
+              .amount,
+          r'$0.66',
+        );
+      }
+      const retried = MessageTokenUsage(turn: long, last: long, requests: 2);
+      expect(
+        retried.costForScope(true, price, history: const [long])!.amount,
+        r'$0.6',
+      );
+    },
+  );
+
+  test('resumed replies do not show a partial history as the full charge', () {
+    final price = resolveUsagePrice(
+      const ModelPricing(
+        input: 1,
+        output: 5,
+        tiers: [ContextPriceTier(threshold: 100000, input: 5, output: 25)],
+      ),
+    )!;
+    const data = MessageTokenUsage(
+      turn: TokenUsage(promptTokens: 250000),
+      last: TokenUsage(promptTokens: 120000),
+      requests: 3,
+      requestUsages: [
+        TokenUsage(promptTokens: 60000),
+        TokenUsage(promptTokens: 120000),
+      ],
+    );
+    const previous = [
+      TokenUsage(promptTokens: 60000),
+      TokenUsage(promptTokens: 70000),
+    ];
+    expect(data.needsRequests(price), isTrue);
+    expect(data.costForScope(true, price, history: previous), isNull);
+    expect(
+      data
+          .costForScope(true, price, history: [...previous, data.last!])!
+          .amount,
+      r'$0.73',
+    );
   });
 
   testWidgets('shows a formatted cost row when the model has pricing', (

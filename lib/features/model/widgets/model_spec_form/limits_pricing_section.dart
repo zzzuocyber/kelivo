@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 
 import '../../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../../icons/lucide_adapter.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/ios_settings_rows.dart';
+import '../../../../shared/widgets/ios_tactile.dart';
 import '../../../../shared/widgets/ios_form_text_field.dart';
 import 'model_spec_form_controller.dart';
 import 'spec_field_header.dart';
@@ -181,6 +184,58 @@ class LimitsPricingSection extends StatelessWidget {
               fieldWidth: kModelSpecValueFieldWidth,
               onChanged: controller.setCurrency,
             ),
+            for (final (i, fields) in controller.priceTiers.indexed)
+              Column(
+                key: ObjectKey(fields),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const IosRowDivider(indent: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: IosSectionHeader(
+                          text: l10n.tokenUsagePriceTier,
+                          first: true,
+                        ),
+                      ),
+                      IosIconButton(
+                        key: ValueKey('model-spec-tier-$i-remove'),
+                        icon: Lucide.Trash2,
+                        size: 16,
+                        minSize: 40,
+                        color: Theme.of(context).colorScheme.error,
+                        tooltip: l10n.modelSpecFormRemovePriceTier,
+                        semanticLabel: l10n.modelSpecFormRemovePriceTier,
+                        onTap: () => controller.removePriceTier(fields),
+                      ),
+                    ],
+                  ),
+                  IosFormTextField(
+                    key: ValueKey('model-spec-tier-$i-threshold'),
+                    label: l10n.modelSpecFormTierThreshold,
+                    controller: fields.threshold,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.right,
+                    fieldWidth: kModelSpecValueFieldWidth,
+                    onChanged: (_) => controller.pricingChanged(),
+                  ),
+                  ..._priceFields(l10n, fields, 'model-spec-tier-$i'),
+                ],
+              ),
+            if (controller.priceTiers.isNotEmpty)
+              IosSectionFooter(text: l10n.modelSpecFormTierHint),
+            IosNavRow(
+              key: const ValueKey('model-spec-add-price-tier'),
+              label: l10n.modelSpecFormAddPriceTier,
+              labelMaxLines: null,
+              trailing: Icon(
+                Lucide.Plus,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              focusable: true,
+              onTap: controller.addPriceTier,
+            ),
           ],
         );
       },
@@ -211,6 +266,28 @@ class LimitsPricingSection extends StatelessWidget {
     final value = double.tryParse(trimmed);
     if (value != null) set(value);
   }
+
+  List<Widget> _priceFields(
+    AppLocalizations l10n,
+    TokenPriceFields fields,
+    String prefix,
+  ) => [
+    for (final (name, label, field) in [
+      ('input', l10n.modelSpecFormPricingInput, fields.input),
+      ('output', l10n.modelSpecFormPricingOutput, fields.output),
+      ('cache-read', l10n.modelSpecFormPricingCacheRead, fields.cacheRead),
+      ('cache-write', l10n.modelSpecFormPricingCacheWrite, fields.cacheWrite),
+    ])
+      IosFormTextField(
+        key: ValueKey('$prefix-$name'),
+        label: label,
+        controller: field,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textAlign: TextAlign.right,
+        fieldWidth: kModelSpecValueFieldWidth,
+        onChanged: (_) => controller.pricingChanged(),
+      ),
+  ];
 }
 
 /// Peak and off-peak prices on one line, peak first, each field labelled by its

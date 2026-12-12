@@ -4501,6 +4501,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelSpecFormPricingCacheWrite => 'Cache write';
 
   @override
+  String get modelSpecFormAddPriceTier => 'Add pricing tier';
+
+  @override
+  String get modelSpecFormRemovePriceTier => 'Remove pricing tier';
+
+  @override
+  String get modelSpecFormTierThreshold => 'Input over (tokens)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      'Each request uses the prices for the highest threshold it exceeds. Input includes cache reads and writes. Leave cache prices blank to estimate them from this tier’s input price.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      'Use a different positive whole number for each threshold. Enter non-negative input and output prices for every tier, including the base price.';
+
+  @override
+  String get tokenUsagePriceTier => 'Pricing tier';
+
+  @override
+  String get tokenUsageBaseTier => 'Base';
+
+  @override
   String get modelSpecFormCurrency => 'Currency';
 
   @override

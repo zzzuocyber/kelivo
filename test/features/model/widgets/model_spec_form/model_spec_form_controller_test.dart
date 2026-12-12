@@ -16,6 +16,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/api/builtin_tools.dart';
 import 'package:Kelivo/core/services/model_spec/model_spec_resolver.dart';
 import 'package:Kelivo/features/model/widgets/model_spec_form/model_spec_form_controller.dart';
+import 'package:Kelivo/features/model/widgets/model_spec_form/limits_pricing_section.dart';
 import 'package:Kelivo/features/model/widgets/model_spec_form/modality_ability_section.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 
@@ -53,6 +54,107 @@ void main() {
   setUpAll(() async {
     l10n = await AppLocalizations.delegate.load(const Locale('en'));
   });
+
+  testWidgets(
+    'pricing tiers validate, persist, and reset with the base price',
+    (tester) async {
+      final cfg = _cfg();
+      final settings = await _settings(cfg);
+      addTearDown(settings.dispose);
+      final form = ModelSpecFormController(
+        config: cfg,
+        modelKey: 'plain-model',
+        isNew: false,
+      );
+      addTearDown(form.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 330,
+                child: LimitsPricingSection(controller: form),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Future<void> edit(String key, String text) async {
+        final field = find.descendant(
+          of: find.byKey(ValueKey('model-spec-$key')),
+          matching: find.byType(TextField),
+        );
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pump();
+      }
+
+      Future<void> tap(String key) async {
+        final button = find.byKey(ValueKey('model-spec-$key'));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await edit('pricing-input', '1');
+      await edit('pricing-output', '5');
+      await tap('add-price-tier');
+      expect(form.validate(l10n), l10n.modelSpecFormInvalidPriceTier);
+      expect(await form.save(settings), isFalse);
+      await edit('tier-0-threshold', '272000');
+      await edit('tier-0-input', '2.5');
+      await edit('tier-0-output', '10');
+      await edit('tier-0-cache-read', '0');
+      await edit('tier-0-cache-write', '3.125');
+      await tap('add-price-tier');
+      await edit('tier-1-input', '2');
+      await edit('tier-1-output', '8');
+      for (final invalid in ['0', '-1', '100.2', '272000']) {
+        await edit('tier-1-threshold', invalid);
+        expect(form.validate(l10n), l10n.modelSpecFormInvalidPriceTier);
+      }
+      await edit('tier-1-threshold', '100000');
+      for (final invalid in ['-0.1', 'NaN', 'Infinity']) {
+        await edit('tier-1-cache-read', invalid);
+        expect(form.validate(l10n), l10n.modelSpecFormInvalidPriceTier);
+      }
+      await edit('tier-1-cache-read', '');
+      await edit('currency', 'cny');
+      await edit('pricing-input', '0.75');
+      expect(form.validate(l10n), isNull);
+      expect(await form.save(settings), isTrue);
+      final saved = settings.getProviderConfig(cfg.id);
+      final restored = ModelSpecFormController(
+        config: saved,
+        modelKey: 'plain-model',
+        isNew: false,
+      );
+      addTearDown(restored.dispose);
+      final price = restored.spec.pricing!;
+      expect(price.currency, 'CNY');
+      expect(price.input, .75);
+      expect(price.tiers.map((t) => t.threshold), [100000, 272000]);
+      expect(price.tiers.last.cacheRead, 0);
+      expect(price.tiers.last.cacheWrite, 3.125);
+      expect(restored.priceTiers.first.output.text, '8');
+      expect(restored.priceTiers.first.cacheRead.text, isEmpty);
+      await tap('tier-0-remove');
+      expect(form.spec.pricing!.tiers.single.threshold, 100000);
+      form.reset(ModelSpecField.pricing);
+      await tester.pumpAndSettle();
+      expect(form.isOverridden(ModelSpecField.pricing), isFalse);
+      expect(form.priceTiers, isEmpty);
+      expect(
+        find.byKey(const ValueKey('model-spec-tier-0-threshold')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'decision models keep inputs and discard inapplicable chat overrides',

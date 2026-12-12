@@ -4557,6 +4557,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modelSpecFormPricingCacheWrite => 'Запись кэша';
 
   @override
+  String get modelSpecFormAddPriceTier => 'Добавить ценовой уровень';
+
+  @override
+  String get modelSpecFormRemovePriceTier => 'Удалить ценовой уровень';
+
+  @override
+  String get modelSpecFormTierThreshold => 'Ввод свыше (токенов)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      'Каждый запрос тарифицируется по ценам наивысшего порога, который он превышает. Ввод включает чтение и запись кэша. Оставьте цены кэша пустыми, чтобы оценить их по цене ввода этого уровня.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      'Укажите разные положительные целые числа для каждого порога. Введите неотрицательные цены ввода и вывода для каждого уровня, включая базовую цену.';
+
+  @override
+  String get tokenUsagePriceTier => 'Ценовой уровень';
+
+  @override
+  String get tokenUsageBaseTier => 'Базовый';
+
+  @override
   String get modelSpecFormCurrency => 'Валюта';
 
   @override

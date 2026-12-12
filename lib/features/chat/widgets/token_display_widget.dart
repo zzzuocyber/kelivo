@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../../core/models/token_usage.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/usage/usage_recorder.dart';
 import '../../../core/utils/model_cost.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
@@ -38,6 +40,37 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
   bool get _isShowing => _popupController.isShowing;
   _PopupTrigger? _openedBy;
   Timer? _hoverTimer;
+  String? _requestedId;
+  List<TokenUsage> _history = const [];
+
+  Future<void> _loadRequests(String id) async {
+    _requestedId = id;
+    final recorder = UsageRecorder.instance;
+    final conversation = widget.data.conversationId;
+    if (conversation != null &&
+        recorder.isTemporaryConversation?.call(conversation) == true) {
+      return;
+    }
+    try {
+      final requests = await recorder.messageRequests(id);
+      if (mounted && _requestedId == id && requests.isNotEmpty) {
+        setState(() => _history = requests);
+      }
+    } catch (_) {
+      // Without a breakdown we can still show the last request and counts.
+    }
+  }
+
+  @override
+  void didUpdateWidget(TokenDisplayWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.messageId != widget.data.messageId ||
+        oldWidget.data.requests != widget.data.requests ||
+        oldWidget.data.turn.totalTokens != widget.data.turn.totalTokens) {
+      _requestedId = null;
+      _history = const [];
+    }
+  }
 
   AnimationController? _animController;
   CurvedAnimation? _curvedAnim;
@@ -157,7 +190,10 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
                   groupId: this,
                   child: legacy
                       ? LegacyTokenDetailPopup(data: widget.data)
-                      : TokenDetailPopup(data: widget.data),
+                      : TokenDetailPopup(
+                          data: widget.data,
+                          history: _history,
+                        ),
                 ),
               ),
             ),
@@ -259,15 +295,24 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
     final wholeTurn = context.select<SettingsProvider, bool>(
       (s) => s.showTotalTokens,
     );
-    final price = !legacy && items.contains(TokenFooterItem.cost)
+    final price =
+        (!legacy && items.contains(TokenFooterItem.cost)) || _isShowing
         ? context.select<SettingsProvider, UsagePrice?>(
             (s) => widget.data.resolveModel(s).price,
           )
         : null;
+    final id = widget.data.messageId;
+    if (id != null &&
+        _requestedId != id &&
+        (_isShowing || wholeTurn || widget.data.last == null) &&
+        widget.data.needsRequests(price)) {
+      unawaited(_loadRequests(id));
+    }
     Widget label = legacy
         ? LegacyTokenLabel(data: widget.data, onTap: _activatePopup)
         : TokenFooterLabel(
             data: widget.data,
+            history: _history,
             items: items,
             wholeTurn: wholeTurn,
             price: price,
@@ -309,12 +354,14 @@ class TokenFooterLabel extends StatelessWidget {
     required this.data,
     required this.items,
     required this.wholeTurn,
+    this.history = const [],
     this.price,
     this.onTap,
     this.active = false,
     this.focusNode,
   });
   final MessageTokenUsage data;
+  final List<TokenUsage> history;
   final Set<TokenFooterItem> items;
   final bool wholeTurn, active;
   final UsagePrice? price;
@@ -330,7 +377,14 @@ class TokenFooterLabel extends StatelessWidget {
     final labels = [
       for (final item in TokenFooterItem.values)
         if (items.contains(item))
-          if (data.inlineValue(item, l, u, price, wholeTurn: wholeTurn)
+          if (data.inlineValue(
+                item,
+                l,
+                u,
+                price,
+                wholeTurn: wholeTurn,
+                history: history,
+              )
               case final value?)
             value,
     ];
