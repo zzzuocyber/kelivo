@@ -219,6 +219,25 @@ class MessageTokenUsage {
 
 String tokenPercent(int part, int total) => '${(100 * part / total).round()}%';
 
+String? tokenCost(TokenUsage u, UsagePrice? price) =>
+    price == null || (u.promptTokens == 0 && u.completionTokens == 0)
+    ? null
+    : formatModelCost(
+        ModelCost(amount: price.micros(u) / 1000000, currency: price.currency),
+      );
+
+String? tokenCacheSavings(TokenUsage u, UsagePrice? price) {
+  if (price == null || u.cachedTokens <= 0) return null;
+  final saved =
+      u.cachedTokens * (price.input - price.cacheRead) +
+      u.cacheWriteTokens * (price.input - price.cacheWrite);
+  return saved > 0
+      ? formatModelCost(
+          ModelCost(amount: saved / 1000000, currency: price.currency),
+        )
+      : null;
+}
+
 extension TokenFooterItemLabel on TokenFooterItem {
   String label(AppLocalizations l) => switch (this) {
     TokenFooterItem.total => l.tokenUsageTotalItem,

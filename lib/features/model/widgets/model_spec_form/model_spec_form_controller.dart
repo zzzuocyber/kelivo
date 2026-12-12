@@ -716,6 +716,14 @@ class ModelSpecFormController extends ChangeNotifier {
     pricingChanged();
   }
 
+  void setPricingInput(double? value) => _setPricing(
+    (current) => _pricing(current, input: value, clearInput: true),
+  );
+
+  void setPricingOutput(double? value) => _setPricing(
+    (current) => _pricing(current, output: value, clearOutput: true),
+  );
+
   void setPricingCacheRead(double? value) => _setPricing(
     (current) => _pricing(current, cacheRead: value, clearCacheRead: true),
   );
@@ -807,18 +815,6 @@ class ModelSpecFormController extends ChangeNotifier {
       ),
     );
     _changed();
-  }
-
-  void addPriceTier() {
-    priceTiers.add(TokenPriceFields());
-    _changed();
-  }
-
-  void removePriceTier(TokenPriceFields fields) {
-    if (!priceTiers.remove(fields)) return;
-    fields.dispose();
-    _changed();
-    pricingChanged();
   }
 
   /// Writes the editable tier rows back into the draft.
@@ -1490,8 +1486,19 @@ class ModelSpecFormController extends ChangeNotifier {
     return null;
   }
 
-  static bool _invalidNumber(String raw) =>
-      raw.trim().isNotEmpty && int.tryParse(raw.trim()) == null;
+  static bool _invalidNumber(String raw, {bool decimal = false}) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    return decimal
+        ? double.tryParse(trimmed) == null
+        : int.tryParse(trimmed) == null;
+  }
+
+  static bool _invalidClock(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    return parseMinuteOfDay(trimmed) == null;
+  }
 }
 
 /// Keeps incomplete edits in the form until every required rate is valid.
@@ -1543,11 +1550,5 @@ final class TokenPriceFields {
     output.dispose();
     cacheRead.dispose();
     cacheWrite.dispose();
-  }
-
-  static bool _invalidClock(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return false;
-    return parseMinuteOfDay(trimmed) == null;
   }
 }
