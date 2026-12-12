@@ -1293,6 +1293,43 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
+  testWidgets('the footer and popup distinguish partial cache hits', (
+    tester,
+  ) async {
+    final settings = _PricedSettings();
+    addTearDown(settings.dispose);
+    await settings.loaded;
+    await settings.toggleTokenFooterItem(TokenFooterItem.cache);
+    Future<void> showUsage(int hits) => tester.pumpWidget(
+      _harness(
+        settings: settings,
+        child: Center(
+          child: TokenDisplayWidget(
+            data: MessageTokenUsage(
+              turn: TokenUsage(promptTokens: 10000, cachedTokens: hits),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await showUsage(0);
+    expect(find.textContaining('Cache'), findsNothing);
+    await showUsage(1);
+    expect(find.textContaining('Cache <0.1%'), findsOneWidget);
+    await showUsage(9999);
+    expect(find.textContaining('Cache >99.9%'), findsOneWidget);
+    await tester.tap(find.byType(TokenDisplayWidget));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(TokenDetailPopup),
+        matching: find.textContaining('>99.9%'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'cache writes without hits show the breakdown and cost without savings',
     (tester) async {

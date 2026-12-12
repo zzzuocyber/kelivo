@@ -37,6 +37,7 @@ StatsSnapshot _snapshot(List<UsageDayTotal> days) {
             cost: row.costMicros,
             input: row.inputTokens,
             output: row.outputTokens,
+            cacheRead: row.cacheReadTokens,
           ),
       ],
       previousCostMicros: null,
@@ -275,6 +276,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('summary, composition and model show partial cache hits', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _snapshot([day(0, input: 10000, cacheRead: 9999)]),
+      const Size(1200, 2400),
+    );
+    await tester.pump();
+    expect(find.text('Cache hit >99.9%'), findsNWidgets(2));
+    expect(find.text('>99.9%'), findsOneWidget);
+  });
 
   testWidgets('a narrow pane without an app bar keeps the custom range', (
     tester,

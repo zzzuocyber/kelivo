@@ -189,9 +189,8 @@ class MessageTokenUsage {
       '↑${formatTokenCount(u.promptTokens, round: true)} ↓${formatTokenCount(u.completionTokens, round: true)}',
     TokenFooterItem.cache when cacheRateUsage.promptTokens > 0 =>
       l.tokenUsageCachePercent(
-        tokenPercent(
-          cacheRateUsage.cachedTokens,
-          cacheRateUsage.promptTokens,
+        formatCacheHitRate(
+          cacheRateUsage.cachedTokens / cacheRateUsage.promptTokens,
         ),
       ),
     TokenFooterItem.speed when speed != null => l.tokenDetailSpeed(

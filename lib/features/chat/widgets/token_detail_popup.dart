@@ -63,7 +63,7 @@ class _TokenDetailPopupState extends State<TokenDetailPopup> {
         count: u.cachedTokens,
         color: cs.primary,
         percent: u.promptTokens > 0
-            ? tokenPercent(u.cachedTokens, u.promptTokens)
+            ? formatCacheHitRate(u.cachedTokens / u.promptTokens)
             : null,
       ),
       (
