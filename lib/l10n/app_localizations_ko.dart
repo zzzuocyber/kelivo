@@ -20065,6 +20065,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tokenUsageRequestsHint => '요청 횟수는 한 번의 답변에 여러 요청이 있을 때만 표시됩니다.';
 
   @override
+  String get tokenUsageEnglishFooter => '토큰 사용량 줄에 영어 사용';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      '각 답변 아래의 사용량 줄만 변경됩니다. 세부 정보는 여전히 앱 언어를 사용합니다.';
+
+  @override
   String get tokenUsageMultiRequest => '여러 요청이 있는 답변';
 
   @override

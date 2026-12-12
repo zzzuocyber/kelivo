@@ -292,9 +292,10 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
     final items = context.select<SettingsProvider, Set<TokenFooterItem>>(
       (s) => s.tokenFooterItems,
     );
-    final wholeTurn = context.select<SettingsProvider, bool>(
-      (s) => s.showTotalTokens,
-    );
+    final (wholeTurn, useEnglish) = context
+        .select<SettingsProvider, (bool, bool)>(
+          (s) => (s.showTotalTokens, s.useEnglishTokenFooter),
+        );
     final price =
         (!legacy && items.contains(TokenFooterItem.cost)) || _isShowing
         ? context.select<SettingsProvider, UsagePrice?>(
@@ -315,6 +316,7 @@ class _TokenDisplayWidgetState extends State<TokenDisplayWidget>
             history: _history,
             items: items,
             wholeTurn: wholeTurn,
+            useEnglish: useEnglish,
             price: price,
             active: _isShowing,
             focusNode: _triggerFocus,
@@ -354,6 +356,7 @@ class TokenFooterLabel extends StatelessWidget {
     required this.data,
     required this.items,
     required this.wholeTurn,
+    required this.useEnglish,
     this.history = const [],
     this.price,
     this.onTap,
@@ -363,7 +366,7 @@ class TokenFooterLabel extends StatelessWidget {
   final MessageTokenUsage data;
   final List<TokenUsage> history;
   final Set<TokenFooterItem> items;
-  final bool wholeTurn, active;
+  final bool wholeTurn, useEnglish, active;
   final UsagePrice? price;
   final VoidCallback? onTap;
   final FocusNode? focusNode;
@@ -371,6 +374,7 @@ class TokenFooterLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final footer = tokenFooterLocalizations(l, useEnglish: useEnglish);
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final u = data.forScope(wholeTurn);
@@ -379,7 +383,7 @@ class TokenFooterLabel extends StatelessWidget {
         if (items.contains(item))
           if (data.inlineValue(
                 item,
-                l,
+                footer,
                 u,
                 price,
                 wholeTurn: wholeTurn,
@@ -394,7 +398,7 @@ class TokenFooterLabel extends StatelessWidget {
       labels.add(
         data.inlineValue(
           TokenFooterItem.total,
-          l,
+          footer,
           u,
           price,
           wholeTurn: wholeTurn,

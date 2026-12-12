@@ -20794,6 +20794,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'İstek sayısı yalnızca birden fazla istek içeren yanıtlarda görünür.';
 
   @override
+  String get tokenUsageEnglishFooter =>
+      'Token kullanım satırı için İngilizce kullan';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      'Yalnızca her yanıtın altındaki kullanım satırı değişir. Ayrıntılar yine uygulama dilini kullanır.';
+
+  @override
   String get tokenUsageMultiRequest => 'Birden fazla istek içeren yanıtlar';
 
   @override

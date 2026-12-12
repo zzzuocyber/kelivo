@@ -21070,6 +21070,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Число запросов показывается только для ответов с несколькими запросами.';
 
   @override
+  String get tokenUsageEnglishFooter =>
+      'Использовать английский для строки использования токенов';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      'Меняется только строка использования под каждым ответом. Подробности по-прежнему на языке приложения.';
+
+  @override
   String get tokenUsageMultiRequest => 'Ответы с несколькими запросами';
 
   @override

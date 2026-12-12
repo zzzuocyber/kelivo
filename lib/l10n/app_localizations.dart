@@ -35477,6 +35477,18 @@ abstract class AppLocalizations {
   /// **'Request count appears only for replies with multiple requests.'**
   String get tokenUsageRequestsHint;
 
+  /// Opt-in switch in mobile and desktop token display settings. Shows the usage metrics below each assistant reply in English regardless of the app language.
+  ///
+  /// In en, this message translates to:
+  /// **'Use English for the token usage line'**
+  String get tokenUsageEnglishFooter;
+
+  /// Help for the English usage line switch in mobile and desktop settings. The token usage details popup keeps the app language.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the usage line below each reply changes. Details still use the app language.'**
+  String get tokenUsageEnglishFooterHint;
+
   /// Mobile token display settings section for the scope of multi-request replies.
   ///
   /// In en, this message translates to:

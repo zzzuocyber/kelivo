@@ -5897,6 +5897,8 @@
   "tokenUsageInlineDesktop": "訊息下方直接顯示",
   "tokenUsageHoverHint": "其餘資料懸停標籤都能看到",
   "tokenUsageRequestsHint": "請求次數只在一次回覆有多次請求時出現。",
+  "tokenUsageEnglishFooter": "用量行使用英文",
+  "tokenUsageEnglishFooterHint": "僅影響每則回覆下方的用量行，詳細資料仍跟隨應用程式語言。",
   "tokenUsageMultiRequest": "多次請求的回覆",
   "tokenUsageShowWholeTurn": "顯示整輪累計",
   "tokenUsagePreviewMobile": "伺服器就能識別並去重。",

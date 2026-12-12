@@ -7309,6 +7309,8 @@
   "tokenUsageInlineDesktop": "消息下方直接显示",
   "tokenUsageHoverHint": "其余数据悬停标签都能看到",
   "tokenUsageRequestsHint": "请求次数只在一次回复有多次请求时出现。",
+  "tokenUsageEnglishFooter": "用量行使用英文",
+  "tokenUsageEnglishFooterHint": "仅影响消息底部的用量信息，详情仍跟随应用语言。",
   "tokenUsageMultiRequest": "多次请求的回复",
   "tokenUsageShowWholeTurn": "显示整轮累计",
   "tokenUsagePreviewMobile": "服务端就能识别并去重。",

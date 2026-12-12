@@ -26630,6 +26630,14 @@
   "@tokenUsageRequestsHint": {
     "description": "Note below the list of mobile footer options explaining when the request count is available."
   },
+  "tokenUsageEnglishFooter": "Use English for the token usage line",
+  "@tokenUsageEnglishFooter": {
+    "description": "Opt-in switch in mobile and desktop token display settings. Shows the usage metrics below each assistant reply in English regardless of the app language."
+  },
+  "tokenUsageEnglishFooterHint": "Only the usage line below each reply changes. Details still use the app language.",
+  "@tokenUsageEnglishFooterHint": {
+    "description": "Help for the English usage line switch in mobile and desktop settings. The token usage details popup keeps the app language."
+  },
   "tokenUsageMultiRequest": "Replies with multiple requests",
   "@tokenUsageMultiRequest": {
     "description": "Mobile token display settings section for the scope of multi-request replies."

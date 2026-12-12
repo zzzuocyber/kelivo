@@ -702,6 +702,12 @@ class SettingsSearchIndex {
           'token usage footer position cache speed cost requests 页脚 位置 缓存 速度 费用 请求次数',
     );
     add(
+      'tokenUsageEnglishFooter',
+      SettingsSearchDestination.tokenUsage,
+      (l) => l.tokenUsageEnglishFooter,
+      keywords: 'token usage footer language 页脚 語言 语言 英语 英語',
+    );
+    add(
       'tokenUsageShowConversationCost',
       SettingsSearchDestination.tokenUsage,
       (l) => l.tokenUsageShowConversationCost,

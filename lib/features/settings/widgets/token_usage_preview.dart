@@ -116,6 +116,7 @@ class TokenUsagePreview extends StatelessWidget {
                     data: data,
                     items: s.tokenFooterItems,
                     wholeTurn: s.showTotalTokens,
+                    useEnglish: s.useEnglishTokenFooter,
                     price: price,
                   ),
           ),

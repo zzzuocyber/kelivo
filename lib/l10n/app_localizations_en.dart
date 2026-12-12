@@ -20681,6 +20681,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request count appears only for replies with multiple requests.';
 
   @override
+  String get tokenUsageEnglishFooter => 'Use English for the token usage line';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      'Only the usage line below each reply changes. Details still use the app language.';
+
+  @override
   String get tokenUsageMultiRequest => 'Replies with multiple requests';
 
   @override

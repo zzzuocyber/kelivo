@@ -431,7 +431,13 @@ class MessageListView extends StatefulWidget {
   final bool showTokenStats;
 
   /// Offscreen replies may wrap differently after changing these preferences.
-  final (TokenFooterPlacement, Set<TokenFooterItem>, bool)? tokenFooterSettings;
+  final ({
+    TokenFooterPlacement placement,
+    Set<TokenFooterItem> items,
+    bool wholeTurn,
+    bool useEnglish,
+  })?
+  tokenFooterSettings;
   final Assistant? assistant;
 
   @visibleForTesting

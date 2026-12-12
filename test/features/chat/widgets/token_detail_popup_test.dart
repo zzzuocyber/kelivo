@@ -1214,6 +1214,50 @@ void main() {
   );
 
   testWidgets(
+    'English footer switches live without changing Chinese usage details',
+    (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('zh')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final settings = SettingsProvider(createBusinessTestPreferences());
+      addTearDown(settings.dispose);
+      await settings.loaded;
+      await settings.toggleTokenFooterItem(TokenFooterItem.cache);
+      await settings.toggleTokenFooterItem(TokenFooterItem.requests);
+      await tester.pumpWidget(
+        _harness(
+          settings: settings,
+          child: const Center(
+            child: TokenDisplayWidget(
+              data: MessageTokenUsage(
+                turn: TokenUsage(promptTokens: 100, cachedTokens: 99),
+                requests: 4,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('缓存 99%'), findsOneWidget);
+      expect(find.textContaining('4 次请求'), findsOneWidget);
+
+      await settings.setUseEnglishTokenFooter(true);
+      await tester.pump();
+      expect(find.textContaining('Cache 99%'), findsOneWidget);
+      expect(find.textContaining('4 requests'), findsOneWidget);
+      await tester.tap(find.byType(TokenFooterLabel));
+      await tester.pumpAndSettle();
+      expect(find.text('请求次数'), findsOneWidget);
+      expect(find.textContaining('缓存命中'), findsOneWidget);
+
+      await settings.setUseEnglishTokenFooter(false);
+      await tester.pump();
+      expect(find.textContaining('缓存 99%'), findsOneWidget);
+      expect(find.textContaining('4 次请求'), findsOneWidget);
+      expect(find.byType(TokenDetailPopup), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'priced footers rebuild only when their selected settings change',
     (tester) async {
       final settings = _PricedSettings();
@@ -1289,6 +1333,14 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byType(TokenDetailPopup), findsNothing);
+
+      tester.platformDispatcher.localesTestValue = const [Locale('ko')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await tester.pumpAndSettle();
+      expect(find.text('3.2k 토큰'), findsOneWidget);
+      await settings.setUseEnglishTokenFooter(true);
+      await tester.pump();
+      expect(find.text('3.2k tokens'), findsOneWidget);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );

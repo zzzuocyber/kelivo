@@ -5832,6 +5832,8 @@
   "tokenUsageInlineDesktop": "7ec59c56e7ce4374ee6e206e3aad6e10d72b18578b22ab8d273d0fd9b54d1b11",
   "tokenUsageHoverHint": "2ce129faf8152e68afdc9000c50d8db4a8f7c5f77bfe505d730d580649a83e3f",
   "tokenUsageRequestsHint": "600079cfcdd8b4a89130b4fc8923a8f483a9cbd1bad54f950eaab91dcccd112f",
+  "tokenUsageEnglishFooter": "285a9efb13e6fc753828064524e2ae44e31e8009b915fba074395d929aa8e1cf",
+  "tokenUsageEnglishFooterHint": "63c1c17adf5ee94f0313528f7ba4932ee2aaf089120aea90df14f9398a6c7684",
   "tokenUsageMultiRequest": "28c24ec72bbb41b35448551384f0e33cd22b3e77b03fb9112df96f716236ac46",
   "tokenUsageShowWholeTurn": "c70277ef1bcd194e687881b2e0b08a1856f79888bf56a08b4a8a7db8d6aae9a0",
   "tokenUsagePreviewMobile": "69f1188255195ae7738968d87b2c4d71c7eeb3313993a0b12924393b5dac0fde",

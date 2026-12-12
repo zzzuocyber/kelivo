@@ -19358,6 +19358,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tokenUsageRequestsHint => '请求次数只在一次回复有多次请求时出现。';
 
   @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '仅影响消息底部的用量信息，详情仍跟随应用语言。';
+
+  @override
   String get tokenUsageMultiRequest => '多次请求的回复';
 
   @override
@@ -39326,6 +39332,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsageRequestsHint => '请求次数只在一次回复有多次请求时出现。';
+
+  @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '仅影响消息底部的用量信息，详情仍跟随应用语言。';
 
   @override
   String get tokenUsageMultiRequest => '多次请求的回复';
@@ -59526,6 +59538,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsageRequestsHint => '請求次數只在一次回覆有多次請求時出現。';
+
+  @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '僅影響每則回覆下方的用量行，詳細資料仍跟隨應用程式語言。';
 
   @override
   String get tokenUsageMultiRequest => '多次請求的回覆';

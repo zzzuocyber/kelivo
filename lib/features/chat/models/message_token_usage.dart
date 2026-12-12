@@ -5,9 +5,17 @@ import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/utils/model_cost.dart';
 import '../../../core/utils/token_format.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_en.dart';
 
 typedef TokenUsageModel = ({int? window, UsagePrice? price});
 typedef TokenCost = ({String amount, String? savings, Set<int> thresholds});
+
+final _english = AppLocalizationsEn();
+
+AppLocalizations tokenFooterLocalizations(
+  AppLocalizations app, {
+  required bool useEnglish,
+}) => useEnglish ? _english : app;
 
 /// The final request determines context occupancy. Output speed uses the entire
 /// reply because the timer spans every request, including tool continuations.
