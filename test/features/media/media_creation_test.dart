@@ -1596,6 +1596,145 @@ void main() {
     },
   );
 
+  for (final desktop in [false, true]) {
+    testWidgets('creation history follows model renames (desktop=$desktop)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = desktop
+          ? const Size(1280, 820)
+          : const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final media = await _pumpCreationGallery(
+        tester,
+        desktop: desktop,
+        count: 1,
+        prompt: desktop ? '' : 'A wide mountain lake',
+      );
+      await tester.tap(find.text('Mountain trip').first);
+      await tester.pumpAndSettle();
+      Finder history(String text) => find.descendant(
+        of: find.byType(CreationTimeline),
+        matching: find.text(text),
+      );
+      expect(history(_model), findsWidgets);
+      const name = 'GPT Image 2';
+      await tester.runAsync(
+        () => media.settings.setProviderConfig(
+          _provider.id,
+          _provider.copyWith(
+            modelOverrides: {
+              _model: {'name': name},
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(history(_model), findsNothing);
+      expect(history(name), findsNWidgets(desktop ? 2 : 1));
+      expect(media.batch('batch')!.modelId, _model);
+      if (desktop) {
+        await tester.tap(find.byType(CreationArtworkTile).first);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(' · $name · '), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  Future<RawImage> decodedImage(WidgetTester tester, Finder parent) async {
+    final decoded = find.descendant(
+      of: parent,
+      matching: find.byWidgetPredicate((w) => w is RawImage && w.image != null),
+    );
+    for (var i = 0; i < 100 && decoded.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    return tester.widget<RawImage>(decoded);
+  }
+
+  testWidgets('creation covers use the saved frame for animated WebP', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('creation-webp-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // Two-frame, 2200 x 2 WebP. Native animated codecs ignore resize targets.
+    final file = File('${dir.path}/result.webp')
+      ..writeAsBytesSync(
+        base64Decode(
+          'UklGRoQAAABXRUJQVlA4WAoAAAACAAAAlwgAAQAAQU5JTQYAAAAAAAAAAABBTk1G'
+          'KAAAAAAAAAAAAJcIAAEAAGQAAAJWUDhMDwAAAC+XSAAABxD9j/4HIqL/AQBBTk1G'
+          'KAAAAAAAAAAAAJcIAAEAAGQAAABWUDhMDwAAAC+XSAAABxDR//4HIqL/AQA=',
+        ),
+      );
+    final thumb = File('${dir.path}/thumb.png')
+      ..writeAsBytesSync(image.encodePng(image.Image(width: 512, height: 1)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CreationFileImage(file.path, tileThumbnail: thumb.path),
+      ),
+    );
+    final frame = (await decodedImage(tester, find.byType(MaterialApp))).image!;
+    expect((frame.width, frame.height), (512, 1));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('creation covers choose a bounded source for the physical crop', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final media = await _pumpCreationGallery(
+      tester,
+      desktop: false,
+      portraitTiles: true,
+    );
+    final item = media.item('image-0')!;
+    final covers = find.byType(CreationMediaCover);
+    final files = find.descendant(
+      of: covers,
+      matching: find.byType(CreationFileImage),
+    );
+    Iterable<String> paths() =>
+        tester.widgetList<CreationFileImage>(files).map((image) => image.path);
+    // Each half of the wide cover needs more than the thumbnail's 288px width.
+    expect(paths(), [item.path, item.path]);
+    final image = tester.widget<Image>(
+      find.descendant(of: files.first, matching: find.byType(Image)),
+    );
+    final provider = image.image as SafeResizeImage;
+    expect(provider.fit, SafeResizeFit.cover);
+    expect(provider.maxPixels, 1024 * 1024);
+    final frame = (await decodedImage(tester, files.first)).image!;
+    expect(
+      frame.width,
+      greaterThanOrEqualTo(tester.getSize(files.first).width * 3),
+    );
+    expect(frame.width, lessThan(item.width!));
+    expect(frame.width * frame.height, lessThanOrEqualTo(provider.maxPixels!));
+
+    await tester.runAsync(() => media.setTopicView(CreationTopicView.list));
+    await tester.pumpAndSettle();
+    expect(paths(), [item.thumbnailPath]);
+    await tester.tap(find.text('All creations'));
+    await tester.pumpAndSettle();
+    // A 328px square still needs the original for a 9:16 crop.
+    expect(paths(), [item.path, item.path]);
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(720, 1600);
+    await tester.pumpAndSettle();
+    expect(paths(), [item.thumbnailPath, item.thumbnailPath]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'desktop gallery opens a filtered lightbox and jumps to its topic',
     (tester) async {
@@ -3202,6 +3341,7 @@ Future<MediaCreationController> _pumpCreationGallery(
   String? chatMessageId,
   List<ImagePart> chatAttachments = const [],
   int laterBatches = 0,
+  bool portraitTiles = false,
   bool withReferences = false,
   bool withNotifications = false,
 }) async {
@@ -3227,9 +3367,13 @@ Future<MediaCreationController> _pumpCreationGallery(
         );
         await runner.initialized;
         if (seedTopic) {
-          final file = await File(
-            '${folder.path}/result.png',
-          ).writeAsBytes(image.encodePng(image.Image(width: 30, height: 17)));
+          final (width, height) = portraitTiles ? (720, 1280) : (30, 17);
+          Future<File> png(String name, int width, int height) =>
+              File('${folder.path}/$name.png').writeAsBytes(
+                image.encodePng(image.Image(width: width, height: height)),
+              );
+          final file = await png('result', width, height);
+          final thumbnail = portraitTiles ? await png('thumb', 288, 512) : null;
           final refs = <MediaReference>[];
           if (withReferences) {
             final dir = await Directory(
@@ -3285,8 +3429,9 @@ Future<MediaCreationController> _pumpCreationGallery(
                     batchId: 'batch',
                     ordinal: index,
                     mode: MediaMode.image,
-                    width: const Value(30),
-                    height: const Value(17),
+                    width: Value(width),
+                    height: Value(height),
+                    thumbnailPath: Value(thumbnail?.path),
                     path: file.path,
                     mime: 'image/png',
                     byteSize: await file.length(),

@@ -1490,6 +1490,10 @@ class MediaCreationController extends ChangeNotifier {
 
   GenerationBatchRow? batch(String id) => _batchesById[id];
 
+  String batchModelName(GenerationBatchRow batch) => ModelSpecResolver.instance
+      .spec(settings.getProviderConfig(batch.providerId), batch.modelId)
+      .displayName;
+
   void _settingsChanged() {
     _choices.clear();
     notifyListeners();
