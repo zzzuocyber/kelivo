@@ -4286,7 +4286,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelSpecFormMaxOutput => '最大输出';
 
   @override
-  String get modelSpecFormPricingSection => '定价 / 1M';
+  String get modelSpecFormPricingSection => '定价';
+
+  @override
+  String get modelSpecFormPerRequestHint => '每次模型请求按固定单价计费。使用工具时，一条回复可能需要多次请求。';
 
   @override
   String get modelSpecFormPeakPricing => '峰谷时段';
@@ -4578,6 +4581,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '免注册、免填密钥，打开就能直接试聊 20 次！官网包月不限次数畅聊，不用算额度；注册、每日签到还送大量免费额度。提供入梦、DeepSeek、Gemini、Claude 等热门模型，陪伴创作、日常畅聊都拿手。';
+
+  @override
+  String get providerSponsorLaysoAiDescription =>
+      '一个 API Key 畅享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全兼容 OpenAI 接口。精选模型低至官方价格 1 折以下，按量计费，无需订阅，智能路由，轻松接入 Kelivo 等主流 AI 客户端。注册即送 1🍪，邀请好友注册，双方各得 1🍪，好友每次充值均可享受推广返佣，让 AI 使用更省钱，邀请好友持续赚收益！';
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -19873,7 +19880,8 @@ String get mediaPricingTitle => '生成定价';
   String get appControlAskTitle => '先问你';
 
   @override
-  String get appControlAskBody => '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务及批量修改会请求批准。';
+  String get appControlAskBody =>
+      '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务、提高子任务运行上限及批量修改会请求批准。';
 
   @override
   String get appControlLimitsTitle => '权限范围之外';
@@ -19968,6 +19976,12 @@ String get mediaPricingTitle => '生成定价';
   String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
 
   @override
+  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
+
+  @override
   String get subagentDelegation => '委派';
 
   @override
@@ -20024,12 +20038,25 @@ String get mediaPricingTitle => '生成定价';
   String get subagentModelChoices => '可指定的模型';
 
   @override
-  String get subagentModelChoicesHelp => '主助手按你的要求从收藏里选';
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定这里选中的模型。留空时，通用子代理跟随当前对话，其他助手使用各自的默认模型。';
 
   @override
   String subagentModelChoicesCount(int count) {
-    return '收藏的 $count 个';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已选 $count 个',
+      zero: '未指定',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已选';
 
   @override
   String get subagentPlanning => '正在拆分任务';
@@ -24382,7 +24409,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get modelSpecFormMaxOutput => '最大输出';
 
   @override
-  String get modelSpecFormPricingSection => '定价 / 1M';
+  String get modelSpecFormPricingSection => '定价';
+
+  @override
+  String get modelSpecFormPerRequestHint => '每次模型请求按固定单价计费。使用工具时，一条回复可能需要多次请求。';
 
   @override
   String get modelSpecFormPeakPricing => '峰谷时段';
@@ -24674,6 +24704,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get providerSponsorSeanAiDescription =>
       '免注册、免填密钥，打开就能直接试聊 20 次！官网包月不限次数畅聊，不用算额度；注册、每日签到还送大量免费额度。提供入梦、DeepSeek、Gemini、Claude 等热门模型，陪伴创作、日常畅聊都拿手。';
+
+  @override
+  String get providerSponsorLaysoAiDescription =>
+      '一个 API Key 畅享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全兼容 OpenAI 接口。精选模型低至官方价格 1 折以下，按量计费，无需订阅，智能路由，轻松接入 Kelivo 等主流 AI 客户端。注册即送 1🍪，邀请好友注册，双方各得 1🍪，好友每次充值均可享受推广返佣，让 AI 使用更省钱，邀请好友持续赚收益！';
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -39962,7 +39996,8 @@ String get mediaPricingTitle => '生成定价';
   String get appControlAskTitle => '先问你';
 
   @override
-  String get appControlAskBody => '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务及批量修改会请求批准。';
+  String get appControlAskBody =>
+      '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务、提高子任务运行上限及批量修改会请求批准。';
 
   @override
   String get appControlLimitsTitle => '权限范围之外';
@@ -40057,6 +40092,12 @@ String get mediaPricingTitle => '生成定价';
   String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
 
   @override
+  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
+
+  @override
   String get subagentDelegation => '委派';
 
   @override
@@ -40113,12 +40154,25 @@ String get mediaPricingTitle => '生成定价';
   String get subagentModelChoices => '可指定的模型';
 
   @override
-  String get subagentModelChoicesHelp => '主助手按你的要求从收藏里选';
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定这里选中的模型。留空时，通用子代理跟随当前对话，其他助手使用各自的默认模型。';
 
   @override
   String subagentModelChoicesCount(int count) {
-    return '收藏的 $count 个';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已选 $count 个',
+      zero: '未指定',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已选';
 
   @override
   String get subagentPlanning => '正在拆分任务';
@@ -44481,7 +44535,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get modelSpecFormMaxOutput => '最大輸出';
 
   @override
-  String get modelSpecFormPricingSection => '定價 / 1M';
+  String get modelSpecFormPricingSection => '定價';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      '每次模型請求皆按相同單價計費。使用工具時，一則回覆可能需要多次請求。';
 
   @override
   String get modelSpecFormPeakPricing => '峰谷時段';
@@ -44773,6 +44831,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get providerSponsorSeanAiDescription =>
       '免註冊、免填金鑰，開啟即可直接試聊 20 次！官網包月不限次數暢聊，無需計算額度；註冊、每日簽到還送大量免費額度。提供入夢、DeepSeek、Gemini、Claude 等熱門模型，陪伴創作、日常暢聊都拿手。';
+
+  @override
+  String get providerSponsorLaysoAiDescription =>
+      '一組 API Key 即可暢享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全相容於 OpenAI API，並透過智慧路由輕鬆接入 Kelivo 等主流 AI 用戶端。精選模型低至官方價格 1 折以下，按用量計費，無需訂閱。註冊即送 1🍪；好友透過你的邀請註冊，雙方各得 1🍪，且好友每次儲值你都能獲得推廣佣金。';
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -60296,7 +60358,8 @@ String get mediaPricingTitle => '生成定價';
   String get appControlAskTitle => '先問你';
 
   @override
-  String get appControlAskBody => '刪除、替換密鑰、更換位址、設定本機 MCP 命令、設定排程任務及批次修改會請求批准。';
+  String get appControlAskBody =>
+      '刪除、替換金鑰、更換位址、設定本機 MCP 命令、設定排程任務、提高子任務執行上限及批次修改會請求核准。';
 
   @override
   String get appControlLimitsTitle => '權限範圍之外';
@@ -60396,6 +60459,12 @@ String get mediaPricingTitle => '生成定價';
   String get appControlUndoHistoryFailed => '已復原變更，但聊天無法儲存更新後的步驟。';
 
   @override
+  String get toolApprovalFullAccessScope => '主對話和所有子任務的待審批請求都會通過。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限會影響所有助手，可能增加模型費用。';
+
+  @override
   String get subagentDelegation => '委派';
 
   @override
@@ -60432,7 +60501,7 @@ String get mediaPricingTitle => '生成定價';
   String get subagentDescriptionHint => '這個助理適合處理哪些任務？';
 
   @override
-  String get subagentRunSettings => '所有助理的執行設定';
+  String get subagentRunSettings => '所有助手共用的執行設定';
 
   @override
   String subagentGroupWorking(int count) {
@@ -60457,17 +60526,25 @@ String get mediaPricingTitle => '生成定價';
   String get subagentModelChoices => '可指定的模型';
 
   @override
-  String get subagentModelChoicesHelp => '主助手會依你的要求從收藏中選擇';
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定這裡選取的模型。留空時，通用子代理跟隨目前對話，其他助手則使用各自的預設模型。';
 
   @override
   String subagentModelChoicesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '收藏的 $count 個',
+      other: '已選 $count 個',
+      zero: '未指定',
     );
     return '$_temp0';
   }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已選';
 
   @override
   String get subagentPlanning => '正在拆分任務';

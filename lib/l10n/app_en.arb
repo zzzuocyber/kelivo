@@ -2237,7 +2237,11 @@
   "modelSpecFormLimitsPricingSection": "Limits & pricing",
   "modelSpecFormContextWindow": "Context window",
   "modelSpecFormMaxOutput": "Max output",
-  "modelSpecFormPricingSection": "Pricing / 1M",
+  "modelSpecFormPricingSection": "Pricing",
+  "modelSpecFormPerRequestHint": "Each model request costs the same. A reply that uses tools may require several requests.",
+  "@modelSpecFormPerRequestHint": {
+    "description": "Help below per-request pricing in the model editor. The fixed price applies to each call to the model, including follow-up requests after tool results."
+  },
   "modelSpecFormPricingInput": "Input",
   "modelSpecFormPricingOutput": "Output",
   "modelSpecFormPricingCacheRead": "Cache read",
@@ -2470,6 +2474,7 @@
   "providerDetailPageNameLabel": "Name",
   "providerDetailPageApiKeyHint": "Leave empty to use default",
   "providerSponsorSeanAiDescription": "Start chatting right away with 20 free trials, no signup or API key required. Monthly plans on the official website offer unlimited chats without tracking credits. Sign up and check in daily to earn free credits. Popular models including Rumeng (入梦), DeepSeek, Gemini, and Claude are available for companionship, creative writing, and everyday chat.",
+  "providerSponsorLaysoAiDescription": "Use one API key for Claude, GPT, Gemini, DeepSeek, Grok, Codex, and more. LAYSO AI is fully compatible with the OpenAI API and uses smart routing to connect to Kelivo and other AI clients. Pay as you go without a subscription. Select models cost less than 10% of the official price. Sign up to get 1🍪. When a friend signs up through your invite, you each get 1🍪, and you earn a commission every time they top up.",
   "providerSponsorX6AiDescription": "One API key for Claude, GPT, Gemini, DeepSeek, Grok and more, fully OpenAI-compatible. Plans start at just $5 a month, about 1 RMB a day. Clients for Windows, Mac, Android, iPhone, and HarmonyOS — zero setup, works out of the box, beginner-friendly. Sign up and get 20% off your first top-up.",
   "providerSponsorMumuApiDescription": "Mumu API offers direct, stable access to genuine GPT, Claude, Gemini, and other leading models, with transparent 1:1 credit conversion and no conversation storage.\nEnter kelivo to claim exclusive limited-time credits!",
   "providerSponsorXinyunDescription": "芯云 self-hosts models for AI emotional companionship. Its most empathetic model, deepseek v3.2-wj, outperforms Gemini at emotional companionship.",
@@ -13399,7 +13404,7 @@
     "description": "Text field label for the model's maximum output token count in the limits section."
   },
   "@modelSpecFormPricingSection": {
-    "description": "Field header label 'Pricing / 1M' for the per-million-token pricing inputs."
+    "description": "Heading in the model editor above the choice between token pricing and a fixed price per request."
   },
   "@modelSpecFormPricingInput": {
     "description": "Text field label for the input token price in the pricing section."
@@ -13537,6 +13542,9 @@
   },
   "@providerSponsorSeanAiDescription": {
     "description": "Sean AI's sponsor description at the top of its provider details in Kelivo. The 20 free trials are chat requests. Keep the model brand 入梦 recognizable."
+  },
+  "@providerSponsorLaysoAiDescription": {
+    "description": "Sponsor copy on the LAYSO AI provider detail card. Describes its OpenAI-compatible API, pay-as-you-go pricing below 10% of the official price for select models, signup and referral rewards, and commissions on each referred top-up. Keep the 1🍪 credit amounts and brand names unchanged."
   },
   "@providerSponsorX6AiDescription": {
     "description": "Sponsor copy on the x6.ai provider detail card. Describes its OpenAI-compatible API, supported clients, monthly price in US dollars, approximate daily cost in Chinese yuan, and 20% discount on the first top-up after registration."
@@ -27071,11 +27079,11 @@
   },
   "mediaPricingRate": "Unit price",
   "@mediaPricingRate": {
-    "description": "Amount paid per selected billing unit in the image or video model editor."
+    "description": "Numeric field in the model editor for the price of one request or one selected media billing unit."
   },
   "mediaPricingRequest": "Per request",
   "@mediaPricingRequest": {
-    "description": "Media billing unit. One successful upstream generation request, including one that returns multiple outputs."
+    "description": "Billing unit in the model editor for one upstream model request, even when it generates multiple outputs. Keep the label short for a two-option selector."
   },
   "mediaPricingImage": "Per image",
   "@mediaPricingImage": {
@@ -27095,7 +27103,7 @@
   },
   "mediaPricingTokens": "Per 1M tokens",
   "@mediaPricingTokens": {
-    "description": "Media pricing unit for one million tokens. The image or video editor accepts separate input and output token rates."
+    "description": "Billing unit in the model editor for one million tokens, with separate input and output rates. Keep the label short for a two-option selector."
   },
   "mediaPricingRefresh": "Refresh reference price",
   "@mediaPricingRefresh": {
@@ -27460,9 +27468,9 @@
   "@appControlAskTitle": {
     "description": "Heading for actions that require approval under the default permission mode."
   },
-  "appControlAskBody": "Deletes, replacing credentials, changing endpoints, local MCP commands, scheduled tasks, and bulk edits ask for approval.",
+  "appControlAskBody": "Deletes, replacing credentials, changing endpoints, local MCP commands, scheduled tasks, higher subtask limits, and bulk edits ask for approval.",
   "@appControlAskBody": {
-    "description": "Explains sensitive actions in the app control introduction."
+    "description": "Lists actions that normally ask for approval, including increases to shared subtask limits, in the app control introduction."
   },
   "appControlLimitsTitle": "Outside its permissions",
   "@appControlLimitsTitle": {
@@ -27559,6 +27567,14 @@
   "@appControlUndoHistoryFailed": {
     "description": "Snackbar when app settings were successfully reverted but recording that undo in the conversation failed."
   },
+  "toolApprovalFullAccessScope": "Approves pending requests for the parent chat and all its subtasks.",
+  "@toolApprovalFullAccessScope": {
+    "description": "Subtitle for full access in the tool approval and chat permissions menus. Switching also approves pending calls in the parent chat and all of its delegated subtasks."
+  },
+  "appControlSubagentLimit": "Raising this limit affects all assistants and may increase usage costs.",
+  "@appControlSubagentLimit": {
+    "description": "Warning on the app control approval card when increasing the shared number of parallel subtasks or requests per subtask."
+  },
   "subagentDelegation": "Delegation",
   "@subagentDelegation": {
     "description": "Assistant settings tab for assigning independent tasks to subagents."
@@ -27606,7 +27622,7 @@
   },
   "subagentRunSettings": "Run settings for all assistants",
   "@subagentRunSettings": {
-    "description": "Section heading above the shared concurrency, request limit and desktop notification settings on the delegation tab."
+    "description": "Section heading above the shared concurrency, request limit, model choices and desktop notification settings on the delegation tab."
   },
   "subagentGroupWorking": "{count, plural, =1{1 subtask} other{{count} subtasks}}",
   "@subagentGroupWorking": {
@@ -27628,18 +27644,26 @@
   "@subagentRounds": {
     "description": "Global request budget per delegated task before returning partial results."
   },
-  "subagentModelChoices": "Available models",
+  "subagentModelChoices": "Model overrides",
   "@subagentModelChoices": {
-    "description": "Read-only row in assistant delegation settings for the models the parent assistant can explicitly choose for individual subtasks."
+    "description": "Row label in Assistant settings > Delegation and heading of its multi-select model picker. These models can be explicitly requested for individual subtasks. The list applies to all assistants."
   },
-  "subagentModelChoicesHelp": "The parent assistant can choose from your favorites on request.",
+  "subagentModelChoicesHelp": "The parent assistant can only specify models you select here. If you leave this empty, general subagents use the current chat model and other assistants use their own default.",
   "@subagentModelChoicesHelp": {
-    "description": "Subtitle below Available models in delegation settings. The parent assistant uses a favorite model when the user asks for one or requests a comparison."
+    "description": "Tooltip next to the title in the delegation model picker. Explain what the selection restricts and which defaults apply when no models are selected."
   },
-  "subagentModelChoicesCount": "{count, plural, =1{1 favorite} other{{count} favorites}}",
+  "subagentModelChoicesCount": "{count, plural, =0{None} other{{count} selected}}",
   "@subagentModelChoicesCount": {
-    "description": "Value on the read-only Available models row in delegation settings. {count} is the number of eligible favorite chat models offered to the parent assistant, from 0 to 12.",
+    "description": "Value on the model picker row in delegation settings. {count} is the number of selected, available chat models for explicit overrides. Zero means overrides are disabled.",
     "placeholders": {"count": {"type": "int"}}
+  },
+  "modelSelectSheetClearSelection": "Clear",
+  "@modelSelectSheetClearSelection": {
+    "description": "Button in the multi-select chat model picker to uncheck all selected models, including those hidden by search or filters. The change is saved only on Done."
+  },
+  "modelSelectSheetSelected": "Selected",
+  "@modelSelectSheetSelected": {
+    "description": "Filter in the multi-select chat model picker to show only the models currently checked. Followed by the selected count and limit."
   },
   "subagentPlanning": "Splitting the task",
   "@subagentPlanning": {

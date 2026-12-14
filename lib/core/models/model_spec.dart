@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import 'context_price_tier.dart';
 
+/// A configured provider and its logical model ID, before upstream overrides.
+typedef ModelRoute = ({String providerKey, String modelId});
+
 enum ModelType {
   chat,
   embedding,
@@ -553,6 +556,8 @@ class ReasoningSpecOverride {
 
 @immutable
 class ModelPricing {
+  /// A fixed amount in [currency] for one upstream request, exclusive of token rates.
+  final double? perRequest;
   final double? input;
   final double? output;
   final double? cacheRead;
@@ -598,7 +603,15 @@ class ModelPricing {
     this.offPeakStart2,
     this.offPeakEnd2,
     this.tiers = const [],
-  });
+  }) : perRequest = null;
+
+  const ModelPricing.perRequest(double price, {this.currency = 'USD'})
+    : perRequest = price,
+      input = null,
+      output = null,
+      cacheRead = null,
+      cacheWrite = null,
+      tiers = const [];
 
   /// DeepSeek's discounted window; only a starting point the user may edit.
   static const defaultOffPeakStart = 30;
@@ -624,6 +637,12 @@ class ModelPricing {
     bool clearOffPeakEnd2 = false,
     List<ContextPriceTier>? tiers,
   }) {
+    if (perRequest case final price?) {
+      return ModelPricing.perRequest(
+        price,
+        currency: currency ?? this.currency,
+      );
+    }
     return ModelPricing(
       input: input ?? this.input,
       output: output ?? this.output,
@@ -694,6 +713,7 @@ class ModelPricing {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      if (perRequest != null) 'perRequest': perRequest,
       if (input != null) 'input': input,
       if (output != null) 'output': output,
       if (cacheRead != null) 'cacheRead': cacheRead,
@@ -715,6 +735,11 @@ class ModelPricing {
   }
 
   factory ModelPricing.fromJson(Map json) {
+    final currency = _asNonEmptyString(json['currency']) ?? 'USD';
+    final price = _asDouble(json['perRequest']);
+    if (price != null && price.isFinite && price >= 0) {
+      return ModelPricing.perRequest(price, currency: currency);
+    }
     final start2 = _asOptionalMinuteOfDay(json['offPeakStart2']);
     final end2 = _asOptionalMinuteOfDay(json['offPeakEnd2']);
     // A half-filled second window is no window at all; keeping one end would
@@ -725,7 +750,7 @@ class ModelPricing {
       output: _asDouble(json['output']),
       cacheRead: _asDouble(json['cacheRead']),
       cacheWrite: _asDouble(json['cacheWrite']),
-      currency: _asNonEmptyString(json['currency']) ?? 'USD',
+      currency: currency,
       peakEnabled: json['peakEnabled'] == true,
       inputPeak: _asDouble(json['inputPeak']),
       outputPeak: _asDouble(json['outputPeak']),
@@ -744,6 +769,7 @@ class ModelPricing {
     return identical(this, other) ||
         (other is ModelPricing &&
             runtimeType == other.runtimeType &&
+            perRequest == other.perRequest &&
             input == other.input &&
             output == other.output &&
             cacheRead == other.cacheRead &&
@@ -763,6 +789,7 @@ class ModelPricing {
 
   @override
   int get hashCode => Object.hash(
+    perRequest,
     input,
     output,
     cacheRead,

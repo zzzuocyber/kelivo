@@ -8103,10 +8103,10 @@ abstract class AppLocalizations {
   /// **'Max output'**
   String get modelSpecFormMaxOutput;
 
-  /// Field header label 'Pricing / 1M' for the per-million-token pricing inputs.
+  /// Heading in the model editor above the choice between token pricing and a fixed price per request.
   ///
   /// In en, this message translates to:
-  /// **'Pricing / 1M'**
+  /// **'Pricing'**
   String get modelSpecFormPricingSection;
 
   String get modelSpecFormPeakPricing;
@@ -8122,6 +8122,11 @@ abstract class AppLocalizations {
   String get modelSpecFormPeakPrice;
 
   String get modelSpecFormOffPeakPrice;
+  /// Help below per-request pricing in the model editor. The fixed price applies to each call to the model, including follow-up requests after tool results.
+  ///
+  /// In en, this message translates to:
+  /// **'Each model request costs the same. A reply that uses tools may require several requests.'**
+  String get modelSpecFormPerRequestHint;
 
   /// Text field label for the input token price in the pricing section.
   ///
@@ -8639,6 +8644,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start chatting right away with 20 free trials, no signup or API key required. Monthly plans on the official website offer unlimited chats without tracking credits. Sign up and check in daily to earn free credits. Popular models including Rumeng (入梦), DeepSeek, Gemini, and Claude are available for companionship, creative writing, and everyday chat.'**
   String get providerSponsorSeanAiDescription;
+
+  /// Sponsor copy on the LAYSO AI provider detail card. Describes its OpenAI-compatible API, pay-as-you-go pricing below 10% of the official price for select models, signup and referral rewards, and commissions on each referred top-up. Keep the 1🍪 credit amounts and brand names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one API key for Claude, GPT, Gemini, DeepSeek, Grok, Codex, and more. LAYSO AI is fully compatible with the OpenAI API and uses smart routing to connect to Kelivo and other AI clients. Pay as you go without a subscription. Select models cost less than 10% of the official price. Sign up to get 1🍪. When a friend signs up through your invite, you each get 1🍪, and you earn a commission every time they top up.'**
+  String get providerSponsorLaysoAiDescription;
 
   /// Sponsor copy on the x6.ai provider detail card. Describes its OpenAI-compatible API, supported clients, monthly price in US dollars, approximate daily cost in Chinese yuan, and 20% discount on the first top-up after registration.
   ///
@@ -35856,13 +35867,13 @@ abstract class AppLocalizations {
   /// **'Billing unit'**
   String get mediaPricingUnit;
 
-  /// Amount paid per selected billing unit in the image or video model editor.
+  /// Numeric field in the model editor for the price of one request or one selected media billing unit.
   ///
   /// In en, this message translates to:
   /// **'Unit price'**
   String get mediaPricingRate;
 
-  /// Media billing unit. One successful upstream generation request, including one that returns multiple outputs.
+  /// Billing unit in the model editor for one upstream model request, even when it generates multiple outputs. Keep the label short for a two-option selector.
   ///
   /// In en, this message translates to:
   /// **'Per request'**
@@ -35892,7 +35903,7 @@ abstract class AppLocalizations {
   /// **'Per megapixel'**
   String get mediaPricingMegapixel;
 
-  /// Media pricing unit for one million tokens. The image or video editor accepts separate input and output token rates.
+  /// Billing unit in the model editor for one million tokens, with separate input and output rates. Keep the label short for a two-option selector.
   ///
   /// In en, this message translates to:
   /// **'Per 1M tokens'**
@@ -36336,10 +36347,10 @@ abstract class AppLocalizations {
   /// **'Asks first'**
   String get appControlAskTitle;
 
-  /// Explains sensitive actions in the app control introduction.
+  /// Lists actions that normally ask for approval, including increases to shared subtask limits, in the app control introduction.
   ///
   /// In en, this message translates to:
-  /// **'Deletes, replacing credentials, changing endpoints, local MCP commands, scheduled tasks, and bulk edits ask for approval.'**
+  /// **'Deletes, replacing credentials, changing endpoints, local MCP commands, scheduled tasks, higher subtask limits, and bulk edits ask for approval.'**
   String get appControlAskBody;
 
   /// Heading for unavailable app control operations.
@@ -36438,6 +36449,18 @@ abstract class AppLocalizations {
   /// **'The change was undone, but the chat could not save the updated step.'**
   String get appControlUndoHistoryFailed;
 
+  /// Subtitle for full access in the tool approval and chat permissions menus. Switching also approves pending calls in the parent chat and all of its delegated subtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Approves pending requests for the parent chat and all its subtasks.'**
+  String get toolApprovalFullAccessScope;
+
+  /// Warning on the app control approval card when increasing the shared number of parallel subtasks or requests per subtask.
+  ///
+  /// In en, this message translates to:
+  /// **'Raising this limit affects all assistants and may increase usage costs.'**
+  String get appControlSubagentLimit;
+
   /// Assistant settings tab for assigning independent tasks to subagents.
   ///
   /// In en, this message translates to:
@@ -36510,7 +36533,7 @@ abstract class AppLocalizations {
   /// **'What tasks is this assistant suited for?'**
   String get subagentDescriptionHint;
 
-  /// Section heading above the shared concurrency, request limit and desktop notification settings on the delegation tab.
+  /// Section heading above the shared concurrency, request limit, model choices and desktop notification settings on the delegation tab.
   ///
   /// In en, this message translates to:
   /// **'Run settings for all assistants'**
@@ -36540,23 +36563,35 @@ abstract class AppLocalizations {
   /// **'Model requests per subtask'**
   String get subagentRounds;
 
-  /// Read-only row in assistant delegation settings for the models the parent assistant can explicitly choose for individual subtasks.
+  /// Row label in Assistant settings > Delegation and heading of its multi-select model picker. These models can be explicitly requested for individual subtasks. The list applies to all assistants.
   ///
   /// In en, this message translates to:
-  /// **'Available models'**
+  /// **'Model overrides'**
   String get subagentModelChoices;
 
-  /// Subtitle below Available models in delegation settings. The parent assistant uses a favorite model when the user asks for one or requests a comparison.
+  /// Tooltip next to the title in the delegation model picker. Explain what the selection restricts and which defaults apply when no models are selected.
   ///
   /// In en, this message translates to:
-  /// **'The parent assistant can choose from your favorites on request.'**
+  /// **'The parent assistant can only specify models you select here. If you leave this empty, general subagents use the current chat model and other assistants use their own default.'**
   String get subagentModelChoicesHelp;
 
-  /// Value on the read-only Available models row in delegation settings. {count} is the number of eligible favorite chat models offered to the parent assistant, from 0 to 12.
+  /// Value on the model picker row in delegation settings. {count} is the number of selected, available chat models for explicit overrides. Zero means overrides are disabled.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 favorite} other{{count} favorites}}'**
+  /// **'{count, plural, =0{None} other{{count} selected}}'**
   String subagentModelChoicesCount(int count);
+
+  /// Button in the multi-select chat model picker to uncheck all selected models, including those hidden by search or filters. The change is saved only on Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get modelSelectSheetClearSelection;
+
+  /// Filter in the multi-select chat model picker to show only the models currently checked. Followed by the selected count and limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get modelSelectSheetSelected;
 
   /// Timeline header while the model streams delegate arguments.
   ///

@@ -1,4 +1,5 @@
 import 'package:Kelivo/features/media/widgets/creation_controls.dart';
+import 'package:Kelivo/shared/widgets/ios_checkbox.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
 import 'package:Kelivo/shared/widgets/plain_text_input.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
@@ -119,6 +120,7 @@ _createAssistantProvider(WidgetTester tester) async {
 }
 
 Widget _buildHarness({
+  Locale? locale,
   required AssistantProvider assistantProvider,
   required ChatService chatService,
   required MemoryProviderV2 memoryV2,
@@ -147,6 +149,7 @@ Widget _buildHarness({
       ),
     ],
     child: MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: child,
@@ -398,7 +401,7 @@ void main() {
 
   for (final desktop in [false, true]) {
     testWidgets(
-      'delegation settings persist the roster, limits and description: desktop=$desktop',
+      'delegation settings persist the roster, limits, models and description: desktop=$desktop',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = desktop
@@ -410,6 +413,7 @@ void main() {
         final assistants = bundle.assistantProvider;
         await tester.pumpWidget(
           _buildHarness(
+            locale: desktop ? null : const Locale('zh'),
             assistantProvider: assistants,
             chatService: bundle.chatService,
             memoryV2: bundle.memoryV2,
@@ -477,17 +481,135 @@ void main() {
         expect(settings.subagentMaxRequests, 18);
         final choices = find.text(l.subagentModelChoices);
         await tester.scrollUntilVisible(choices, 100, scrollable: list);
-        expect(find.text(l.subagentModelChoicesHelp), findsOneWidget);
-        expect(find.text(l.subagentModelChoicesCount(0)), findsOneWidget);
+        expect(find.text(l.subagentModelChoicesHelp), findsNothing);
+        void expectInlineCount(int count) {
+          final detail = find.text(l.subagentModelChoicesCount(count));
+          expect(
+            tester.getCenter(detail).dy,
+            closeTo(tester.getCenter(choices).dy, 1),
+          );
+          expect(
+            tester.getCenter(detail).dx,
+            greaterThan(tester.getCenter(choices).dx),
+          );
+        }
+
+        expectInlineCount(0);
         await settings.setProviderConfig(
           'models',
-          ProviderConfig.defaultsFor(
-            'models',
-          ).copyWith(enabled: true, models: ['gpt-4o']),
+          ProviderConfig.defaultsFor('models').copyWith(
+            enabled: true,
+            models: ['quick', 'writer', 'slow', 'vectors', 'off'],
+            disabledModels: {'off'},
+            modelOverrides: const {
+              'vectors': {'type': 'embedding'},
+            },
+          ),
         );
-        await settings.togglePinModel('models', 'gpt-4o');
+        await settings.togglePinModel('models', 'slow');
         await tester.pumpAndSettle();
-        expect(find.text(l.subagentModelChoicesCount(1)), findsOneWidget);
+        expect(find.text(l.subagentModelChoicesCount(0)), findsOneWidget);
+        final picker = find.byKey(const ValueKey('model-selector-scroll'));
+        Future<void> openModels() async {
+          await tester.ensureVisible(choices);
+          await tester.tap(choices);
+          await tester.pumpAndSettle();
+          expect(picker, findsOneWidget);
+          expect(find.byTooltip(l.subagentModelChoicesHelp), findsOneWidget);
+          expect(
+            find.byType(BottomSheet),
+            desktop ? findsNothing : findsOneWidget,
+          );
+        }
+
+        Finder checkbox(String name) => find.descendant(
+          of: picker,
+          matching: find.byWidgetPredicate(
+            (w) => w is IosCheckbox && w.semanticLabel == name,
+          ),
+        );
+        Future<void> search(String query) async {
+          final field = find.byWidgetPredicate(
+            (w) =>
+                w is PlainTextInput &&
+                w.placeholder ==
+                    (desktop
+                        ? l.modelSelectSheetDesktopSearchHint
+                        : l.modelSelectSheetSearchHint),
+          );
+          await tester.enterText(
+            find.descendant(of: field, matching: find.byType(EditableText)),
+            query,
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await openModels();
+        await search('models');
+        expect(checkbox('vectors'), findsNothing);
+        expect(checkbox('off'), findsNothing);
+        expect(
+          tester.widget<IosCheckbox>(checkbox('slow').first).value,
+          isFalse,
+        );
+        await tester.tap(checkbox('quick'));
+        await tester.pumpAndSettle();
+        final selected = find.byKey(const ValueKey('model-filter-selected'));
+        expect(
+          find.descendant(of: selected, matching: find.text('1/12')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getCenter(selected).dy,
+          tester.getCenter(find.byKey(const ValueKey('model-filter-all'))).dy,
+        );
+        await search('writer');
+        if (desktop) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        } else {
+          await tester.tap(
+            find.descendant(
+              of: picker,
+              matching: find.text('writer', findRichText: true),
+            ),
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(settings.subagentModels, isEmpty);
+        expect(
+          find.descendant(of: selected, matching: find.text('2/12')),
+          findsOneWidget,
+        );
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        for (final name in ['quick', 'writer']) {
+          expect(tester.widget<IosCheckbox>(checkbox(name)).value, isTrue);
+        }
+        expect(checkbox('slow'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('model-filter-all')));
+        await tester.pumpAndSettle();
+        expect(checkbox('slow'), findsWidgets);
+        await tester.tap(find.text(l.homePageDone).last);
+        await tester.pumpAndSettle();
+        expect(settings.subagentModels, [
+          (providerKey: 'models', modelId: 'quick'),
+          (providerKey: 'models', modelId: 'writer'),
+        ]);
+        expectInlineCount(2);
+        await openModels();
+        await tester.tap(find.text(l.modelSelectSheetClearSelection));
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(picker)).pop();
+        await tester.pumpAndSettle();
+        expect(settings.subagentModels, hasLength(2));
+        await openModels();
+        await tester.tap(find.text(l.modelSelectSheetClearSelection));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l.homePageDone).last);
+        await tester.pumpAndSettle();
+        expect(settings.subagentModels, isEmpty);
+        expect(settings.pinnedModels, {'models::slow'});
+        expect(find.text(l.subagentModelChoicesCount(0)), findsOneWidget);
         final eligible = find.text(l.subagentEligible);
         await tester.scrollUntilVisible(eligible, 120, scrollable: list);
         await tester.tap(eligible);

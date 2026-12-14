@@ -373,6 +373,9 @@ class ModelSpecFormController extends ChangeNotifier {
   late final TextEditingController offPeakEnd2Controller;
   late final TextEditingController currencyController;
   final priceTiers = <TokenPriceFields>[];
+  final perRequestController = TextEditingController();
+  bool _pricePerRequest = false;
+  bool get pricePerRequest => _pricePerRequest;
   final Map<ReasoningLevel, TextEditingController> budgetControllers = {};
   final Map<ReasoningLevel, TextEditingController> customPatchControllers = {};
   final Map<ReasoningLevel, String?> _customPatchErrors = {};
@@ -406,7 +409,7 @@ class ModelSpecFormController extends ChangeNotifier {
       ModelSpecField.sampling => draft.sampling != null,
       ModelSpecField.contextWindow => draft.contextWindow != null,
       ModelSpecField.maxOutput => draft.maxOutput != null,
-      ModelSpecField.pricing => draft.pricing != null,
+      ModelSpecField.pricing => pricePerRequest || draft.pricing != null,
       ModelSpecField.dynamicWebSearch => draft.dynamicWebSearch != null,
       ModelSpecField.remoteImageUrls => draft.remoteImageUrls != null,
       ModelSpecField.promptCacheControl => draft.promptCacheControl != null,
@@ -794,31 +797,62 @@ class ModelSpecFormController extends ChangeNotifier {
   }
 
   void setCurrency(String? value) {
-    final currency = (value ?? '').trim();
+    final unit = (value ?? '').trim();
+    final currency = unit.isEmpty ? 'USD' : unit.toUpperCase();
     _setPricing(
-      (current) => ModelPricing(
-        input: current.input,
-        output: current.output,
-        cacheRead: current.cacheRead,
-        cacheWrite: current.cacheWrite,
-        currency: currency.isEmpty ? 'USD' : currency.toUpperCase(),
-        peakEnabled: current.peakEnabled,
-        inputPeak: current.inputPeak,
-        outputPeak: current.outputPeak,
-        cacheReadPeak: current.cacheReadPeak,
-        cacheWritePeak: current.cacheWritePeak,
-        offPeakStart: current.offPeakStart,
-        offPeakEnd: current.offPeakEnd,
-        offPeakStart2: current.offPeakStart2,
-        offPeakEnd2: current.offPeakEnd2,
-        tiers: current.tiers,
-      ),
+      (current) => current.perRequest != null
+          ? ModelPricing.perRequest(current.perRequest!, currency: currency)
+          : ModelPricing(
+              input: current.input,
+              output: current.output,
+              cacheRead: current.cacheRead,
+              cacheWrite: current.cacheWrite,
+              currency: currency,
+              peakEnabled: current.peakEnabled,
+              inputPeak: current.inputPeak,
+              outputPeak: current.outputPeak,
+              cacheReadPeak: current.cacheReadPeak,
+              cacheWritePeak: current.cacheWritePeak,
+              offPeakStart: current.offPeakStart,
+              offPeakEnd: current.offPeakEnd,
+              offPeakStart2: current.offPeakStart2,
+              offPeakEnd2: current.offPeakEnd2,
+              tiers: current.tiers,
+            ),
     );
-    _changed();
   }
 
-  /// Writes the editable tier rows back into the draft.
+  void setPricePerRequest(bool value) {
+    _pricePerRequest = value;
+    if (!value) {
+      // Back to token pricing: drop the fixed price but keep every token rate.
+      _setPricing((current) => _pricing(current));
+      return;
+    }
+    pricingChanged();
+  }
+
+  /// Writes the editable tier rows (and the fixed per-request price) back into
+  /// the draft. Token rates save through their own setters, so this never
+  /// clears a peak/off-peak value the user is editing.
   void pricingChanged() {
+    final fixed = pricePerRequest ? _rate(perRequestController) : null;
+    if (pricePerRequest && fixed == null) {
+      // An incomplete edit is not an explicit zero price.
+      _changed();
+      return;
+    }
+    if (fixed != null) {
+      final unit = currencyController.text.trim().toUpperCase();
+      draft = draft.copyWith(
+        pricing: ModelPricing.perRequest(
+          fixed,
+          currency: unit.isEmpty ? 'USD' : unit,
+        ),
+      );
+      _changed();
+      return;
+    }
     final tiers = [
       for (final fields in priceTiers)
         if (fields.tier case final tier?) tier,
@@ -844,6 +878,8 @@ class ModelSpecFormController extends ChangeNotifier {
   }
 
   bool get _validPrices {
+    if (spec.type.isMedia) return true;
+    if (pricePerRequest) return _rate(perRequestController) != null;
     if (priceTiers.isEmpty) return true;
     if (pricingInputController.text.trim().isEmpty ||
         pricingOutputController.text.trim().isEmpty) {
@@ -936,7 +972,7 @@ class ModelSpecFormController extends ChangeNotifier {
           : l10n.modelDetailSheetInvalidIdError;
     }
     if (!_validPrices) {
-      return priceTiers.isEmpty
+      return pricePerRequest || priceTiers.isEmpty
           ? l10n.modelSpecFormInvalidNumber
           : l10n.modelSpecFormInvalidPriceTier;
     }
@@ -1113,6 +1149,7 @@ class ModelSpecFormController extends ChangeNotifier {
     displayNameController.dispose();
     contextWindowController.dispose();
     maxOutputController.dispose();
+    perRequestController.dispose();
     pricingInputController.dispose();
     pricingOutputController.dispose();
     pricingCacheReadController.dispose();
@@ -1245,6 +1282,11 @@ class ModelSpecFormController extends ChangeNotifier {
   }
 
   void _syncPricingControllers(ModelPricing? pricing) {
+    _pricePerRequest = pricing?.perRequest != null;
+    _setControllerText(
+      perRequestController,
+      _formatDouble(pricing?.perRequest),
+    );
     _setControllerText(pricingInputController, _formatDouble(pricing?.input));
     _setControllerText(pricingOutputController, _formatDouble(pricing?.output));
     _setControllerText(
@@ -1383,6 +1425,13 @@ class ModelSpecFormController extends ChangeNotifier {
       json.remove('output');
       json.remove('abilities');
     }
+    // Media models have their own editor. Do not save hidden chat price edits.
+    if (spec.type.isMedia) {
+      json.remove('pricing');
+      if (previous is Map && previous.containsKey('pricing')) {
+        json['pricing'] = previous['pricing'];
+      }
+    }
     if (previous is Map) {
       final prev = Map<String, dynamic>.from(previous);
       for (final entry in prev.entries) {
@@ -1501,6 +1550,11 @@ class ModelSpecFormController extends ChangeNotifier {
   }
 }
 
+double? _rate(TextEditingController field) {
+  final value = double.tryParse(field.text.trim());
+  return value != null && value.isFinite && value >= 0 ? value : null;
+}
+
 /// Keeps incomplete edits in the form until every required rate is valid.
 final class TokenPriceFields {
   final threshold = TextEditingController();
@@ -1508,11 +1562,6 @@ final class TokenPriceFields {
   final output = TextEditingController();
   final cacheRead = TextEditingController();
   final cacheWrite = TextEditingController();
-
-  double? _rate(TextEditingController field) {
-    final value = double.tryParse(field.text.trim());
-    return value != null && value.isFinite && value >= 0 ? value : null;
-  }
 
   double? get inputRate => _rate(input);
   double? get outputRate => _rate(output);

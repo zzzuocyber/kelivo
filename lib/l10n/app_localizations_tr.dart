@@ -4498,7 +4498,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modelSpecFormMaxOutput => 'Maksimum çıktı';
 
   @override
-  String get modelSpecFormPricingSection => 'Fiyatlandırma / 1M';
+  String get modelSpecFormPricingSection => 'Fiyatlandırma';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      'Her model isteği aynı ücrete tabidir. Araç kullanan bir yanıt birden fazla istek gerektirebilir.';
 
   @override
   String get modelSpecFormPeakPricing => 'Peak and off-peak hours';
@@ -4803,6 +4807,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '20 ücretsiz denemeyle hemen sohbet etmeye başlayın; kayıt veya API anahtarı gerekmez. Resmi web sitesindeki aylık planlar, kredi takibi olmadan sınırsız sohbet sunar. Kaydolun ve her gün giriş yaparak ücretsiz kredi kazanın. Rumeng (入梦), DeepSeek, Gemini ve Claude dahil popüler modeller; arkadaşlık, yaratıcı yazarlık ve günlük sohbet için kullanılabilir.';
+
+  @override
+  String get providerSponsorLaysoAiDescription =>
+      'Claude, GPT, Gemini, DeepSeek, Grok, Codex ve daha fazlası için tek bir API anahtarı kullanın. LAYSO AI, OpenAI API\'siyle tamamen uyumludur ve Kelivo ile diğer AI istemcilerine bağlanmak için akıllı yönlendirme kullanır. Abonelik olmadan kullandığınız kadar ödeyin. Seçili modeller resmi fiyatın %10\'undan daha ucuza gelir. Kaydolun ve 1🍪 kazanın. Bir arkadaşınız davetinizle kaydolduğunda her biriniz 1🍪 kazanır ve arkadaşınız her bakiye yüklediğinde komisyon kazanırsınız.';
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -21369,7 +21377,7 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
 
   @override
   String get appControlAskBody =>
-      'Silme, kimlik bilgilerini değiştirme, uç noktaları değiştirme, yerel MCP komutları, zamanlanmış görevler ve toplu düzenlemeler onay ister.';
+      'Silmeler, kimlik bilgilerini değiştirme, uç noktaları değiştirme, yerel MCP komutları, zamanlanmış görevler, daha yüksek alt görev limitleri ve toplu düzenlemeler onay ister.';
 
   @override
   String get appControlLimitsTitle => 'İzinlerinin dışında';
@@ -21476,6 +21484,14 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
       'Değişiklik geri alındı, ancak sohbet güncellenen adımı kaydedemedi.';
 
   @override
+  String get toolApprovalFullAccessScope =>
+      'Üst sohbet ve tüm alt görevleri için bekleyen istekleri onaylar.';
+
+  @override
+  String get appControlSubagentLimit =>
+      'Bu limiti yükseltmek tüm asistanları etkiler ve kullanım maliyetlerini artırabilir.';
+
+  @override
   String get subagentDelegation => 'Yetkilendirme';
 
   @override
@@ -21539,22 +21555,28 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get subagentRounds => 'Alt görev başına model isteği';
 
   @override
-  String get subagentModelChoices => 'Kullanılabilir modeller';
+  String get subagentModelChoices => 'Model geçersiz kılmaları';
 
   @override
   String get subagentModelChoicesHelp =>
-      'Ana asistan, talebiniz üzerine favorileriniz arasından seçim yapabilir.';
+      'Ana asistan yalnızca burada seçtiğiniz modelleri belirtebilir. Burayı boş bırakırsanız, genel alt asistanlar geçerli sohbet modelini kullanır ve diğer asistanlar kendi varsayılanlarını kullanır.';
 
   @override
   String subagentModelChoicesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count favori',
-      one: '1 favori',
+      other: '$count seçili',
+      zero: 'Hiçbiri',
     );
     return '$_temp0';
   }
+
+  @override
+  String get modelSelectSheetClearSelection => 'Temizle';
+
+  @override
+  String get modelSelectSheetSelected => 'Seçili';
 
   @override
   String get subagentPlanning => 'Görev bölünüyor';

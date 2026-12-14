@@ -4359,7 +4359,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelSpecFormMaxOutput => '최대 출력';
 
   @override
-  String get modelSpecFormPricingSection => '가격 / 1M';
+  String get modelSpecFormPricingSection => '가격 책정';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      '모델 요청마다 동일한 비용이 부과됩니다. 도구를 사용하는 응답은 여러 번의 요청이 필요할 수 있습니다.';
 
   @override
   String get modelSpecFormPeakPricing => 'Peak and off-peak hours';
@@ -4653,6 +4657,10 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '가입이나 API 키 없이 20회 무료 체험으로 바로 채팅을 시작하세요. 공식 웹사이트의 월간 요금제는 크레딧을 따지지 않고 무제한 채팅을 제공합니다. 가입하고 매일 출석하면 무료 크레딧을 받을 수 있습니다. 입몽(入梦), DeepSeek, Gemini, Claude 등 인기 모델을 통해 대화 동반, 창작 글쓰기, 일상 채팅을 즐길 수 있습니다.';
+
+  @override
+  String get providerSponsorLaysoAiDescription =>
+      'Claude, GPT, Gemini, DeepSeek, Grok, Codex 등 다양한 모델을 하나의 API 키로 사용하세요. LAYSO AI는 OpenAI API와 완전히 호환되며 스마트 라우팅으로 Kelivo 및 기타 AI 클라이언트에 연결됩니다. 구독 없이 사용한 만큼만 지불하세요. 일부 모델은 공식 가격의 10% 미만입니다. 가입하면 1🍪를 받습니다. 친구가 초대 링크로 가입하면 두 사람 모두 1🍪를 받고, 친구가 충전할 때마다 커미션을 받습니다.';
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -20330,7 +20338,7 @@ String get mediaPricingTitle => '생성 가격';
   String get mediaPricingMegapixel => '메가픽셀당';
 
   @override
-  String get mediaPricingTokens => '1M 토큰당';
+  String get mediaPricingTokens => '100만 토큰당';
 
   @override
   String get mediaPricingRefresh => '참조 가격 새로고침';
@@ -20615,7 +20623,7 @@ String get mediaPricingTitle => '생성 가격';
 
   @override
   String get appControlAskBody =>
-      '삭제, 자격 증명 교체, 엔드포인트 변경, 로컬 MCP 명령, 예약 작업 및 일괄 편집은 승인을 요청합니다.';
+      '삭제, 자격 증명 교체, 엔드포인트 변경, 로컬 MCP 명령, 예약 작업, 더 높은 하위 작업 한도, 일괄 편집은 승인을 요청합니다.';
 
   @override
   String get appControlLimitsTitle => '권한 범위 밖';
@@ -20719,6 +20727,13 @@ String get mediaPricingTitle => '생성 가격';
       '변경 사항은 실행 취소되었지만, 채팅에서 업데이트된 단계를 저장하지 못했습니다.';
 
   @override
+  String get toolApprovalFullAccessScope => '상위 대화와 모든 하위 작업의 대기 중인 요청을 승인합니다.';
+
+  @override
+  String get appControlSubagentLimit =>
+      '이 한도를 높이면 모든 어시스턴트에 영향을 미치며 사용 비용이 증가할 수 있습니다.';
+
+  @override
   String get subagentDelegation => '위임';
 
   @override
@@ -20777,20 +20792,28 @@ String get mediaPricingTitle => '생성 가격';
   String get subagentRounds => '하위 작업당 모델 요청 수';
 
   @override
-  String get subagentModelChoices => '사용 가능한 모델';
+  String get subagentModelChoices => '모델 재정의';
 
   @override
-  String get subagentModelChoicesHelp => '상위 어시스턴트가 요청 시 즐겨찾기에서 선택할 수 있습니다.';
+  String get subagentModelChoicesHelp =>
+      '상위 어시스턴트는 여기서 선택한 모델만 지정할 수 있습니다. 비워 두면 일반 하위 에이전트는 현재 대화 모델을 사용하고 다른 어시스턴트는 각자의 기본 모델을 사용합니다.';
 
   @override
   String subagentModelChoicesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '즐겨찾기 $count개',
+      other: '$count개 선택됨',
+      zero: '없음',
     );
     return '$_temp0';
   }
+
+  @override
+  String get modelSelectSheetClearSelection => '지우기';
+
+  @override
+  String get modelSelectSheetSelected => '선택됨';
 
   @override
   String get subagentPlanning => '작업 분할 중';
