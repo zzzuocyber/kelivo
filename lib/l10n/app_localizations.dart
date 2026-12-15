@@ -12137,6 +12137,12 @@ abstract class AppLocalizations {
   /// **'Doubao Speech API Key'**
   String get ttsServicesVolcengineApiKeyLabel;
 
+  /// Short placeholder in the empty Doubao Speech API key field in the mobile and desktop Volcengine text-to-speech editor. Only the new API key is supported. Legacy access tokens cannot be used. Keep the HTTP header name X-Api-Key unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'X-Api-Key only'**
+  String get ttsServicesVolcengineApiKeyHint;
+
   /// Voice selector in the mobile and desktop Volcengine text-to-speech editor. The voice placeholder is the preset name key. Preserve all select keys, transliterate the Chinese voice names as appropriate, and use the other branch for entering a custom voice ID.
   ///
   /// In en, this message translates to:
@@ -33646,6 +33652,18 @@ abstract class AppLocalizations {
   /// **'Quality'**
   String get creationQuality;
 
+  /// Standard output quality option in image generation controls for models with standard and HD tiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get creationStandardQuality;
+
+  /// High-definition output quality option in image generation controls. This is the provider's HD tier.
+  ///
+  /// In en, this message translates to:
+  /// **'HD'**
+  String get creationHdQuality;
+
   /// Choice for a low rendering quality in the creation composer.
   ///
   /// In en, this message translates to:
@@ -33723,6 +33741,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Larger batches are split into multiple requests and kept in one group.'**
   String get creationMaxPerRequestHelp;
+
+  /// Image creation mode and active mode label. Split a single reference image into aligned raster layers in one request.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into layers'**
+  String get creationSplitLayers;
+
+  /// Label above the suggested number of output layers including the background, or Auto for a model-selected count.
+  ///
+  /// In en, this message translates to:
+  /// **'Target layers'**
+  String get creationLayerCount;
+
+  /// Help below the layer count picker in Creation. Explain the one-image input, possible variation in count, and billing per output.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one reference image. The model returns a background and transparent PNG layers in one request. The actual count may vary and each layer may be billed separately.'**
+  String get creationLayerHelp;
+
+  /// Placeholder in the Creation prompt field when splitting an image into layers. An empty prompt lets the model choose the elements.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: describe which elements to separate'**
+  String get creationLayerPrompt;
 
   /// Help in the Gemini generateContent model editor and the image count picker in Creation. The chosen count is a target for the batch. All images in the last response are kept even if they exceed that target.
   ///
@@ -34575,6 +34617,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Image generation'**
   String get creationLocalToolTitle;
+
+  /// Help above image options in the assistant local tool settings. Only these generation parameters are saved per assistant and model. The model selection is shared.
+  ///
+  /// In en, this message translates to:
+  /// **'These defaults apply to this assistant and image model. Ask for different settings in chat to override them for one request.'**
+  String get creationToolDefaultsHelp;
 
   /// Help below the image generation toggle in the assistant local tools tab.
   ///
@@ -36509,6 +36557,12 @@ abstract class AppLocalizations {
   /// **'Available subagents'**
   String get subagentRoster;
 
+  /// Hint below the list in Assistant settings > Delegation when delegation is enabled but no selected subagent is available. The assistant cannot delegate until the user selects an available subagent.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one subagent to delegate tasks.'**
+  String get subagentRosterEmpty;
+
   /// Built-in subagent name. It inherits the current chat model and tools.
   ///
   /// In en, this message translates to:
@@ -36557,11 +36611,17 @@ abstract class AppLocalizations {
   /// **'Concurrent subtasks'**
   String get subagentConcurrency;
 
-  /// Global request budget per delegated task before returning partial results.
+  /// Global model request limit for each run of a delegated task, including a final text-only request on long tasks. A continuation starts a new run.
   ///
   /// In en, this message translates to:
-  /// **'Model requests per subtask'**
+  /// **'Model requests per run'**
   String get subagentRounds;
+
+  /// Footer below the shared run settings in Assistant settings > Delegation. Explain when a subagent wraps up, and that the parent assistant may continue a limited task once with a new allowance. Explicit user continuations remain available.
+  ///
+  /// In en, this message translates to:
+  /// **'For multi-round tasks, the last request is reserved for reporting. At the limit, the main assistant can resume the task once with a fresh request budget.'**
+  String get subagentRoundsHelp;
 
   /// Row label in Assistant settings > Delegation and heading of its multi-select model picker. These models can be explicitly requested for individual subtasks. The list applies to all assistants.
   ///
@@ -36665,10 +36725,10 @@ abstract class AppLocalizations {
   /// **'Stop subtask'**
   String get subagentStop;
 
-  /// Action to explicitly resume an interrupted subtask.
+  /// Tooltip on the play button in a delegation card and subtask details. Explicitly continue an interrupted or request-limited task and send the new result back to the parent assistant.
   ///
   /// In en, this message translates to:
-  /// **'Continue subtask'**
+  /// **'Continue and report back to the main assistant'**
   String get subagentContinue;
 
   /// Composer placeholder in a finished subtask conversation.
@@ -36731,7 +36791,7 @@ abstract class AppLocalizations {
   /// **'This subtask is no longer available.'**
   String get subagentGone;
 
-  /// Instruction sent when the user explicitly resumes an interrupted task.
+  /// Instruction sent to a subagent when the user resumes an interrupted or request-limited task with its existing conversation history.
   ///
   /// In en, this message translates to:
   /// **'Continue the assigned task from the existing work and return your conclusion.'**

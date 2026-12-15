@@ -3425,6 +3425,7 @@
   "ttsServicesFieldVoiceLabel": "Voice",
   "ttsServicesDeepSeekVoice": "{voiceId, select, stella{Stella (female)} tide{Tide (male)} other{{voiceId}}}",
   "ttsServicesVolcengineApiKeyLabel": "Doubao Speech API Key",
+  "ttsServicesVolcengineApiKeyHint": "X-Api-Key only",
   "ttsServicesVolcengineVoice": "{voice, select, tuanzi{Tuanzi} xiaotian{Xiaotian} yunzhou{Yunzhou} marcus{Marcus} vivi{Vivi} xiaohe{Xiaohe} other{Custom}}",
   "ttsServicesBaseUrlInvalid": "Enter an HTTP or HTTPS base URL without credentials or a fragment.",
   "ttsServicesVoiceIdInvalid": "Enter a valid voice ID for the selected model.",
@@ -15084,6 +15085,9 @@
   "@ttsServicesVolcengineApiKeyLabel": {
     "description": "Label for the API key field in the mobile and desktop Volcengine text-to-speech editor. Doubao Speech is the specific speech service the key must authorize."
   },
+  "@ttsServicesVolcengineApiKeyHint": {
+    "description": "Short placeholder in the empty Doubao Speech API key field in the mobile and desktop Volcengine text-to-speech editor. Only the new API key is supported. Legacy access tokens cannot be used. Keep the HTTP header name X-Api-Key unchanged."
+  },
   "@ttsServicesVolcengineVoice": {
     "description": "Voice selector in the mobile and desktop Volcengine text-to-speech editor. The voice placeholder is the preset name key. Preserve all select keys, transliterate the Chinese voice names as appropriate, and use the other branch for entering a custom voice ID.",
     "placeholders": {
@@ -25112,6 +25116,14 @@
   "@creationQuality": {
     "description": "Image rendering quality control in the creation generation options."
   },
+  "creationStandardQuality": "Standard",
+  "@creationStandardQuality": {
+    "description": "Standard output quality option in image generation controls for models with standard and HD tiers."
+  },
+  "creationHdQuality": "HD",
+  "@creationHdQuality": {
+    "description": "High-definition output quality option in image generation controls. This is the provider's HD tier."
+  },
   "creationLowQuality": "Low",
   "@creationLowQuality": {
     "description": "Choice for a low rendering quality in the creation composer."
@@ -25163,6 +25175,22 @@
   "creationMaxPerRequestHelp": "Larger batches are split into multiple requests and kept in one group.",
   "@creationMaxPerRequestHelp": {
     "description": "Explains automatic batching in the media model options editor."
+  },
+  "creationSplitLayers": "Split into layers",
+  "@creationSplitLayers": {
+    "description": "Image creation mode and active mode label. Split a single reference image into aligned raster layers in one request."
+  },
+  "creationLayerCount": "Target layers",
+  "@creationLayerCount": {
+    "description": "Label above the suggested number of output layers including the background, or Auto for a model-selected count."
+  },
+  "creationLayerHelp": "Add one reference image. The model returns a background and transparent PNG layers in one request. The actual count may vary and each layer may be billed separately.",
+  "@creationLayerHelp": {
+    "description": "Help below the layer count picker in Creation. Explain the one-image input, possible variation in count, and billing per output."
+  },
+  "creationLayerPrompt": "Optional: describe which elements to separate",
+  "@creationLayerPrompt": {
+    "description": "Placeholder in the Creation prompt field when splitting an image into layers. An empty prompt lets the model choose the elements."
   },
   "creationGeminiCountHelp": "Gemini may return several images at once. Kelivo keeps them all and stops sending requests once it reaches the selected total.",
   "@creationGeminiCountHelp": {
@@ -25801,6 +25829,10 @@
   "creationLocalToolTitle": "Image generation",
   "@creationLocalToolTitle": {
     "description": "Assistant local tool name and chat tools menu label for generate_image."
+  },
+  "creationToolDefaultsHelp": "These defaults apply to this assistant and image model. Ask for different settings in chat to override them for one request.",
+  "@creationToolDefaultsHelp": {
+    "description": "Help above image options in the assistant local tool settings. Only these generation parameters are saved per assistant and model. The model selection is shared."
   },
   "creationLocalToolHelp": "Let this assistant draw or edit images in chat using the default image generation model.",
   "@creationLocalToolHelp": {
@@ -27607,6 +27639,10 @@
   "@subagentRoster": {
     "description": "Settings heading above one list containing the built-in subagent and eligible user-created assistants."
   },
+  "subagentRosterEmpty": "Select at least one subagent to delegate tasks.",
+  "@subagentRosterEmpty": {
+    "description": "Hint below the list in Assistant settings > Delegation when delegation is enabled but no selected subagent is available. The assistant cannot delegate until the user selects an available subagent."
+  },
   "subagentGeneral": "General subagent",
   "@subagentGeneral": {
     "description": "Built-in subagent name. It inherits the current chat model and tools."
@@ -27640,9 +27676,13 @@
   "@subagentConcurrency": {
     "description": "Global limit on simultaneously executing subagent tasks in delegation settings."
   },
-  "subagentRounds": "Model requests per subtask",
+  "subagentRounds": "Model requests per run",
   "@subagentRounds": {
-    "description": "Global request budget per delegated task before returning partial results."
+    "description": "Global model request limit for each run of a delegated task, including a final text-only request on long tasks. A continuation starts a new run."
+  },
+  "subagentRoundsHelp": "For multi-round tasks, the last request is reserved for reporting. At the limit, the main assistant can resume the task once with a fresh request budget.",
+  "@subagentRoundsHelp": {
+    "description": "Footer below the shared run settings in Assistant settings > Delegation. Explain when a subagent wraps up, and that the parent assistant may continue a limited task once with a new allowance. Explicit user continuations remain available."
   },
   "subagentModelChoices": "Model overrides",
   "@subagentModelChoices": {
@@ -27719,9 +27759,9 @@
   "@subagentStop": {
     "description": "Tooltip for stopping one subagent while its siblings continue."
   },
-  "subagentContinue": "Continue subtask",
+  "subagentContinue": "Continue and report back to the main assistant",
   "@subagentContinue": {
-    "description": "Action to explicitly resume an interrupted subtask."
+    "description": "Tooltip on the play button in a delegation card and subtask details. Explicitly continue an interrupted or request-limited task and send the new result back to the parent assistant."
   },
   "subagentFollowUp": "Ask a follow-up",
   "@subagentFollowUp": {
@@ -27770,7 +27810,7 @@
   },
   "subagentContinuePrompt": "Continue the assigned task from the existing work and return your conclusion.",
   "@subagentContinuePrompt": {
-    "description": "Instruction sent when the user explicitly resumes an interrupted task."
+    "description": "Instruction sent to a subagent when the user resumes an interrupted or request-limited task with its existing conversation history."
   },
   "subagentUsagePurpose": "Subtask",
   "@subagentUsagePurpose": {

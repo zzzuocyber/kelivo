@@ -6790,6 +6790,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ttsServicesVolcengineApiKeyLabel => 'Doubao Konuşma API Anahtarı';
 
   @override
+  String get ttsServicesVolcengineApiKeyHint => 'Yalnızca X-Api-Key';
+
+  @override
   String ttsServicesVolcengineVoice(String voice) {
     String _temp0 = intl.Intl.selectLogic(voice, {
       'tuanzi': 'Tuanzi',
@@ -19661,6 +19664,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get creationQuality => 'Kalite';
 
   @override
+  String get creationStandardQuality => 'Standart';
+
+  @override
+  String get creationHdQuality => 'HD';
+
+  @override
   String get creationLowQuality => 'Düşük';
 
   @override
@@ -19702,6 +19711,20 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get creationMaxPerRequestHelp =>
       'Daha büyük gruplar birden çok isteğe bölünür ve tek bir grupta tutulur.';
+
+  @override
+  String get creationSplitLayers => 'Katmanlara ayır';
+
+  @override
+  String get creationLayerCount => 'Hedef katman sayısı';
+
+  @override
+  String get creationLayerHelp =>
+      'Bir referans görseli ekleyin. Model tek bir istekte arka plan ve saydam PNG katmanları döndürür. Gerçek katman sayısı farklılık gösterebilir ve her katman ayrı ayrı ücretlendirilebilir.';
+
+  @override
+  String get creationLayerPrompt =>
+      'İsteğe bağlı: hangi öğelerin ayrılacağını açıklayın';
 
   @override
   String get creationGeminiCountHelp =>
@@ -20185,6 +20208,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get creationLocalToolTitle => 'Görsel oluşturma';
+
+  @override
+  String get creationToolDefaultsHelp =>
+      'Bu varsayılanlar bu asistan ve görsel modeli için geçerlidir. Tek bir istek için farklı ayarlar istemek üzere sohbette belirtin.';
 
   @override
   String get creationLocalToolHelp =>
@@ -21519,6 +21546,10 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get subagentRoster => 'Kullanılabilir alt asistanlar';
 
   @override
+  String get subagentRosterEmpty =>
+      'Görev devretmek için en az bir alt asistan seçin.';
+
+  @override
   String get subagentGeneral => 'Genel alt asistan';
 
   @override
@@ -21552,7 +21583,11 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get subagentConcurrency => 'Eşzamanlı alt görevler';
 
   @override
-  String get subagentRounds => 'Alt görev başına model isteği';
+  String get subagentRounds => 'Çalıştırma başına model isteği';
+
+  @override
+  String get subagentRoundsHelp =>
+      'Çok turlu görevlerde son istek raporlamaya ayrılır. Sınıra ulaşıldığında ana asistan, görevi yeni bir istek bütçesiyle bir kez sürdürebilir.';
 
   @override
   String get subagentModelChoices => 'Model geçersiz kılmaları';
@@ -21631,7 +21666,7 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
   String get subagentStop => 'Alt görevi durdur';
 
   @override
-  String get subagentContinue => 'Alt göreve devam et';
+  String get subagentContinue => 'Devam et ve ana asistana rapor ver';
 
   @override
   String get subagentFollowUp => 'Takip sorusu sor';
@@ -21674,7 +21709,7 @@ String get mediaPricingTitle => 'Üretim fiyatlandırması';
 
   @override
   String get subagentContinuePrompt =>
-      'Atanan görevi mevcut çalışmadan devam ettir ve sonucunu bildir.';
+      'Atanan göreve mevcut çalışmadan devam et ve sonucunu döndür.';
 
   @override
   String get subagentUsagePurpose => 'Alt görev';

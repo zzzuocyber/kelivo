@@ -6437,6 +6437,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ttsServicesVolcengineApiKeyLabel => '豆包语音 API Key';
 
   @override
+  String get ttsServicesVolcengineApiKeyHint => '仅支持新版 X-Api-Key';
+
+  @override
   String ttsServicesVolcengineVoice(String voice) {
     String _temp0 = intl.Intl.selectLogic(voice, {
       'tuanzi': '团子',
@@ -18318,6 +18321,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creationQuality => '质量';
 
   @override
+  String get creationStandardQuality => '标准';
+
+  @override
+  String get creationHdQuality => '高清';
+
+  @override
   String get creationLowQuality => '低';
 
   @override
@@ -18355,6 +18364,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
+
+  @override
+  String get creationSplitLayers => '图层拆解';
+
+  @override
+  String get creationLayerCount => '期望层数';
+
+  @override
+  String get creationLayerHelp =>
+      '请添加一张参考图。模型会在一次请求中返回背景和透明 PNG 图层。实际层数可能有差异，每层可能单独计费。';
+
+  @override
+  String get creationLayerPrompt => '可选，描述你想单独拆出的元素';
 
   @override
   String get creationGeminiCountHelp =>
@@ -18812,6 +18834,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationLocalToolTitle => '图像生成';
+
+  @override
+  String get creationToolDefaultsHelp => '以下默认参数仅用于当前助手和生图模型。对话中指定的参数只对当次生效。';
 
   @override
   String get creationLocalToolHelp => '让助手在对话里画图或改图，使用「默认模型」里的生图模型。';
@@ -20006,6 +20031,9 @@ String get mediaPricingTitle => '生成定价';
   String get subagentRoster => '可以交给谁';
 
   @override
+  String get subagentRosterEmpty => '请至少选择一个子代理以使用委派功能。';
+
+  @override
   String get subagentGeneral => '通用子代理';
 
   @override
@@ -20032,7 +20060,11 @@ String get mediaPricingTitle => '生成定价';
   String get subagentConcurrency => '同时运行';
 
   @override
-  String get subagentRounds => '单个任务的请求轮数上限';
+  String get subagentRounds => '每次运行的请求轮数上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多轮任务会预留最后一轮汇报结果。达到上限后，主助手可以继续该任务一次，请求轮数重新计算。';
 
   @override
   String get subagentModelChoices => '可指定的模型';
@@ -20099,7 +20131,7 @@ String get mediaPricingTitle => '生成定价';
   String get subagentStop => '停止子任务';
 
   @override
-  String get subagentContinue => '继续子任务';
+  String get subagentContinue => '继续子任务并向主助手汇报';
 
   @override
   String get subagentFollowUp => '接着问子代理';
@@ -26558,6 +26590,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ttsServicesVolcengineApiKeyLabel => '豆包语音 API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => '仅支持新版 X-Api-Key';
 
   @override
   String ttsServicesVolcengineVoice(String voice) {
@@ -38434,6 +38469,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get creationQuality => '质量';
 
   @override
+  String get creationStandardQuality => '标准';
+
+  @override
+  String get creationHdQuality => '高清';
+
+  @override
   String get creationLowQuality => '低';
 
   @override
@@ -38471,6 +38512,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
+
+  @override
+  String get creationSplitLayers => '图层拆解';
+
+  @override
+  String get creationLayerCount => '期望层数';
+
+  @override
+  String get creationLayerHelp =>
+      '请添加一张参考图。模型会在一次请求中返回背景和透明 PNG 图层。实际层数可能有差异，每层可能单独计费。';
+
+  @override
+  String get creationLayerPrompt => '可选，描述你想单独拆出的元素';
 
   @override
   String get creationGeminiCountHelp =>
@@ -38928,6 +38982,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationLocalToolTitle => '图像生成';
+
+  @override
+  String get creationToolDefaultsHelp => '以下默认参数仅用于当前助手和生图模型。对话中指定的参数只对当次生效。';
 
   @override
   String get creationLocalToolHelp => '让助手在对话里画图或改图，使用「默认模型」里的生图模型。';
@@ -40122,6 +40179,9 @@ String get mediaPricingTitle => '生成定价';
   String get subagentRoster => '可以交给谁';
 
   @override
+  String get subagentRosterEmpty => '请至少选择一个子代理以使用委派功能。';
+
+  @override
   String get subagentGeneral => '通用子代理';
 
   @override
@@ -40148,7 +40208,11 @@ String get mediaPricingTitle => '生成定价';
   String get subagentConcurrency => '同时运行';
 
   @override
-  String get subagentRounds => '单个任务的请求轮数上限';
+  String get subagentRounds => '每次运行的请求轮数上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多轮任务会预留最后一轮汇报结果。达到上限后，主助手可以继续该任务一次，请求轮数重新计算。';
 
   @override
   String get subagentModelChoices => '可指定的模型';
@@ -40215,7 +40279,7 @@ String get mediaPricingTitle => '生成定价';
   String get subagentStop => '停止子任务';
 
   @override
-  String get subagentContinue => '继续子任务';
+  String get subagentContinue => '继续子任务并向主助手汇报';
 
   @override
   String get subagentFollowUp => '接着问子代理';
@@ -46684,6 +46748,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ttsServicesVolcengineApiKeyLabel => '豆包語音 API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => '僅支援新版 X-Api-Key';
 
   @override
   String ttsServicesVolcengineVoice(String voice) {
@@ -58770,6 +58837,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creationQuality => '品質';
 
   @override
+  String get creationStandardQuality => '標準';
+
+  @override
+  String get creationHdQuality => '高畫質';
+
+  @override
   String get creationLowQuality => '低';
 
   @override
@@ -58807,6 +58880,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超過此數量時會拆成多次請求，結果放在同一組。';
+
+  @override
+  String get creationSplitLayers => '圖層拆解';
+
+  @override
+  String get creationLayerCount => '期望層數';
+
+  @override
+  String get creationLayerHelp =>
+      '請新增一張參考圖。模型會在一次請求中回傳背景和透明 PNG 圖層。實際層數可能有差異，每層可能單獨計費。';
+
+  @override
+  String get creationLayerPrompt => '選填，描述你想單獨拆出的元素';
 
   @override
   String get creationGeminiCountHelp =>
@@ -59264,6 +59350,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationLocalToolTitle => '圖像生成';
+
+  @override
+  String get creationToolDefaultsHelp => '以下預設參數僅用於目前助手和生圖模型。對話中指定的參數只對當次生效。';
 
   @override
   String get creationLocalToolHelp => '讓助手在對話裡畫圖或改圖，使用「預設模型」裡的生圖模型。';
@@ -60489,6 +60578,9 @@ String get mediaPricingTitle => '生成定價';
   String get subagentRoster => '可用的子代理';
 
   @override
+  String get subagentRosterEmpty => '請至少選擇一個子代理以使用委派功能。';
+
+  @override
   String get subagentGeneral => '通用子代理';
 
   @override
@@ -60520,7 +60612,11 @@ String get mediaPricingTitle => '生成定價';
   String get subagentConcurrency => '同時執行';
 
   @override
-  String get subagentRounds => '每個子任務的模型請求次數';
+  String get subagentRounds => '每次執行的請求輪數上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多輪任務會預留最後一輪用於回報結果。達到上限後，主助手可以繼續該任務一次，請求輪數重新計算。';
 
   @override
   String get subagentModelChoices => '可指定的模型';
@@ -60592,7 +60688,7 @@ String get mediaPricingTitle => '生成定價';
   String get subagentStop => '停止子任務';
 
   @override
-  String get subagentContinue => '繼續子任務';
+  String get subagentContinue => '繼續子任務並向主助手匯報';
 
   @override
   String get subagentFollowUp => '接著問子代理';
@@ -60627,7 +60723,7 @@ String get mediaPricingTitle => '生成定價';
   String get subagentGone => '這個子任務已移除。';
 
   @override
-  String get subagentContinuePrompt => '請從現有進度繼續完成子任務，並交回結論。';
+  String get subagentContinuePrompt => '請從已有進度繼續完成子任務，並交回結論。';
 
   @override
   String get subagentUsagePurpose => '子任務';

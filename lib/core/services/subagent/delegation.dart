@@ -22,12 +22,76 @@ enum SubagentStatus {
   limited;
 
   bool get active => this == queued || this == running;
+  bool get canContinue => this == interrupted || this == limited;
 }
 
 extension SubagentConversation on Conversation {
   Map<String, dynamic>? get subagent => extras['subagent'] is Map
       ? (extras['subagent'] as Map).cast<String, dynamic>()
       : null;
+
+  ({String message, String group})? get subagentOwner => switch (subagent) {
+    {'message': final String message, 'group': final String group} => (
+      message: message,
+      group: group,
+    ),
+    _ => null,
+  };
+
+  Map<String, dynamic> get latestAssignment {
+    final data = subagent!;
+    final resume = data['resume'];
+    return resume is Map ? {...data, ...resume} : data;
+  }
+
+  // ChatService publishes a new conversation when extras change. Keep the
+  // same view for unrelated notifications so selectors need not rebuild both
+  // cards. Neither view outlives its source via this cache.
+  static final _originalViews = Expando<Conversation>();
+  static final _resumedViews = Expando<Conversation>();
+
+  /// A call sees its own token cost. An unfiltered lookup, or both calls
+  /// in the same parent message, sees the total once.
+  Conversation? forSubagentCall(String? message, String? call) {
+    final data = subagent;
+    if (data == null) return null;
+    bool matches(Map binding) =>
+        (message == null || binding['message'] == message) &&
+        (call == null || binding['call'] == call);
+    final resume = data['resume'];
+    final original = matches(data);
+    if (resume is! Map) return original ? this : null;
+    if (original && matches(resume)) return this;
+    if (!original && !matches(resume)) return null;
+    final initial = data['originalReport'];
+    if (initial is! Map) return original ? this : null;
+    final views = original ? _originalViews : _resumedViews;
+    return views[this] ??= copyWith(
+      extras: {
+        ...extras,
+        'subagent': original
+            ? {...data, ...initial, 'previousRun': true}
+            : {
+                ...data,
+                ...resume,
+                'tokens':
+                    (data['tokens'] as int? ?? 0) -
+                    (initial['tokens'] as int? ?? 0),
+                'assignmentMs': data['durationMs'],
+              },
+      },
+    );
+  }
+
+  Map<String, dynamic> get delegationReport {
+    final data = subagent!;
+    final original = data['originalReport'];
+    if (original is Map && data['batch'] == original['batch']) {
+      return {...data, ...original};
+    }
+    if (data['resumeReport'] case final Map report) return {...data, ...report};
+    return data;
+  }
 }
 
 typedef SubagentModel = ModelRoute;
@@ -36,6 +100,7 @@ typedef DelegatedTask = ({
   String title,
   String prompt,
   String? model,
+  String? resume,
 });
 
 extension SubagentReportMessage on ChatMessage {
@@ -65,20 +130,24 @@ abstract final class Delegation {
       conversation != null &&
       conversation.subagent == null;
 
+  static Iterable<Assistant> eligibleAssistants(
+    Assistant parent,
+    Iterable<Assistant> assistants,
+  ) => assistants.where((a) => a.id != parent.id && a.availableAsSubagent);
+
   /// Names are the model-facing selectors. Disambiguate duplicate display names
-  /// (including an assistant actually named "general") with their stable IDs.
+  /// with stable IDs. Reserve "general" for the caller even when deselected.
   static Map<String, Assistant> roster(
     Assistant parent,
     Iterable<Assistant> assistants,
   ) {
-    if (parent.delegateAssistantIds.isEmpty) return const {};
+    final result = <String, Assistant>{
+      if (parent.generalSubagentEnabled) general: parent,
+    };
+    if (parent.delegateAssistantIds.isEmpty) return result;
     final allowed = parent.delegateAssistantIds.toSet();
-    final eligible = assistants.where(
-      (a) =>
-          a.id != parent.id && a.availableAsSubagent && allowed.contains(a.id),
-    );
-    final result = <String, Assistant>{};
-    for (final a in eligible) {
+    for (final a in eligibleAssistants(parent, assistants)) {
+      if (!allowed.contains(a.id)) continue;
       final name = a.name.trim();
       var key = name.isEmpty || name == general || result.containsKey(name)
           ? a.id
@@ -143,13 +212,14 @@ abstract final class Delegation {
     'type': 'function',
     'function': {
       'name': name,
-      // Keep tasks[].model optional when converted to a Responses function.
-      if (models.isNotEmpty) 'strict': false,
+      // Keep resume and model optional on the Responses API.
+      'strict': false,
       'description':
           'Assign independent or specialized work in parallel. For simple tasks, answer directly. '
           'Each subagent sees its own instructions, shares the workspace and chat files with you, and returns its conclusion. Assign distinct output paths. '
           'By default all conclusions return together. Set background only if the current turn can finish without them. '
-          'Background reports arrive automatically. Never poll. Scheduled runs collect all conclusions before publishing.',
+          'Background reports arrive automatically. Never poll. Scheduled runs collect all conclusions before publishing. '
+          'A limited result is partial. Use its findings. If needed, resume once for the missing work instead of starting over.',
       'parameters': {
         'type': 'object',
         'properties': {
@@ -162,7 +232,7 @@ abstract final class Delegation {
               'properties': {
                 'agent': {
                   'type': 'string',
-                  if (!forCatalog) 'enum': [general, ...agents],
+                  if (!forCatalog) 'enum': agents.toList(),
                 },
                 'title': {
                   'type': 'string',
@@ -178,6 +248,12 @@ abstract final class Delegation {
                         'Otherwise omit to keep the agent’s default model. '
                         'This overrides only the model for this task.',
                   },
+                'resume': {
+                  'type': 'string',
+                  'description':
+                      'To continue a limited task with canResume=true, pass its agentId. '
+                      'Use the same agent, omit model, send this task alone, and prompt only for remaining work.',
+                },
                 'prompt': {
                   'type': 'string',
                   'description':
@@ -221,10 +297,20 @@ abstract final class Delegation {
                 'title': String title,
                 'prompt': String prompt,
               }
-              when (agent == general || roster.containsKey(agent)) &&
+              when roster.containsKey(agent) &&
                   title.trim().isNotEmpty &&
                   prompt.trim().isNotEmpty) {
             final model = item['model'];
+            final resume = item['resume'];
+            if (item.containsKey('resume') &&
+                (resume is! String ||
+                    resume.trim().isEmpty ||
+                    tasks.length != 1 ||
+                    item.containsKey('model'))) {
+              throw const FormatException(
+                'Resume one task using its agentId and omit model.',
+              );
+            }
             if (item.containsKey('model') &&
                 (model is! String || (!replay && !models.contains(model)))) {
               final available = models.toList();
@@ -244,6 +330,7 @@ abstract final class Delegation {
               title: title.trim(),
               prompt: prompt.trim(),
               model: model as String?,
+              resume: (resume as String?)?.trim(),
             );
           }
           throw const FormatException(
@@ -253,7 +340,25 @@ abstract final class Delegation {
         .toList(growable: false);
   }
 
-  static String conclusion(ChatMessage message, {bool partial = false}) {
+  /// Same shape for live tools, replays and restored background reports.
+  static Map<String, dynamic> result(String title, Map data) => {
+    'title': title,
+    'agent': data['agent'],
+    if (data['selectedModel'] != null) 'model': data['selectedModel'],
+    'status': data['status'],
+    if (data['status'] == SubagentStatus.limited.name) ...{
+      'partial': true,
+      if (data['agentId'] != null) 'agentId': data['agentId'],
+      'canResume': data['canResume'] == true,
+    },
+    'conclusion': data['conclusion'] ?? '',
+  };
+
+  static String conclusion(
+    ChatMessage message, {
+    bool partial = false,
+    String Function(String visible)? onMissing,
+  }) {
     final text = message.content;
     final parsed = text.contains('<') && !messageHasProviderReasoning(message)
         ? ThinkingTagParser.parseWithRanges(
@@ -267,7 +372,10 @@ abstract final class Delegation {
     final boundary = message.parts.lastIndexWhere(
       (p) => p is AssistantRoundEndPart || p is ToolCallPart,
     );
-    if (boundary < 0) return visible.trim();
+    if (boundary < 0) {
+      final answer = visible.trim();
+      return answer.isEmpty ? onMissing?.call(answer) ?? answer : answer;
+    }
     var start = 0;
     for (final part in message.parts.take(boundary + 1)) {
       if (part is TextPart) start += part.text.length;
@@ -282,7 +390,8 @@ abstract final class Delegation {
                     hiddenRanges: parsed.hiddenRanges,
                   ))
             .trim();
-    return answer.isEmpty && partial ? visible.trim() : answer;
+    if (answer.isNotEmpty) return answer;
+    return onMissing?.call(visible.trim()) ?? (partial ? visible.trim() : '');
   }
 
   static String report(String text) => text.length <= 12000

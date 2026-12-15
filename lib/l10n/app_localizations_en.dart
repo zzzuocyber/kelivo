@@ -6727,6 +6727,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttsServicesVolcengineApiKeyLabel => 'Doubao Speech API Key';
 
   @override
+  String get ttsServicesVolcengineApiKeyHint => 'X-Api-Key only';
+
+  @override
   String ttsServicesVolcengineVoice(String voice) {
     String _temp0 = intl.Intl.selectLogic(voice, {
       'tuanzi': 'Tuanzi',
@@ -19553,6 +19556,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creationQuality => 'Quality';
 
   @override
+  String get creationStandardQuality => 'Standard';
+
+  @override
+  String get creationHdQuality => 'HD';
+
+  @override
   String get creationLowQuality => 'Low';
 
   @override
@@ -19594,6 +19603,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creationMaxPerRequestHelp =>
       'Larger batches are split into multiple requests and kept in one group.';
+
+  @override
+  String get creationSplitLayers => 'Split into layers';
+
+  @override
+  String get creationLayerCount => 'Target layers';
+
+  @override
+  String get creationLayerHelp =>
+      'Add one reference image. The model returns a background and transparent PNG layers in one request. The actual count may vary and each layer may be billed separately.';
+
+  @override
+  String get creationLayerPrompt =>
+      'Optional: describe which elements to separate';
 
   @override
   String get creationGeminiCountHelp =>
@@ -20074,6 +20097,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creationLocalToolTitle => 'Image generation';
+
+  @override
+  String get creationToolDefaultsHelp =>
+      'These defaults apply to this assistant and image model. Ask for different settings in chat to override them for one request.';
 
   @override
   String get creationLocalToolHelp =>
@@ -21406,6 +21433,10 @@ String get mediaPricingTitle => 'Generation pricing';
   String get subagentRoster => 'Available subagents';
 
   @override
+  String get subagentRosterEmpty =>
+      'Select at least one subagent to delegate tasks.';
+
+  @override
   String get subagentGeneral => 'General subagent';
 
   @override
@@ -21439,7 +21470,11 @@ String get mediaPricingTitle => 'Generation pricing';
   String get subagentConcurrency => 'Concurrent subtasks';
 
   @override
-  String get subagentRounds => 'Model requests per subtask';
+  String get subagentRounds => 'Model requests per run';
+
+  @override
+  String get subagentRoundsHelp =>
+      'For multi-round tasks, the last request is reserved for reporting. At the limit, the main assistant can resume the task once with a fresh request budget.';
 
   @override
   String get subagentModelChoices => 'Model overrides';
@@ -21518,7 +21553,8 @@ String get mediaPricingTitle => 'Generation pricing';
   String get subagentStop => 'Stop subtask';
 
   @override
-  String get subagentContinue => 'Continue subtask';
+  String get subagentContinue =>
+      'Continue and report back to the main assistant';
 
   @override
   String get subagentFollowUp => 'Ask a follow-up';

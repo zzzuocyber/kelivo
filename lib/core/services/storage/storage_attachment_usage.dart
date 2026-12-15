@@ -577,6 +577,9 @@ SessionCleanupResult _cleanSessionDirectories(
       } else if (entry is File && (orphan || p.equals(entry.path, index))) {
         bytes += entry.lengthSync();
         files++;
+      } else if (orphan && entry is Link) {
+        // Recursive deletion removes only the link. Skip its target here too.
+        continue;
       } else {
         return null;
       }
