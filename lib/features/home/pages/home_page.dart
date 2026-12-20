@@ -1969,6 +1969,7 @@ class _HomePageState extends State<HomePage>
         _controller.scrollCtrl.handleUserScrollIntent();
       },
       chatFontScale: settings.chatFontScale,
+      codeFontSize: settings.codeFontSize,
       collapseThinking: settings.autoCollapseThinking,
       collapseThinkingSteps: settings.collapseThinkingSteps,
       showThinkingCards: settings.showThinkingCards,

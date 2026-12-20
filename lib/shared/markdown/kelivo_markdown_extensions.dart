@@ -63,7 +63,7 @@ MarkstreamExtensions _extensions({LiteralSpanBuilder? literalSpanBuilder}) =>
         'scroll': buildScrollDirectiveBlock,
       },
       actionButtonBuilder: markdownActionButton,
-      codeExtraActions: markdownCodeActions,
+      codeActionsBuilder: markdownCodeActions,
       tableExtraActions: markdownTableActions,
       mobileTableToolbarBuilder: markdownMobileTableToolbar,
       literalSpanBuilder: literalSpanBuilder,

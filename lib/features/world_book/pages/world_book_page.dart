@@ -2590,6 +2590,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                         IosFormTextField(
                           label: l10n.worldBookEntryNameLabel,
                           controller: _nameController,
+                          textCapitalization: TextCapitalization.sentences,
                           autofocus: base == null,
                           textAlign: TextAlign.start,
                         ),
@@ -2606,6 +2607,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                         IosFormTextField(
                           label: l10n.worldBookEntryContentLabel,
                           controller: _contentController,
+                          textCapitalization: TextCapitalization.sentences,
                           maxLines: 12,
                           minLines: 8,
                           inlineLabel: false,

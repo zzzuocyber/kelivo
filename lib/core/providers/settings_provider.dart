@@ -271,6 +271,8 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayShowTokenStatsKey = 'display_show_token_stats_v1';
   static const String _displayShowTotalTokensKey =
       'display_show_total_tokens_v1';
+  static const _showConversationTokensKey =
+      'display_show_conversation_tokens_v1';
   static const _showConversationCostKey = 'display_show_conversation_cost_v1';
   static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
   static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
@@ -522,6 +524,7 @@ class SettingsProvider extends ChangeNotifier {
       'display_app_font_bold_local_path_v1';
   static const String _displayCodeFontLocalPathKey =
       'display_code_font_local_path_v1';
+  static const _terminalFontPathKey = 'display_terminal_font_local_path_v1';
   static const String _displayAppFontLocalAliasKey =
       'display_app_font_local_alias_v1';
   static const String _displayCodeFontLocalAliasKey =
@@ -1281,6 +1284,8 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowModelNameTimestampKey) ?? true;
     _showTokenStats = prefs.getBool(_displayShowTokenStatsKey) ?? true;
     _showTotalTokens = prefs.getBool(_displayShowTotalTokensKey) ?? false;
+    _showConversationTokens =
+        prefs.getBool(_showConversationTokensKey) ?? false;
     _showConversationCost = prefs.getBool(_showConversationCostKey) ?? false;
     _useEnglishTokenFooter = prefs.getBool(_useEnglishTokenFooterKey) ?? false;
     _tokenFooterPlacement =
@@ -1508,7 +1513,13 @@ class SettingsProvider extends ChangeNotifier {
         _desktopSendShortcut = DesktopSendShortcut.enter;
     }
     _chatFontScale =
-        localPreferences.getDouble(_displayChatFontScaleKey) ?? 1.0;
+        (localPreferences.getDouble(_displayChatFontScaleKey) ?? 1.0).clamp(
+          0.5,
+          1.5,
+        );
+    _codeFontSize = localPreferences
+        .getDouble(BusinessKeyRegistry.codeFontSizeKey)
+        ?.clamp(minCodeFontSize, maxCodeFontSize);
     _autoScrollEnabled = prefs.getBool(_displayAutoScrollEnabledKey) ?? true;
     _chatBackgroundMaskStrength =
         prefs.getDouble(_displayChatBackgroundMaskStrengthKey) ?? 1.0;
@@ -1944,7 +1955,6 @@ class SettingsProvider extends ChangeNotifier {
       _initSearchConnectivityTests();
     }
 
-    // Attempt to reload any user-installed local fonts (mobile platforms)
     await _reloadLocalFontsIfAny();
 
     // Final cleanup pass for provider order + grouping state (best-effort).
@@ -2260,12 +2270,15 @@ class SettingsProvider extends ChangeNotifier {
   String? _appFontLocalPath;
   String? _appFontBoldLocalPath; // bold face, registered at w500 in same family
   String? _codeFontLocalPath;
+  String? _terminalFontLocalPath;
   // The alias family name registered via FontLoader for local fonts
   String? _appFontLocalAlias;
   String? _codeFontLocalAlias;
+  String? _terminalFontFamily;
 
   String? get appFontFamily => _effectiveAppFontAlias ?? _appFontFamily;
   String? get codeFontFamily => _effectiveCodeFontAlias ?? _codeFontFamily;
+  String? get terminalFontFamily => _terminalFontFamily;
   String? get appFontLocalAlias => _appFontLocalAlias;
   String? get codeFontLocalAlias => _codeFontLocalAlias;
 
@@ -2318,24 +2331,17 @@ class SettingsProvider extends ChangeNotifier {
     String? alias,
     String? licenseText,
   }) async {
-    final previousPath = _appFontLocalPath;
-    final localPath = await _importLocalFontFile(
+    final font = await _importAndRegisterFont(
       path,
-      licenseText: licenseText,
-    );
-    if (localPath == null) return false;
-    final fam = await _registerLocalFont(
-      path: localPath,
       aliasPrefix: alias ?? 'kelivo_local_app',
+      licenseText: licenseText,
       boldPath: _appFontBoldLocalPath,
     );
-    if (fam == null) {
-      await _deleteManagedFontFileIfUnused(localPath);
-      return false;
-    }
-    _appFontFamily = fam;
-    _appFontLocalAlias = fam;
-    _appFontLocalPath = localPath;
+    if (font == null) return false;
+    final previousPath = _appFontLocalPath;
+    _appFontFamily = font.family;
+    _appFontLocalAlias = font.family;
+    _appFontLocalPath = font.path;
     notifyListeners();
     final prefs = _preferences;
     await prefs.setString(_displayAppFontFamilyKey, _appFontFamily!);
@@ -2417,23 +2423,16 @@ class SettingsProvider extends ChangeNotifier {
     String? alias,
     String? licenseText,
   }) async {
-    final previousPath = _codeFontLocalPath;
-    final localPath = await _importLocalFontFile(
+    final font = await _importAndRegisterFont(
       path,
+      aliasPrefix: alias ?? 'kelivo_local_code',
       licenseText: licenseText,
     );
-    if (localPath == null) return false;
-    final fam = await _registerLocalFont(
-      path: localPath,
-      aliasPrefix: alias ?? 'kelivo_local_code',
-    );
-    if (fam == null) {
-      await _deleteManagedFontFileIfUnused(localPath);
-      return false;
-    }
-    _codeFontFamily = fam;
-    _codeFontLocalAlias = fam;
-    _codeFontLocalPath = localPath;
+    if (font == null) return false;
+    final previousPath = _codeFontLocalPath;
+    _codeFontFamily = font.family;
+    _codeFontLocalAlias = font.family;
+    _codeFontLocalPath = font.path;
     notifyListeners();
     final prefs = _preferences;
     await prefs.setString(_displayCodeFontFamilyKey, _codeFontFamily!);
@@ -2441,6 +2440,42 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.setString(_displayCodeFontLocalPathKey, _codeFontLocalPath!);
     await _deleteManagedFontFileIfUnused(previousPath);
     return true;
+  }
+
+  // The built-in terminal only accepts imported fonts. Its engine alias is
+  // registered afresh on launch, so only the managed path needs persisting.
+  Future<bool> setTerminalFontFromLocal({
+    required String path,
+    String? licenseText,
+  }) async {
+    final font = await _importAndRegisterFont(
+      path,
+      aliasPrefix: 'kelivo_local_terminal',
+      licenseText: licenseText,
+    );
+    if (font == null) return false;
+    try {
+      await _preferences.setString(_terminalFontPathKey, font.path);
+    } catch (_) {
+      await _deleteManagedFontFileIfUnused(font.path);
+      rethrow;
+    }
+    final previousPath = _terminalFontLocalPath;
+    _terminalFontLocalPath = font.path;
+    _terminalFontFamily = font.family;
+    notifyListeners();
+    await _deleteManagedFontFileIfUnused(previousPath);
+    return true;
+  }
+
+  Future<void> clearTerminalFont() async {
+    if (_terminalFontLocalPath == null) return;
+    await _preferences.remove(_terminalFontPathKey);
+    final previousPath = _terminalFontLocalPath;
+    _terminalFontLocalPath = null;
+    _terminalFontFamily = null;
+    notifyListeners();
+    await _deleteManagedFontFileIfUnused(previousPath);
   }
 
   Future<void> clearAppFont() async {
@@ -2491,6 +2526,25 @@ class SettingsProvider extends ChangeNotifier {
     _codeFontLocalAlias = _nonEmpty(
       prefs.getString(_displayCodeFontLocalAliasKey),
     );
+
+    final terminalPath = _nonEmpty(prefs.getString(_terminalFontPathKey));
+    if (terminalPath != null) {
+      final resolved = SandboxPathResolver.fix(terminalPath);
+      _terminalFontLocalPath = resolved;
+      if (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS) {
+        _terminalFontFamily = await _registerLocalFont(
+          path: resolved,
+          aliasPrefix: 'kelivo_local_terminal',
+        );
+        if (_terminalFontFamily == null) {
+          _terminalFontLocalPath = null;
+          await prefs.remove(_terminalFontPathKey);
+        } else if (terminalPath != resolved) {
+          await prefs.setString(_terminalFontPathKey, resolved);
+        }
+      }
+    }
 
     var changed = false;
 
@@ -2620,6 +2674,29 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  Future<({String path, String family})?> _importAndRegisterFont(
+    String path, {
+    required String aliasPrefix,
+    String? licenseText,
+    String? boldPath,
+  }) async {
+    final localPath = await _importLocalFontFile(
+      path,
+      licenseText: licenseText,
+    );
+    if (localPath == null) return null;
+    final family = await _registerLocalFont(
+      path: localPath,
+      aliasPrefix: aliasPrefix,
+      boldPath: boldPath,
+    );
+    if (family == null) {
+      await _deleteManagedFontFileIfUnused(localPath);
+      return null;
+    }
+    return (path: localPath, family: family);
+  }
+
   Future<String?> _importLocalFontFile(
     String sourcePath, {
     String? licenseText,
@@ -2663,7 +2740,8 @@ class SettingsProvider extends ChangeNotifier {
     if (path == null || path.isEmpty) return;
     if (path == _appFontLocalPath ||
         path == _appFontBoldLocalPath ||
-        path == _codeFontLocalPath) {
+        path == _codeFontLocalPath ||
+        path == _terminalFontLocalPath) {
       return;
     }
     try {
@@ -2686,8 +2764,7 @@ class SettingsProvider extends ChangeNotifier {
     String? boldPath,
   }) async {
     try {
-      // Use a stable alias derived from file name to reduce duplicates
-      final ts = DateTime.now().millisecondsSinceEpoch;
+      final ts = DateTime.now().microsecondsSinceEpoch;
       final alias = '${aliasPrefix}_$ts';
       final file = File(path);
       if (!await file.exists()) return null;
@@ -6383,6 +6460,15 @@ Requirements:
     await _preferences.setBool(_displayShowTotalTokensKey, v);
   }
 
+  bool _showConversationTokens = false;
+  bool get showConversationTokens => _showConversationTokens;
+  Future<void> setShowConversationTokens(bool value) async {
+    if (_showConversationTokens == value) return;
+    _showConversationTokens = value;
+    notifyListeners();
+    await _preferences.setBool(_showConversationTokensKey, value);
+  }
+
   bool _showConversationCost = false;
   bool get showConversationCost => _showConversationCost;
   Future<void> setShowConversationCost(bool value) async {
@@ -7168,6 +7254,24 @@ Requirements:
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_displayChatFontScaleKey, _chatFontScale);
+  }
+
+  // A null override keeps each Markdown style's own size and chat scaling.
+  static const double minCodeFontSize = 6;
+  static const double maxCodeFontSize = 24;
+  double? _codeFontSize;
+  double? get codeFontSize => _codeFontSize;
+  Future<void> setCodeFontSize(double? size) async {
+    final next = size?.clamp(minCodeFontSize, maxCodeFontSize);
+    if (_codeFontSize == next) return;
+    _codeFontSize = next;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (next == null) {
+      await prefs.remove(BusinessKeyRegistry.codeFontSizeKey);
+    } else {
+      await prefs.setDouble(BusinessKeyRegistry.codeFontSizeKey, next);
+    }
   }
 
   // Display: follow the bottom during streaming until the user scrolls up
@@ -8226,6 +8330,8 @@ Requirements:
     String? webFetchMode,
   }) {
     final copy = SettingsProvider._withoutLoad(_preferences);
+    copy._terminalFontFamily = _terminalFontFamily;
+    copy._terminalFontLocalPath = _terminalFontLocalPath;
     copy._searchServices = searchServices ?? _searchServices;
     copy._searchCommonOptions = searchCommonOptions ?? _searchCommonOptions;
     copy._searchServiceSelected =
@@ -8334,6 +8440,7 @@ Requirements:
     copy._showModelNameTimestamp = _showModelNameTimestamp;
     copy._showTokenStats = _showTokenStats;
     copy._showTotalTokens = _showTotalTokens;
+    copy._showConversationTokens = _showConversationTokens;
     copy._showConversationCost = _showConversationCost;
     copy._tokenFooterPlacement = _tokenFooterPlacement;
     copy._tokenFooterItems = _tokenFooterItems;
@@ -8409,6 +8516,7 @@ Requirements:
     copy._desktopSendShortcut = _desktopSendShortcut;
     copy._desktopMessageNavButtonsMode = _desktopMessageNavButtonsMode;
     copy._chatFontScale = _chatFontScale;
+    copy._codeFontSize = _codeFontSize;
     copy._autoScrollEnabled = _autoScrollEnabled;
     copy._enableDollarLatex = _enableDollarLatex;
     copy._enableMathRendering = _enableMathRendering;

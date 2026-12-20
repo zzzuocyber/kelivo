@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:markstream/markstream.dart';
 import 'package:Kelivo/features/chat/widgets/frosted/chat_frosted_backdrop.dart';
 import 'package:Kelivo/shared/widgets/export_capture_scope.dart';
+import 'chat_text_scale.dart';
 import 'markdown_surface_scope.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
@@ -127,6 +128,17 @@ MarkstreamTheme mapMarkdownTheme(
         theme,
         bubbleFill: surface?.backgroundColor,
         paragraphSpacing: legacyCodeSpacing,
+      );
+    }
+    final codeSize = ChatTextScale.codeFontSizeOf(context);
+    if (codeSize != null) {
+      theme = theme.copyWith(
+        code: theme.code.copyWith(
+          text: theme.code.text.copyWith(fontSize: codeSize),
+        ),
+        inlineCode: theme.inlineCode.copyWith(
+          text: theme.inlineCode.text.copyWith(fontSize: codeSize),
+        ),
       );
     }
     return theme;

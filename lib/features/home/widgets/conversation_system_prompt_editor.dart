@@ -249,6 +249,7 @@ class _ConversationSystemPromptEditorState
         minLines: 8,
         maxLines: 20,
         keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
         outerPadding: EdgeInsets.zero,
       );
     }
@@ -267,6 +268,7 @@ class _ConversationSystemPromptEditorState
         minLines: null,
         textAlignVertical: TextAlignVertical.top,
         keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.newline,
         enableInteractiveSelection: true,
         style: style,
