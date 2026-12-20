@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/fonts/google_fonts_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -14,11 +15,16 @@ typedef LocalFontSetter =
 
 Future<void> showGoogleFontsPicker(
   BuildContext context, {
-  required LocalFontSetter applyFont,
+  LocalFontSetter? applyFont,
+  bool forCode = false,
 }) async {
+  final setter =
+      applyFont ??
+      (forCode
+          ? context.read<SettingsProvider>().setCodeFontFromLocal
+          : context.read<SettingsProvider>().setAppFontFromLocal);
   final picker = GoogleFontsPickerPage(
-    onApply: (font) =>
-        applyFont(path: font.file.path, licenseText: font.license),
+    onApply: (font) => setter(path: font.file.path, licenseText: font.license),
   );
   if (ResponsiveHelper.isDesktop(context)) {
     await showDialog<void>(

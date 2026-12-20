@@ -611,6 +611,15 @@ class ModelPricing {
       output = null,
       cacheRead = null,
       cacheWrite = null,
+      peakEnabled = false,
+      inputPeak = null,
+      outputPeak = null,
+      cacheReadPeak = null,
+      cacheWritePeak = null,
+      offPeakStart = defaultOffPeakStart,
+      offPeakEnd = defaultOffPeakEnd,
+      offPeakStart2 = null,
+      offPeakEnd2 = null,
       tiers = const [];
 
   /// DeepSeek's discounted window; only a starting point the user may edit.
