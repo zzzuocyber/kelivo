@@ -62,6 +62,7 @@ import '../../utils/kelivo_file_uri.dart';
 import '../models/memory_entry.dart';
 import '../models/user_profile_field.dart';
 import 'app_database.dart';
+import 'attachment_lookup_index.dart';
 import 'media_repository.dart';
 import 'usage_ledger_repository.dart';
 import 'empty_database_recovery_guard.dart';
@@ -488,6 +489,9 @@ class ChatDatabaseRepository {
       database.execute('PRAGMA foreign_keys = OFF;');
       database.execute('BEGIN IMMEDIATE;');
       try {
+        for (final sql in AttachmentLookupIndex.discardStatements) {
+          database.execute(sql);
+        }
         for (final sql in MessageTimelineIndex.discardStatements) {
           database.execute(sql);
         }
@@ -1049,6 +1053,9 @@ class ChatDatabaseRepository {
       }
       database.execute('BEGIN IMMEDIATE;');
       try {
+        for (final sql in AttachmentLookupIndex.discardStatements) {
+          database.execute(sql);
+        }
         for (final sql in MessageTimelineIndex.discardStatements) {
           database.execute(sql);
         }

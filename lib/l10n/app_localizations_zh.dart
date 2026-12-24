@@ -321,7 +321,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return '删除 $count 个项目及其对应的会话附件副本？删除后，聊天记录中的这些附件将无法使用。';
+    return '删除选中的 $count 个附件及其会话副本？所有相关对话都会保留文字，并将这些附件标为已删除。其他功能仍需使用的附件会保留。';
   }
 
   @override
@@ -2575,6 +2575,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageMoreSheetRenderWebView => '网页视图渲染';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => '重新生成语音';
+
+  @override
+  String get ttsNoReadableText => '这条回复没有可朗读的文字。';
 
   @override
   String get messageMoreSheetNotImplemented => '暂未实现';
@@ -6592,6 +6598,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ttsSettingsCacheReplayDescription => '重新播放网络语音时使用已生成的音频，不再请求语音服务。';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle => '显示「重新生成语音」';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      '在助手回复的菜单中添加此操作。重新生成会再次请求语音服务，可能产生费用。';
+
+  @override
   String get ttsSettingsTextSelectionSection => '文本选择';
 
   @override
@@ -6642,6 +6655,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ttsFloatingReplayTooltip => '重新播放';
+
+  @override
+  String get ttsFloatingInterrupted => '朗读已中断，点击重试可从当前段继续。';
 
   @override
   String get ttsFloatingRewind15Tooltip => '后退 15 秒';
@@ -7197,6 +7213,47 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       '在你确认后于本设备创建日历日程，需要授予日历权限。';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => '修改日程';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      '修改非重复日程，需要日历权限。开启完全访问后可自动修改。';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => '删除日程';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      '删除非重复日程，需要日历权限。每次删除都要由你确认。';
+
+  @override
+  String get calendarApprovalTitle => '标题';
+
+  @override
+  String get calendarApprovalDescription => '备注';
+
+  @override
+  String get calendarApprovalLocation => '地点';
+
+  @override
+  String get calendarApprovalStart => '开始时间';
+
+  @override
+  String get calendarApprovalEnd => '结束时间';
+
+  @override
+  String get calendarApprovalAllDay => '全天';
+
+  @override
+  String get calendarApprovalTimed => '指定时间';
+
+  @override
+  String get calendarApprovalReminders => '提醒（提前分钟数）';
+
+  @override
+  String get calendarApprovalEndExclusive => '不含结束日';
 
   @override
   String get assistantEditLocalToolLocationTitle => '当前位置';
@@ -12397,6 +12454,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundIosEnabledDetail => '为当前任务申请后台执行时间。可另外开启定位或静音音频辅助保活。';
 
   @override
+  String get backgroundContinuedProcessing => '持续后台处理';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      '让前台发起的对话和工具调用在后台继续运行。可在系统进度卡片上停止任务，运行时长由 iOS 决定。';
+
+  @override
   String get backgroundNotifications => '任务通知';
 
   @override
@@ -17385,7 +17449,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '从此设备删除这张图片？下列对话会保留聊天记录，图片将无法再查看或发送。';
 
   @override
-  String get storageAttachmentImageRetained => '已保留图片。它的使用情况已变化，或仍有其他功能需要它。';
+  String get storageAttachmentRetained => '已保留附件。它的使用情况已变化，或仍有其他功能需要它。';
 
   @override
   String get storageAttachmentImageDeleted => '图片已删除';
@@ -17396,12 +17460,20 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get storageAttachmentCheckFailed =>
       '无法检查附件使用情况，请刷新后重试。';
+  String get storageAttachmentFileDeleted => '文件已删除';
+
+  @override
+  String get storageAttachmentDeleting => '正在删除附件…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      '勾选文件可批量删除，包括对话中的附件。仅清理未使用的文件可点“清理未使用”。';
 
   @override
   String get storageAttachmentImagesCleanupHint => '勾选图片可批量删除。点图片下方的对话名可查看原消息。';
 
   @override
-  String get storageImagesShowUsage => '使用情况';
+  String get storageAttachmentShowUsage => '使用情况';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -17415,12 +17487,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
-    return '选中的图片中有 $count 张会保留。';
+  String storageFilesConfirmRemoval(int count, int chats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '涉及 $chats 个对话，原文件位置将显示“文件已删除”，文件名和聊天文字会保留。',
+      zero: '这些文件未被对话使用。',
+    );
+    return '删除 $count 个本地文件？$_temp0';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending => '图片已删除，Kelivo 稍后会重试清理会话副本。';
+  String storageAttachmentKeptCount(int count) {
+    return '选中的附件中有 $count 个会保留。';
+  }
+
+  @override
+  String get storageAttachmentCopiesPending => '附件已删除，Kelivo 稍后会重试清理会话副本。';
 
   @override
   String get storageAttachmentImageFrozen => '压缩后的对话可能继续发送已保存的图片副本，因此这张图片受到保护。';
@@ -20040,7 +20123,7 @@ String get mediaPricingTitle => '生成定价';
   String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
 
   @override
-  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+  String get toolApprovalFullAccessScope => '除删除日程外，主对话和所有子任务的待审批请求都会通过。';
 
   @override
   String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
@@ -20536,7 +20619,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return '删除 $count 个项目及其对应的会话附件副本？删除后，聊天记录中的这些附件将无法使用。';
+    return '删除选中的 $count 个附件及其会话副本？所有相关对话都会保留文字，并将这些附件标为已删除。其他功能仍需使用的附件会保留。';
   }
 
   @override
@@ -22769,6 +22852,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageMoreSheetRenderWebView => '网页视图渲染';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => '重新生成语音';
+
+  @override
+  String get ttsNoReadableText => '这条回复没有可朗读的文字。';
 
   @override
   String get messageMoreSheetNotImplemented => '暂未实现';
@@ -26786,6 +26875,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ttsSettingsCacheReplayDescription => '重新播放网络语音时使用已生成的音频，不再请求语音服务。';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle => '显示「重新生成语音」';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      '在助手回复的菜单中添加此操作。重新生成会再次请求语音服务，可能产生费用。';
+
+  @override
   String get ttsSettingsTextSelectionSection => '文本选择';
 
   @override
@@ -26836,6 +26932,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ttsFloatingReplayTooltip => '重新播放';
+
+  @override
+  String get ttsFloatingInterrupted => '朗读已中断，点击重试可从当前段继续。';
 
   @override
   String get ttsFloatingRewind15Tooltip => '后退 15 秒';
@@ -27391,6 +27490,47 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       '在你确认后于本设备创建日历日程，需要授予日历权限。';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => '修改日程';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      '修改非重复日程，需要日历权限。开启完全访问后可自动修改。';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => '删除日程';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      '删除非重复日程，需要日历权限。每次删除都要由你确认。';
+
+  @override
+  String get calendarApprovalTitle => '标题';
+
+  @override
+  String get calendarApprovalDescription => '备注';
+
+  @override
+  String get calendarApprovalLocation => '地点';
+
+  @override
+  String get calendarApprovalStart => '开始时间';
+
+  @override
+  String get calendarApprovalEnd => '结束时间';
+
+  @override
+  String get calendarApprovalAllDay => '全天';
+
+  @override
+  String get calendarApprovalTimed => '指定时间';
+
+  @override
+  String get calendarApprovalReminders => '提醒（提前分钟数）';
+
+  @override
+  String get calendarApprovalEndExclusive => '不含结束日';
 
   @override
   String get assistantEditLocalToolLocationTitle => '当前位置';
@@ -32591,6 +32731,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backgroundIosEnabledDetail => '为当前任务申请后台执行时间。可另外开启定位或静音音频辅助保活。';
 
   @override
+  String get backgroundContinuedProcessing => '持续后台处理';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      '让前台发起的对话和工具调用在后台继续运行。可在系统进度卡片上停止任务，运行时长由 iOS 决定。';
+
+  @override
   String get backgroundNotifications => '任务通知';
 
   @override
@@ -37579,16 +37726,26 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '从此设备删除这张图片？下列对话会保留聊天记录，图片将无法再查看或发送。';
 
   @override
-  String get storageAttachmentImageRetained => '已保留图片。它的使用情况已变化，或仍有其他功能需要它。';
+  String get storageAttachmentRetained => '已保留附件。它的使用情况已变化，或仍有其他功能需要它。';
 
   @override
   String get storageAttachmentImageDeleted => '图片已删除';
 
   @override
+  String get storageAttachmentFileDeleted => '文件已删除';
+
+  @override
+  String get storageAttachmentDeleting => '正在删除附件…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      '勾选文件可批量删除，包括对话中的附件。仅清理未使用的文件可点“清理未使用”。';
+
+  @override
   String get storageAttachmentImagesCleanupHint => '勾选图片可批量删除。点图片下方的对话名可查看原消息。';
 
   @override
-  String get storageImagesShowUsage => '使用情况';
+  String get storageAttachmentShowUsage => '使用情况';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -37602,12 +37759,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
-    return '选中的图片中有 $count 张会保留。';
+  String storageFilesConfirmRemoval(int count, int chats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '涉及 $chats 个对话，原文件位置将显示“文件已删除”，文件名和聊天文字会保留。',
+      zero: '这些文件未被对话使用。',
+    );
+    return '删除 $count 个本地文件？$_temp0';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending => '图片已删除，Kelivo 稍后会重试清理会话副本。';
+  String storageAttachmentKeptCount(int count) {
+    return '选中的附件中有 $count 个会保留。';
+  }
+
+  @override
+  String get storageAttachmentCopiesPending => '附件已删除，Kelivo 稍后会重试清理会话副本。';
 
   @override
   String get storageAttachmentImageFrozen => '压缩后的对话可能继续发送已保存的图片副本，因此这张图片受到保护。';
@@ -40227,7 +40395,7 @@ String get mediaPricingTitle => '生成定价';
   String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
 
   @override
-  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+  String get toolApprovalFullAccessScope => '除删除日程外，主对话和所有子任务的待审批请求都会通过。';
 
   @override
   String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
@@ -40723,7 +40891,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return '刪除 $count 個項目及其對應的對話附件副本？刪除後，聊天記錄中的這些附件將無法使用。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個附件',
+    );
+    return '刪除選取的 $_temp0及其對話副本？所有相關對話都會保留文字，並將這些附件標為已刪除。其他功能仍需使用的附件會保留。';
   }
 
   @override
@@ -42966,6 +43139,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageMoreSheetRenderWebView => '網頁視圖渲染';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => '重新產生語音';
+
+  @override
+  String get ttsNoReadableText => '這則回覆沒有可朗讀的文字。';
 
   @override
   String get messageMoreSheetNotImplemented => '暫未實現';
@@ -46983,6 +47162,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ttsSettingsCacheReplayDescription => '重新播放網路語音時使用已產生的音訊，不再請求語音服務。';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle => '顯示「重新產生語音」';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      '在助手回覆的選單中加入此操作。重新產生語音會再次向 TTS 服務請求音訊，可能產生費用。';
+
+  @override
   String get ttsSettingsTextSelectionSection => '文字選擇';
 
   @override
@@ -47033,6 +47219,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ttsFloatingReplayTooltip => '重新播放';
+
+  @override
+  String get ttsFloatingInterrupted => '朗讀已中斷，點擊重試可從目前段落繼續。';
 
   @override
   String get ttsFloatingRewind15Tooltip => '倒退 15 秒';
@@ -47590,6 +47779,47 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       '在你確認後於本裝置建立日曆行程，需要授予日曆權限。';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => '編輯行程';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      '修改單次行程，需要日曆權限。開啟完整存取後可自動修改。';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => '刪除行程';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      '刪除單次行程，需要日曆權限。每次刪除都必須由你確認。';
+
+  @override
+  String get calendarApprovalTitle => '標題';
+
+  @override
+  String get calendarApprovalDescription => '備註';
+
+  @override
+  String get calendarApprovalLocation => '地點';
+
+  @override
+  String get calendarApprovalStart => '開始時間';
+
+  @override
+  String get calendarApprovalEnd => '結束時間';
+
+  @override
+  String get calendarApprovalAllDay => '全天';
+
+  @override
+  String get calendarApprovalTimed => '指定時間';
+
+  @override
+  String get calendarApprovalReminders => '提醒（提前分鐘數）';
+
+  @override
+  String get calendarApprovalEndExclusive => '不含結束日';
 
   @override
   String get assistantEditLocalToolLocationTitle => '目前位置';
@@ -52796,6 +53026,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backgroundIosEnabledDetail => '為目前任務申請背景執行時間。可另外開啟定位或靜音音訊輔助保活。';
 
   @override
+  String get backgroundContinuedProcessing => '持續背景處理';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      '讓 iOS 在你離開 App 後繼續執行對話與工具呼叫。你可以從系統進度卡片停止這些任務，執行時間長短由 iOS 決定。';
+
+  @override
   String get backgroundNotifications => '任務通知';
 
   @override
@@ -57801,17 +58038,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '要從此裝置刪除這張圖片嗎？下方列出的對話會保留訊息，但圖片將無法再檢視或傳送。';
 
   @override
-  String get storageAttachmentImageRetained => '已保留圖片。其使用情況已變更，或仍有其他功能需要使用它。';
+  String get storageAttachmentRetained => '已保留附件。它的使用情況已變更，或仍有其他功能需要它。';
 
   @override
   String get storageAttachmentImageDeleted => '圖片已刪除';
+
+  @override
+  String get storageAttachmentFileDeleted => '檔案已刪除';
+
+  @override
+  String get storageAttachmentDeleting => '正在刪除附件…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      '勾選檔案可批次刪除，包括對話中的附件。僅清理未使用的檔案可點「清理未使用」。';
 
   @override
   String get storageAttachmentImagesCleanupHint =>
       '選取照片以刪除。點選照片下方的對話名稱可查看原始訊息。';
 
   @override
-  String get storageImagesShowUsage => '使用詳情';
+  String get storageAttachmentShowUsage => '使用情況';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -57830,17 +58077,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
+  String storageFilesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已選取的圖片中有 $count 張會保留。',
+      other: '$count 個本機檔案',
     );
-    return '$_temp0';
+    String _temp1 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '涉及 $chats 個對話，原檔案位置將顯示「檔案已刪除」，檔名和聊天文字會保留。',
+      zero: '這些檔案未被對話使用。',
+    );
+    return '刪除 $_temp0？$_temp1';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending => '圖片已刪除，Kelivo 稍後會重試清理會話副本。';
+  String storageAttachmentKeptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個',
+    );
+    return '選取的附件中有 $_temp0會保留。';
+  }
+
+  @override
+  String get storageAttachmentCopiesPending => '附件已刪除，Kelivo 稍後會重試清理對話副本。';
 
   @override
   String get storageAttachmentImageFrozen =>
@@ -60665,7 +60928,7 @@ String get mediaPricingTitle => '生成定價';
   String get appControlUndoHistoryFailed => '已復原變更，但聊天無法儲存更新後的步驟。';
 
   @override
-  String get toolApprovalFullAccessScope => '主對話和所有子任務的待審批請求都會通過。';
+  String get toolApprovalFullAccessScope => '除刪除行程外，主對話和所有子任務的待審批請求都會通過。';
 
   @override
   String get appControlSubagentLimit => '提高上限會影響所有助手，可能增加模型費用。';

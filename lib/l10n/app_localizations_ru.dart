@@ -344,7 +344,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return 'Удалить элементы ($count) и связанные с ними копии вложений бесед? Эти вложения станут недоступны в истории чатов.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count выбранных вложения',
+      many: '$count выбранных вложений',
+      few: '$count выбранных вложения',
+      one: '$count выбранное вложение',
+    );
+    return 'Удалить $_temp0 и их копии в чатах? Все затронутые чаты сохранят текст и отметят эти вложения как удалённые. Вложения, нужные другим функциям, будут сохранены.';
   }
 
   @override
@@ -2731,6 +2739,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get messageMoreSheetRenderWebView => 'Отобразить веб-представление';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => 'Создать речь заново';
+
+  @override
+  String get ttsNoReadableText => 'В этом ответе нет текста для озвучивания.';
 
   @override
   String get messageMoreSheetNotImplemented => 'Пока не реализовано';
@@ -6990,6 +7004,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Повторно воспроизводить созданное сетевое аудио без нового запроса к сервису TTS.';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle =>
+      'Показывать «Создать речь заново»';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      'Добавляет это действие в меню ответов ассистента. При создании речи заново выполняется новый запрос к сервису TTS, что может повлечь расходы.';
+
+  @override
   String get ttsSettingsTextSelectionSection => 'Выбор текста';
 
   @override
@@ -7045,6 +7067,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ttsFloatingReplayTooltip => 'Повторить';
+
+  @override
+  String get ttsFloatingInterrupted =>
+      'Чтение вслух остановлено. Нажмите «Повторить», чтобы продолжить с этого раздела.';
 
   @override
   String get ttsFloatingRewind15Tooltip => 'Назад на 15 секунд';
@@ -7623,6 +7649,47 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       'Создание событий календаря на этом устройстве после вашего подтверждения, требуется разрешение на календарь.';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => 'Изменить событие';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      'Изменение разовых событий при доступе к календарю. Полный доступ позволяет изменять автоматически.';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => 'Удалить событие';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      'Удаление разовых событий при доступе к календарю. Каждое удаление требует вашего подтверждения.';
+
+  @override
+  String get calendarApprovalTitle => 'Название';
+
+  @override
+  String get calendarApprovalDescription => 'Заметки';
+
+  @override
+  String get calendarApprovalLocation => 'Место';
+
+  @override
+  String get calendarApprovalStart => 'Начало';
+
+  @override
+  String get calendarApprovalEnd => 'Окончание';
+
+  @override
+  String get calendarApprovalAllDay => 'Весь день';
+
+  @override
+  String get calendarApprovalTimed => 'С указанием времени';
+
+  @override
+  String get calendarApprovalReminders => 'Напоминания (минут до начала)';
+
+  @override
+  String get calendarApprovalEndExclusive => 'Дата окончания не включается';
 
   @override
   String get assistantEditLocalToolLocationTitle => 'Текущее местоположение';
@@ -13155,6 +13222,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Запрашивать время для завершения текущих задач. Для дополнительной поддержки в фоне отдельно включите геолокацию или беззвучное аудио.';
 
   @override
+  String get backgroundContinuedProcessing => 'Продолжение обработки в фоне';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      'Разрешить iOS продолжать чаты и вызовы инструментов после выхода из приложения. Остановить их можно на системной карточке прогресса. Длительность работы определяет iOS.';
+
+  @override
   String get backgroundNotifications => 'Уведомления о задачах';
 
   @override
@@ -18672,8 +18746,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Удалить это изображение с данного устройства? В перечисленных ниже чатах сообщения сохранятся, но изображение больше нельзя будет просмотреть или отправить.';
 
   @override
-  String get storageAttachmentImageRetained =>
-      'Изображение сохранено. Его использование изменилось, или оно всё ещё нужно другой функции.';
+  String get storageAttachmentRetained =>
+      'Вложение сохранено. Его использование изменилось, или оно всё ещё нужно другой функции.';
 
   @override
   String get storageAttachmentImageDeleted => 'Изображение удалено';
@@ -18684,13 +18758,21 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get storageAttachmentCheckFailed =>
       'Не удалось проверить использование вложений. Обновите, чтобы повторить попытку.';
+  String get storageAttachmentFileDeleted => 'Файл удалён';
+
+  @override
+  String get storageAttachmentDeleting => 'Удаление вложений…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      'Выберите файлы для удаления, включая вложения из чатов. Нажмите «Очистить неиспользуемые», чтобы сохранить все используемые файлы.';
 
   @override
   String get storageAttachmentImagesCleanupHint =>
       'Выберите фото для удаления. Нажмите на название чата под фото, чтобы открыть исходное сообщение.';
 
   @override
-  String get storageImagesShowUsage => 'Сведения об использовании';
+  String get storageAttachmentShowUsage => 'Сведения об использовании';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -18719,21 +18801,43 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
+  String storageFilesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count выбранного изображения будут сохранены.',
-      many: '$count выбранных изображений будут сохранены.',
-      few: '$count выбранных изображения будут сохранены.',
-      one: '$count выбранное изображение будет сохранено.',
+      other: '$count локальных файла',
+      many: '$count локальных файлов',
+      few: '$count локальных файла',
+      one: '$count локальный файл',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '$chats чата сохранят имена файлов и покажут «Файл удалён».',
+      many: '$chats чатов сохранят имена файлов и покажут «Файл удалён».',
+      few: '$chats чата сохранят имена файлов и покажут «Файл удалён».',
+      one: '$chats чат сохранит имена файлов и покажет «Файл удалён».',
+      zero: 'Эти файлы не используются в чатах.',
+    );
+    return 'Удалить $_temp0? $_temp1';
+  }
+
+  @override
+  String storageAttachmentKeptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count выбранных вложения будут сохранены.',
+      many: '$count выбранных вложений будут сохранены.',
+      few: '$count выбранных вложения будут сохранены.',
+      one: '$count выбранное вложение будет сохранено.',
     );
     return '$_temp0';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending =>
-      'Изображение удалено. Kelivo повторит попытку очистки его копий в чате.';
+  String get storageAttachmentCopiesPending =>
+      'Вложения удалены. Kelivo повторит попытку очистки их копий в чатах.';
 
   @override
   String get storageAttachmentImageFrozen =>
@@ -21848,7 +21952,7 @@ String get mediaPricingTitle => 'Стоимость генерации';
 
   @override
   String get toolApprovalFullAccessScope =>
-      'Одобряет ожидающие запросы для родительского чата и всех его подзадач.';
+      'Одобряет ожидающие запросы в родительском чате и его подзадачах, кроме удаления событий календаря.';
 
   @override
   String get appControlSubagentLimit =>

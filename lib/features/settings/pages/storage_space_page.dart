@@ -2591,19 +2591,18 @@ class _UploadManagerState extends State<_UploadManager> {
   List<StorageFileEntry> _entries = const <StorageFileEntry>[];
   List<StorageFileEntry> _visibleEntries = const <StorageFileEntry>[];
   final _selected = <String, StorageFileEntry>{};
-  bool _showImageUsage = false;
+  bool _showUsage = false;
   bool _imageTypesReady = false;
   bool get _filterPending =>
       widget.images &&
       _imageFilter != _StorageImageFilter.all &&
       !_imageTypesReady &&
       _loadFailure == null;
-  bool get _checkReferences => !widget.images || _showImageUsage;
   _StorageImageFilter _imageFilter = _StorageImageFilter.all;
   _StorageEntrySort _sort = _StorageEntrySort.newest;
 
   bool get _selectMode =>
-      (widget.images || _usageReady) && _selected.isNotEmpty;
+      _selected.isNotEmpty && (widget.images || !_showUsage || _usageReady);
 
   // "In use" does not block selection here: this gallery force-deletes the
   // files the user explicitly picked, the same way the creation manager does.
@@ -2625,7 +2624,7 @@ class _UploadManagerState extends State<_UploadManager> {
   void _watchReferences() {
     _databaseChanges?.cancel();
     _transientChanges?.cancel();
-    if (!_checkReferences) return;
+    if (!_showUsage) return;
     _databaseChanges = context
         .read<BusinessRepository?>()
         ?.attachmentChanges
@@ -2641,9 +2640,9 @@ class _UploadManagerState extends State<_UploadManager> {
   }
 
   void _toggleUsage(bool value) {
-    if (_deleting || value == _showImageUsage) return;
+    if (_deleting || value == _showUsage) return;
     setState(() {
-      _showImageUsage = value;
+      _showUsage = value;
       _watchReferences();
       _load(clearSelection: false);
     });
@@ -2675,7 +2674,7 @@ class _UploadManagerState extends State<_UploadManager> {
     // While the usage scan is on, never swap the gallery for a raw listing:
     // every status line would blank out and then paint back in a moment
     // later. The scan result replaces the rows through [_showFiles].
-    if (_showImageUsage && _entries.isNotEmpty) return;
+    if (_showUsage && _entries.isNotEmpty) return;
     _showFiles(files);
   }
 
@@ -2748,7 +2747,7 @@ class _UploadManagerState extends State<_UploadManager> {
         setState(() => _showDirectory(files));
       }
       if (_entries.isEmpty) return;
-      final checkingUsage = _checkReferences;
+      final checkingUsage = _showUsage;
       if (!checkingUsage && _imageFilter == _StorageImageFilter.all) return;
       readingTypes = !checkingUsage;
       final checked = checkingUsage
@@ -2856,7 +2855,7 @@ class _UploadManagerState extends State<_UploadManager> {
       _visibleEntries = _buildVisibleEntries();
       _selected.clear();
     });
-    if (!_showImageUsage && filter != _StorageImageFilter.all) {
+    if (!_showUsage && filter != _StorageImageFilter.all) {
       unawaited(_checkUsage(_request, refreshDirectory: false));
     }
   }
@@ -3020,11 +3019,7 @@ class _UploadManagerState extends State<_UploadManager> {
       );
       if (mounted && deleted > 0) {
         final removed = selected.map((e) => e.path).toSet();
-        if (widget.images) {
-          widget.uploads.removeImages(removed);
-        } else {
-          widget.uploads.invalidateDirectory();
-        }
+        widget.uploads.removeAttachments(removed);
         setState(() {
           _entries = _entries.where((e) => !removed.contains(e.path)).toList();
           _visibleEntries = _buildVisibleEntries();
@@ -3118,21 +3113,20 @@ class _UploadManagerState extends State<_UploadManager> {
       spacing: 10,
       runSpacing: 10,
       children: [
-        if (widget.images)
-          Semantics(
-            button: true,
-            toggled: _showImageUsage,
+        Semantics(
+          button: true,
+          toggled: _showUsage,
+          enabled: !_deleting,
+          child: IosTileButton(
+            label: l10n.storageAttachmentShowUsage,
+            icon: _showUsage ? Lucide.Eye : Lucide.EyeOff,
+            backgroundColor: _showUsage ? cs.primary : null,
             enabled: !_deleting,
-            child: IosTileButton(
-              label: l10n.storageImagesShowUsage,
-              icon: _showImageUsage ? Lucide.Eye : Lucide.EyeOff,
-              backgroundColor: _showImageUsage ? cs.primary : null,
-              enabled: !_deleting,
-              onTap: () => _toggleUsage(!_showImageUsage),
-            ),
+            onTap: () => _toggleUsage(!_showUsage),
           ),
+        ),
         if (entries.isNotEmpty && _loadFailure == null) ...[
-          if (_checkReferences)
+          if (_showUsage)
             IosTileButton(
               label: l10n.storageAttachmentCleanUnused,
               icon: Lucide.Trash2,
@@ -3209,15 +3203,15 @@ class _UploadManagerState extends State<_UploadManager> {
                   label: l10n.storageSpaceCopyErrorDetails,
                   onTap: () => _copyLoadFailure(failure.details),
                 ),
-              ] else if (_entries.isNotEmpty && (_checkReferences || _deleting))
+              ] else if (_entries.isNotEmpty && (_showUsage || _deleting))
                 Text(
-                  _deleting
+                  _deleting && !_showUsage
+                      ? l10n.storageAttachmentDeleting
+                      : _deleting || !_usageReady
                       ? l10n.storageAttachmentChecking
-                      : _usageReady
-                      ? widget.images
-                            ? '标着「使用中」的图片也能勾选、也能删除；删掉后聊天里会显示图片破损。'
-                            : l10n.storageAttachmentProtectedHint
-                      : l10n.storageAttachmentChecking,
+                      : widget.images
+                      ? '标着「使用中」的图片也能勾选、也能删除；删掉后聊天里会显示图片破损。'
+                      : l10n.storageAttachmentFilesCleanupHint,
                   style: TextStyle(
                     fontSize: 12.5,
                     color: cs.onSurface.withValues(alpha: 0.7),
@@ -3233,11 +3227,8 @@ class _UploadManagerState extends State<_UploadManager> {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (widget.images ||
-                  (entries.isNotEmpty && _loadFailure == null)) ...[
-                actions,
-                const SizedBox(height: 12),
-              ],
+              actions,
+              const SizedBox(height: 12),
             ],
           ),
         ),
@@ -3315,10 +3306,11 @@ class _UploadManagerState extends State<_UploadManager> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _FileRow(
                   entry: e,
+                  selectable: _canSelect(e),
                   selected: selected,
                   fmtBytes: widget.fmtBytes,
                   onTap: () {
-                    if (_selectMode && e.canDelete) {
+                    if (_selectMode && _canSelect(e)) {
                       _toggleSelect(e);
                     } else {
                       _openFile(e.path);
@@ -3757,6 +3749,7 @@ class _FileRow extends StatelessWidget {
   const _FileRow({
     required this.entry,
     required this.selected,
+    required this.selectable,
     required this.fmtBytes,
     required this.onTap,
     required this.onLongPress,
@@ -3765,6 +3758,7 @@ class _FileRow extends StatelessWidget {
 
   final StorageFileEntry entry;
   final bool selected;
+  final bool selectable;
   final String Function(int) fmtBytes;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -3791,9 +3785,9 @@ class _FileRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            if (entry.isInUse == true)
+            if (!selectable && entry.isInUse == true)
               const _StorageInUseLabel()
-            else if (entry.canDelete)
+            else if (selectable)
               IosCheckbox(
                 value: selected,
                 size: 20,

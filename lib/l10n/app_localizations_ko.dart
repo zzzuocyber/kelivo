@@ -329,7 +329,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return '$count개 항목과 연결된 대화 첨부 파일 사본을 삭제할까요? 삭제 후에는 채팅 기록에서 해당 첨부 파일을 사용할 수 없습니다.';
+    return '선택한 첨부 파일 $count개와 대화 사본을 삭제할까요? 영향을 받는 모든 대화는 텍스트를 유지하고 해당 첨부 파일을 삭제됨으로 표시합니다. 다른 기능에 필요한 첨부 파일은 유지됩니다.';
   }
 
   @override
@@ -2631,6 +2631,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get messageMoreSheetRenderWebView => '웹 뷰로 렌더링';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => '음성 다시 생성';
+
+  @override
+  String get ttsNoReadableText => '이 답변에는 소리 내어 읽을 텍스트가 없습니다.';
 
   @override
   String get messageMoreSheetNotImplemented => '아직 구현되지 않음';
@@ -6701,6 +6707,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '생성된 네트워크 오디오를 다시 요청하지 않고 재생합니다.';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle => '“음성 다시 생성” 표시';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      '어시스턴트 답변 메뉴에 이 작업을 추가합니다. 음성을 다시 생성하면 TTS 서비스에 새 오디오를 요청하며 요금이 발생할 수 있습니다.';
+
+  @override
   String get ttsSettingsTextSelectionSection => '텍스트 선택';
 
   @override
@@ -6753,6 +6766,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ttsFloatingReplayTooltip => '다시 재생';
+
+  @override
+  String get ttsFloatingInterrupted =>
+      '낭독이 중단되었습니다. 이 부분부터 계속하려면 ‘다시 시도’를 탭하세요.';
 
   @override
   String get ttsFloatingRewind15Tooltip => '15초 뒤로';
@@ -7317,6 +7334,47 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       '확인 후 이 기기에 캘린더 일정을 만들며, 캘린더 권한이 필요합니다.';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => '일정 수정';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      '캘린더 접근 권한으로 일회성 일정을 수정합니다. 전체 접근을 켜면 자동으로 수정됩니다.';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => '일정 삭제';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      '캘린더 접근 권한으로 일회성 일정을 삭제합니다. 삭제할 때마다 확인해야 합니다.';
+
+  @override
+  String get calendarApprovalTitle => '제목';
+
+  @override
+  String get calendarApprovalDescription => '메모';
+
+  @override
+  String get calendarApprovalLocation => '위치';
+
+  @override
+  String get calendarApprovalStart => '시작';
+
+  @override
+  String get calendarApprovalEnd => '종료';
+
+  @override
+  String get calendarApprovalAllDay => '종일';
+
+  @override
+  String get calendarApprovalTimed => '시간 지정';
+
+  @override
+  String get calendarApprovalReminders => '알림(시작 전 분)';
+
+  @override
+  String get calendarApprovalEndExclusive => '종료일 제외';
 
   @override
   String get assistantEditLocalToolLocationTitle => '현재 위치';
@@ -12603,6 +12661,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '현재 작업을 완료할 시간을 요청합니다. 추가 백그라운드 지원을 위해 위치 또는 무음 오디오를 별도로 활성화하세요.';
 
   @override
+  String get backgroundContinuedProcessing => '백그라운드 처리 계속';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      '앱을 떠나도 대화와 도구 호출이 계속 실행되도록 iOS에 요청합니다. 시스템 진행 카드에서 중지할 수 있으며, 실행 시간은 iOS가 결정합니다.';
+
+  @override
   String get backgroundNotifications => '작업 알림';
 
   @override
@@ -17806,8 +17871,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 기기에서 이 이미지를 삭제할까요? 아래에 나열된 대화는 메시지를 유지하지만, 이미지는 더 이상 보거나 보낼 수 없습니다.';
 
   @override
-  String get storageAttachmentImageRetained =>
-      '이미지가 유지되었습니다. 사용 상태가 변경되었거나 다른 기능에서 여전히 필요로 합니다.';
+  String get storageAttachmentRetained =>
+      '첨부 파일이 유지되었습니다. 사용 현황이 변경되었거나 다른 기능에서 여전히 필요로 합니다.';
 
   @override
   String get storageAttachmentImageDeleted => '이미지가 삭제됨';
@@ -17818,13 +17883,21 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get storageAttachmentCheckFailed =>
       '첨부 파일 사용량을 확인할 수 없습니다. 새로 고쳐 다시 시도하세요.';
+  String get storageAttachmentFileDeleted => '파일 삭제됨';
+
+  @override
+  String get storageAttachmentDeleting => '첨부 파일 삭제 중…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      '파일을 선택하여 대화 첨부 파일을 포함해 삭제하세요. 사용 중인 파일을 모두 유지하려면 \"사용하지 않는 항목 정리\"를 사용하세요.';
 
   @override
   String get storageAttachmentImagesCleanupHint =>
       '삭제할 사진을 선택하세요. 사진 아래의 대화 이름을 탭하면 원본 메시지를 볼 수 있습니다.';
 
   @override
-  String get storageImagesShowUsage => '사용 내역';
+  String get storageAttachmentShowUsage => '사용 현황';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -17843,18 +17916,24 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
+  String storageFilesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
-      count,
+      chats,
       locale: localeName,
-      other: '$count개',
+      other: '$chats개의 대화가 파일 이름을 유지하고 \"파일 삭제됨\"을 표시합니다.',
+      zero: '이 파일을 사용하는 대화가 없습니다.',
     );
-    return '선택한 이미지 $_temp0는 유지됩니다.';
+    return '로컬 파일 $count개를 삭제할까요? $_temp0';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending =>
-      '이미지가 삭제되었습니다. Kelivo가 대화 사본 정리를 다시 시도합니다.';
+  String storageAttachmentKeptCount(int count) {
+    return '선택한 첨부 파일 $count개가 유지됩니다.';
+  }
+
+  @override
+  String get storageAttachmentCopiesPending =>
+      '첨부 파일이 삭제되었습니다. Kelivo가 대화 사본 정리를 다시 시도합니다.';
 
   @override
   String get storageAttachmentImageFrozen =>
@@ -20793,7 +20872,8 @@ String get mediaPricingTitle => '생성 가격';
       '변경 사항은 실행 취소되었지만, 채팅에서 업데이트된 단계를 저장하지 못했습니다.';
 
   @override
-  String get toolApprovalFullAccessScope => '상위 대화와 모든 하위 작업의 대기 중인 요청을 승인합니다.';
+  String get toolApprovalFullAccessScope =>
+      '일정 삭제를 제외하고 상위 대화와 모든 하위 작업의 대기 중인 요청이 승인됩니다.';
 
   @override
   String get appControlSubagentLimit =>

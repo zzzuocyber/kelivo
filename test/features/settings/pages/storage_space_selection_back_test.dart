@@ -14,6 +14,7 @@ import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/snackbar.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/storage_images_test_fixture.dart';
 
 class _GatedPathProvider extends PathProviderPlatform {
   _GatedPathProvider(this.root);
@@ -59,7 +60,9 @@ void main() {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final root = Directory.systemTemp.createTempSync('kelivo_delete_back_');
+      final fixture = (await tester.runAsync(StorageImagesFixture.create))!;
+      addTearDown(fixture.dispose);
+      final root = fixture.root;
       final upload = Directory('${root.path}/upload')..createSync();
       final first = File('${upload.path}/first.txt')
         ..writeAsStringSync('first');
@@ -71,7 +74,6 @@ void main() {
       PathProviderPlatform.instance = paths;
       addTearDown(() {
         PathProviderPlatform.instance = previousPaths;
-        root.deleteSync(recursive: true);
       });
       await tester.pumpWidget(
         ChangeNotifierProvider(

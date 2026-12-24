@@ -29,6 +29,7 @@ enum MessageVersionDeleteScope { current, others, all }
 
 enum MessageMoreAction {
   toggleFavorite,
+  regenerateSpeech,
   edit,
   fork,
   deleteCurrentVersion(MessageVersionDeleteScope.current),
@@ -119,6 +120,7 @@ Future<MessageMoreAction?> showMessageMoreSheet(
   required bool hasMultipleVersions,
   required bool canCreateBranch,
   bool canClearContext = false,
+  bool canRegenerateSpeech = false,
   bool canSetContextStart = false,
   bool isContextStart = false,
   bool showTranslate = false,
@@ -143,6 +145,7 @@ Future<MessageMoreAction?> showMessageMoreSheet(
         hasMultipleVersions: hasMultipleVersions,
         canCreateBranch: canCreateBranch,
         canClearContext: canClearContext,
+        canRegenerateSpeech: canRegenerateSpeech,
         canSetContextStart: canSetContextStart,
         isContextStart: isContextStart,
         showTranslate: showTranslate,
@@ -216,6 +219,12 @@ Future<MessageMoreAction?> showMessageMoreSheet(
           };
         },
       ),
+      if (canRegenerateSpeech)
+        DesktopContextMenuItem(
+          icon: Lucide.AudioWaveform,
+          label: l10n.messageMoreSheetRegenerateSpeech,
+          onTap: () => selected = MessageMoreAction.regenerateSpeech,
+        ),
       if (message.role != 'user')
         DesktopContextMenuItem(
           startsGroup: true,
@@ -306,6 +315,7 @@ class _MessageMoreSheet extends StatefulWidget {
     required this.hasMultipleVersions,
     required this.canCreateBranch,
     required this.canClearContext,
+    required this.canRegenerateSpeech,
     required this.canSetContextStart,
     required this.isContextStart,
     this.showTranslate = false,
@@ -316,6 +326,7 @@ class _MessageMoreSheet extends StatefulWidget {
   final bool hasMultipleVersions;
   final bool canCreateBranch;
   final bool canClearContext;
+  final bool canRegenerateSpeech;
   final bool canSetContextStart;
   final bool isContextStart;
 
@@ -509,6 +520,14 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                           }
                         },
                       ),
+                      if (widget.canRegenerateSpeech)
+                        _actionItem(
+                          icon: Lucide.AudioWaveform,
+                          label: l10n.messageMoreSheetRegenerateSpeech,
+                          onTap: () => Navigator.of(
+                            context,
+                          ).pop(MessageMoreAction.regenerateSpeech),
+                        ),
                     ]),
                     const SizedBox(height: 12),
                     _actionGroup([

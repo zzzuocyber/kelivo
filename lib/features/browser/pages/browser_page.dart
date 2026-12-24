@@ -1838,6 +1838,7 @@ class BrowserPageViewState extends State<BrowserPage>
           ),
         if (widget.sidePanel != null &&
             !_panelUnloaded &&
+            tab?.httpErrorStatus == null &&
             tab?.isLoading == true)
           Positioned.fill(
             child: ColoredBox(

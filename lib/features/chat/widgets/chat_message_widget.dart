@@ -119,6 +119,7 @@ import '../../../desktop/menu_anchor.dart';
 import '../../../shared/widgets/emoji_text.dart';
 import '../../../utils/platform_utils.dart';
 import '../../home/services/ask_user_interaction_service.dart';
+import '../../home/services/local_tool_labels.dart';
 import '../../home/services/local_tools_service.dart';
 import '../../home/services/tool_approval_service.dart';
 import '../utils/assistant_paragraph_splitter.dart';
@@ -152,6 +153,7 @@ import '../../home/controllers/streaming_content_notifier.dart';
 
 part 'subagent_step.dart';
 part 'app_control_step.dart';
+part 'calendar_approval.dart';
 
 @visibleForTesting
 bool shouldInlineImagePart(ImagePart part) =>
@@ -632,8 +634,10 @@ IconData? _localToolIconFor(String name, Map<String, dynamic> args) {
     LocalToolNames.textToSpeech => Lucide.Volume2,
     LocalToolNames.calculate => Lucide.Calculator,
     LocalToolNames.screenTime => Lucide.Smartphone,
-    LocalToolNames.calendarQuery => Lucide.Calendar,
-    LocalToolNames.calendarCreate => Lucide.CalendarPlus,
+    LocalToolNames.calendarQuery ||
+    LocalToolNames.calendarCreate ||
+    LocalToolNames.calendarUpdate ||
+    LocalToolNames.calendarDelete => localToolIcon(name),
     LocalToolNames.currentLocation => Lucide.MapPin,
     LocalToolNames.phoneControl => Lucide.Smartphone,
     LocalToolNames.browser => LucideIcons.appWindow,
@@ -665,10 +669,10 @@ String? _localToolTitleFor(
     LocalToolNames.textToSpeech => l10n.chatMessageWidgetSpeakingTitle,
     LocalToolNames.calculate => l10n.assistantEditLocalToolCalculateTitle,
     LocalToolNames.screenTime => l10n.assistantEditLocalToolScreenTimeTitle,
-    LocalToolNames.calendarQuery =>
-      l10n.assistantEditLocalToolCalendarQueryTitle,
-    LocalToolNames.calendarCreate =>
-      l10n.assistantEditLocalToolCalendarCreateTitle,
+    LocalToolNames.calendarQuery ||
+    LocalToolNames.calendarCreate ||
+    LocalToolNames.calendarUpdate ||
+    LocalToolNames.calendarDelete => localToolTitle(l10n, name),
     LocalToolNames.currentLocation => l10n.assistantEditLocalToolLocationTitle,
     LocalToolNames.phoneControl => l10n.phoneControlTitle,
     LocalToolNames.browser => browserActionLabel(
@@ -3143,7 +3147,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 180),
                   child: Text(
-                    d.name,
+                    d.isDeleted
+                        ? '${l10n.storageAttachmentFileDeleted} · ${d.name}'
+                        : d.name,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
@@ -7859,7 +7865,14 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep>
     final weatherResult = widget.part.toolName == LocalToolNames.weather
         ? WeatherToolResult.tryParse(cleanText)
         : null;
-    final String summaryText = approvalRequest != null
+    final calendarApproval =
+        approvalRequest != null &&
+            CalendarEventChange.handles(approvalRequest.toolName)
+        ? _calendarApproval(context, approvalRequest)
+        : null;
+    final String summaryText = calendarApproval != null
+        ? ''
+        : approvalRequest != null
         ? UnicodeSanitizer.sanitize(_argsSummary(approvalRequest.arguments))
         : cleanText.isNotEmpty
         ? cleanText
@@ -7899,7 +7912,7 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep>
         : weatherResult != null && !weatherResult.isError
         ? WeatherToolSummary(result: weatherResult, textColor: fg.body)
         : !shouldShowSummary || summaryText.trim().isEmpty
-        ? null
+        ? calendarApproval
         : Text(
             summaryText.trim(),
             maxLines: isPendingApproval ? 2 : 4,

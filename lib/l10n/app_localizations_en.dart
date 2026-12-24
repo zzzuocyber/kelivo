@@ -340,7 +340,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String storageSpaceDeleteUploadsConfirmMessage(int count) {
-    return 'Delete $count items and their associated conversation attachment copies? These attachments will no longer be available in chat history.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected attachments',
+      one: '$count selected attachment',
+    );
+    return 'Delete $_temp0 and their chat copies? All affected chats will keep their text and mark these attachments as deleted. Attachments needed by other features will be kept.';
   }
 
   @override
@@ -2688,6 +2694,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageMoreSheetRenderWebView => 'Render Web View';
+
+  @override
+  String get messageMoreSheetRegenerateSpeech => 'Regenerate Speech';
+
+  @override
+  String get ttsNoReadableText =>
+      'There’s no text to read aloud in this reply.';
 
   @override
   String get messageMoreSheetNotImplemented => 'Not yet implemented';
@@ -6892,6 +6905,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Replay generated network audio without requesting the TTS service again.';
 
   @override
+  String get ttsSettingsRegenerateSpeechTitle => 'Show “Regenerate Speech”';
+
+  @override
+  String get ttsSettingsRegenerateSpeechDescription =>
+      'Add this action to the menu on assistant replies. Regenerating speech requests new audio from the TTS service and may incur charges.';
+
+  @override
   String get ttsSettingsTextSelectionSection => 'Text Selection';
 
   @override
@@ -6945,6 +6965,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ttsFloatingReplayTooltip => 'Replay';
+
+  @override
+  String get ttsFloatingInterrupted =>
+      'Read-aloud stopped. Tap Retry to continue from this section.';
 
   @override
   String get ttsFloatingRewind15Tooltip => 'Back 15 seconds';
@@ -7515,6 +7539,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantEditLocalToolCalendarCreateSubtitle =>
       'Create calendar events on this device with your confirmation, requires the calendar permission.';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateTitle => 'Edit Event';
+
+  @override
+  String get assistantEditLocalToolCalendarUpdateSubtitle =>
+      'Edit one-time events with calendar access. Full Access allows automatic edits.';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteTitle => 'Delete Event';
+
+  @override
+  String get assistantEditLocalToolCalendarDeleteSubtitle =>
+      'Delete one-time events with calendar access. You must confirm each deletion.';
+
+  @override
+  String get calendarApprovalTitle => 'Title';
+
+  @override
+  String get calendarApprovalDescription => 'Notes';
+
+  @override
+  String get calendarApprovalLocation => 'Location';
+
+  @override
+  String get calendarApprovalStart => 'Start';
+
+  @override
+  String get calendarApprovalEnd => 'End';
+
+  @override
+  String get calendarApprovalAllDay => 'All day';
+
+  @override
+  String get calendarApprovalTimed => 'Timed';
+
+  @override
+  String get calendarApprovalReminders => 'Reminders (minutes before start)';
+
+  @override
+  String get calendarApprovalEndExclusive => 'End date excluded';
 
   @override
   String get assistantEditLocalToolLocationTitle => 'Current Location';
@@ -12972,6 +13037,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request time to finish current tasks. Enable location or silent audio separately for additional background support.';
 
   @override
+  String get backgroundContinuedProcessing => 'Continued background processing';
+
+  @override
+  String get backgroundContinuedProcessingDetail =>
+      'Ask iOS to keep chats and tool calls running when you leave the app. You can stop them from the system progress card. iOS decides how long they can run.';
+
+  @override
   String get backgroundNotifications => 'Task notifications';
 
   @override
@@ -18353,8 +18425,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Delete this image from this device? The chats listed below will keep their messages, but the image will no longer be available to view or send.';
 
   @override
-  String get storageAttachmentImageRetained =>
-      'The image was kept. Its usage changed or it is still needed by another feature.';
+  String get storageAttachmentRetained =>
+      'The attachment was kept. Its usage changed or another feature still needs it.';
 
   @override
   String get storageAttachmentImageDeleted => 'Image deleted';
@@ -18365,13 +18437,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageAttachmentCheckFailed =>
       'Could not check attachment usage. Refresh to try again.';
+  String get storageAttachmentFileDeleted => 'File deleted';
+
+  @override
+  String get storageAttachmentDeleting => 'Deleting attachments…';
+
+  @override
+  String get storageAttachmentFilesCleanupHint =>
+      'Select files to delete them, including chat attachments. Use “Clean unused” to keep all files in use.';
 
   @override
   String get storageAttachmentImagesCleanupHint =>
       'Select photos to delete. Tap a chat name below a photo to view its original message.';
 
   @override
-  String get storageImagesShowUsage => 'Usage details';
+  String get storageAttachmentShowUsage => 'Usage details';
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -18393,19 +18473,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String storageImagesKeptCount(int count) {
+  String storageFilesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count selected images will be kept.',
-      one: '$count selected image will be kept.',
+      other: '$count local files',
+      one: '$count local file',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '$chats chats will keep the filenames and show “File deleted”.',
+      one: '$chats chat will keep the filenames and show “File deleted”.',
+      zero: 'No chats use these files.',
+    );
+    return 'Delete $_temp0? $_temp1';
+  }
+
+  @override
+  String storageAttachmentKeptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected attachments will be kept.',
+      one: '$count selected attachment will be kept.',
     );
     return '$_temp0';
   }
 
   @override
-  String get storageAttachmentImageCopiesPending =>
-      'Image deleted. Kelivo will retry cleaning up its conversation copies.';
+  String get storageAttachmentCopiesPending =>
+      'Attachments deleted. Kelivo will retry cleaning up their chat copies.';
 
   @override
   String get storageAttachmentImageFrozen =>
@@ -21440,7 +21538,7 @@ String get mediaPricingTitle => 'Generation pricing';
 
   @override
   String get toolApprovalFullAccessScope =>
-      'Approves pending requests for the parent chat and all its subtasks.';
+      'Approves pending requests in the parent chat and its subtasks, except calendar deletions.';
 
   @override
   String get appControlSubagentLimit =>
