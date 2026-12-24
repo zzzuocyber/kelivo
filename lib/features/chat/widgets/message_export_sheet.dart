@@ -1162,7 +1162,7 @@ Future<String> buildMessagesClipboardText(
       includeThinking: false,
       includeTools: false,
       thinkingLabel: l10n.messageExportThinkingContentLabel,
-      deletedImageLabel: l10n.storageAttachmentImageDeleted,
+      l10n: l10n,
       quoteMarker: l10n.selectionQuoteMarker,
       markdown: false,
       writeImage: (imageUri) async {
