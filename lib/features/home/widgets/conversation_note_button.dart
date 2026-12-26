@@ -50,7 +50,7 @@ class ConversationNoteButton extends StatelessWidget {
       baseColor: Colors.transparent,
       borderRadius: borderRadius,
       padding: compact
-          ? const EdgeInsets.all(10)
+          ? const EdgeInsets.all(8)
           : const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () async {
         final id = await ensureConversationId(
@@ -65,10 +65,10 @@ class ConversationNoteButton extends StatelessWidget {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Lucide.NotebookTabs, size: 19, color: color),
+                Icon(Lucide.NotebookTabs, size: 16, color: color),
                 if (hasNote) ...[
                   const SizedBox(width: 2),
-                  Icon(Lucide.Check, size: 11, color: color),
+                  Icon(Lucide.Check, size: 10, color: color),
                 ],
               ],
             )
