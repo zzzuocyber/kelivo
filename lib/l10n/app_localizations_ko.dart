@@ -4098,6 +4098,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelSpecFormAudioMode => '오디오';
 
   @override
+  String modelSpecFormRelayAudioTitle(String host) {
+    return '$host(으)로 오디오를 보낼까요?';
+  }
+
+  @override
+  String get modelSpecFormRelayAudioMessage =>
+      '이 모델을 사용하면 현재 메시지와 채팅 기록의 오디오 첨부 파일이 이 타사 공급자에게 전송됩니다. 이 실험적 기능은 작동하지 않을 수 있으며 추가 비용이 발생할 수 있습니다. 공급자를 신뢰하는 경우에만 활성화하세요.';
+
+  @override
   String get modelSpecFormVideoMode => '비디오';
 
   @override
@@ -5798,6 +5807,25 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get displaySettingsPageShowThinkingCardsSubtitle =>
       '끄면 채팅에서 사고 과정 카드가 숨겨집니다.';
+
+  @override
+  String get displaySettingsShowThinkingTranslation => '사고 번역 버튼 표시';
+
+  @override
+  String get displaySettingsThinkingTranslationHint =>
+      '각 사고 단계 뒤에 번역 버튼을 표시합니다. 버튼을 탭할 때만 해당 단계가 번역 모델로 전송됩니다.';
+
+  @override
+  String get reasoningTranslationStart => '이 사고 단계 번역';
+
+  @override
+  String get reasoningTranslationCollapse => '번역 숨기기';
+
+  @override
+  String get reasoningTranslationExpand => '번역 보기';
+
+  @override
+  String get reasoningTranslationRetry => '다시 번역';
 
   @override
   String get displaySettingsPageShowToolCardsTitle => '도구 카드 표시';

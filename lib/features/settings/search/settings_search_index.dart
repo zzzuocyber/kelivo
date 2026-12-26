@@ -748,6 +748,12 @@ class SettingsSearchIndex {
       (l) => l.displaySettingsPageShowThinkingCardsTitle,
     );
     add(
+      'displaySettingsShowThinkingTranslation',
+      SettingsSearchDestination.chatDisplay,
+      (l) => l.displaySettingsShowThinkingTranslation,
+      keywords: 'reasoning translate thinking translation 思考翻译 推理翻译',
+    );
+    add(
       'displaySettingsPageShowToolCardsTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowToolCardsTitle,

@@ -4261,6 +4261,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modelSpecFormAudioMode => 'Аудио';
 
   @override
+  String modelSpecFormRelayAudioTitle(String host) {
+    return 'Отправлять аудио на $host?';
+  }
+
+  @override
+  String get modelSpecFormRelayAudioMessage =>
+      'При использовании этой модели аудиовложения из текущего сообщения и истории чата будут отправлены этому стороннему провайдеру. Эта экспериментальная функция может не работать и может привести к дополнительным расходам. Включайте её, только если доверяете провайдеру.';
+
+  @override
   String get modelSpecFormVideoMode => 'Видео';
 
   @override
@@ -6032,6 +6041,26 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get displaySettingsPageShowThinkingCardsSubtitle =>
       'Если выключено, карточки рассуждений скрыты в чате.';
+
+  @override
+  String get displaySettingsShowThinkingTranslation =>
+      'Показывать кнопку перевода рассуждений';
+
+  @override
+  String get displaySettingsThinkingTranslationHint =>
+      'Показывать кнопку перевода после каждого шага рассуждения. Только при нажатии на неё этот шаг отправляется модели перевода.';
+
+  @override
+  String get reasoningTranslationStart => 'Перевести этот шаг рассуждения';
+
+  @override
+  String get reasoningTranslationCollapse => 'Скрыть перевод';
+
+  @override
+  String get reasoningTranslationExpand => 'Показать перевод';
+
+  @override
+  String get reasoningTranslationRetry => 'Перевести заново';
 
   @override
   String get displaySettingsPageShowToolCardsTitle =>

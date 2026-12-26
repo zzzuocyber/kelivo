@@ -4206,6 +4206,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelSpecFormAudioMode => 'Audio';
 
   @override
+  String modelSpecFormRelayAudioTitle(String host) {
+    return 'Send audio to $host?';
+  }
+
+  @override
+  String get modelSpecFormRelayAudioMessage =>
+      'When you use this model, audio attachments from the current message and chat history will be sent to this third-party provider. This experimental feature may not work and may cost extra. Enable it only if you trust the provider.';
+
+  @override
   String get modelSpecFormVideoMode => 'Video';
 
   @override
@@ -5952,6 +5961,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get displaySettingsPageShowThinkingCardsSubtitle =>
       'When off, thinking-process cards are hidden in chat.';
+
+  @override
+  String get displaySettingsShowThinkingTranslation =>
+      'Show thinking translation button';
+
+  @override
+  String get displaySettingsThinkingTranslationHint =>
+      'Show a translate button after each thinking step. Only tapping it sends that step to the translation model.';
+
+  @override
+  String get reasoningTranslationStart => 'Translate this thinking step';
+
+  @override
+  String get reasoningTranslationCollapse => 'Hide translation';
+
+  @override
+  String get reasoningTranslationExpand => 'Show translation';
+
+  @override
+  String get reasoningTranslationRetry => 'Translate again';
 
   @override
   String get displaySettingsPageShowToolCardsTitle => 'Show Tool Cards';

@@ -4238,6 +4238,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modelSpecFormAudioMode => 'Ses';
 
   @override
+  String modelSpecFormRelayAudioTitle(String host) {
+    return 'Ses $host adresine gönderilsin mi?';
+  }
+
+  @override
+  String get modelSpecFormRelayAudioMessage =>
+      'Bu modeli kullandığınızda, geçerli mesajdaki ve sohbet geçmişindeki ses ekleri bu üçüncü taraf sağlayıcıya gönderilir. Bu deneysel özellik çalışmayabilir ve ek ücrete tabi olabilir. Yalnızca sağlayıcıya güveniyorsanız etkinleştirin.';
+
+  @override
   String get modelSpecFormVideoMode => 'Video';
 
   @override
@@ -6001,6 +6010,26 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get displaySettingsPageShowThinkingCardsSubtitle =>
       'Kapalıyken düşünme süreci kartları sohbette gizlenir.';
+
+  @override
+  String get displaySettingsShowThinkingTranslation =>
+      'Düşünme çevirisi düğmesini göster';
+
+  @override
+  String get displaySettingsThinkingTranslationHint =>
+      'Her düşünme adımından sonra bir çeviri düğmesi göster. Yalnızca dokunulduğunda o adım çeviri modeline gönderilir.';
+
+  @override
+  String get reasoningTranslationStart => 'Bu düşünme adımını çevir';
+
+  @override
+  String get reasoningTranslationCollapse => 'Çeviriyi gizle';
+
+  @override
+  String get reasoningTranslationExpand => 'Çeviriyi göster';
+
+  @override
+  String get reasoningTranslationRetry => 'Yeniden çevir';
 
   @override
   String get displaySettingsPageShowToolCardsTitle => 'Araç Kartlarını Göster';
