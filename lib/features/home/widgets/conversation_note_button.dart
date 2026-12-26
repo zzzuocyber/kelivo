@@ -6,6 +6,7 @@ import '../../../core/services/chat/chat_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../theme/chat_bubble_style.dart';
+import '../../../utils/platform_utils.dart';
 import '../../chat/utils/ensure_conversation.dart';
 import '../../chat/widgets/frosted/frosted_surface.dart';
 import 'conversation_note_editor.dart';
@@ -40,13 +41,17 @@ class ConversationNoteButton extends StatelessWidget {
       ).any((text) => text.trim().isNotEmpty);
     });
     final cs = Theme.of(context).colorScheme;
+    // 手机端只留图标，桌面端保持原样。
+    final compact = !PlatformUtils.isDesktop;
     final color = hasNote ? cs.primary : cs.onSurfaceVariant;
     const borderRadius = BorderRadius.all(Radius.circular(10));
     Widget button = IosCardPress(
       key: const ValueKey('conversation-note-button'),
       baseColor: Colors.transparent,
       borderRadius: borderRadius,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: compact
+          ? const EdgeInsets.all(10)
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () async {
         final id = await ensureConversationId(
           context,
@@ -56,26 +61,40 @@ class ConversationNoteButton extends StatelessWidget {
         if (id == null || !context.mounted) return;
         await editConversationNote(context, conversationId: id);
       },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Lucide.NotebookTabs, size: 14, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              '临时笔记',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: color),
+      child: compact
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Lucide.NotebookTabs, size: 19, color: color),
+                if (hasNote) ...[
+                  const SizedBox(width: 2),
+                  Icon(Lucide.Check, size: 11, color: color),
+                ],
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Lucide.NotebookTabs, size: 14, color: color),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '临时笔记',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: color),
+                  ),
+                ),
+                if (hasNote) ...[
+                  const SizedBox(width: 5),
+                  Icon(Lucide.Check, size: 13, color: color),
+                ],
+              ],
             ),
-          ),
-          if (hasNote) ...[
-            const SizedBox(width: 5),
-            Icon(Lucide.Check, size: 13, color: color),
-          ],
-        ],
-      ),
     );
+    if (compact) {
+      button = Tooltip(message: '临时笔记', child: button);
+    }
     if (backgroundImageActive) {
       button = FrostedSurface(
         style: ResolvedBubbleStyle(

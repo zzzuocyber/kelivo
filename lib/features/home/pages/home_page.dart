@@ -1809,10 +1809,9 @@ class _HomePageState extends State<HomePage>
     final footerConversationId = _controller.currentConversation?.id;
     final footerBackgroundActive = _assistantBackgroundActive(context);
     final promptFooter = footerVisible
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
+        ? Builder(
+            builder: (_) {
+              final buttons = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (assistant?.allowConversationSystemPrompt == true) ...[
@@ -1829,8 +1828,27 @@ class _HomePageState extends State<HomePage>
                     backgroundImageActive: footerBackgroundActive,
                   ),
                 ],
-              ),
-            ),
+              );
+              // 手机端靠左贴边，桌面端保持居中。
+              if (!PlatformUtils.isDesktop) {
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 12,
+                      end: 16,
+                    ),
+                    child: buttons,
+                  ),
+                );
+              }
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: buttons,
+                ),
+              );
+            },
           )
         : null;
     final conversationId = _controller.currentConversation?.id;

@@ -7,6 +7,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../theme/chat_bubble_style.dart';
+import '../../../utils/platform_utils.dart';
 import '../../chat/utils/ensure_conversation.dart';
 import '../../chat/widgets/frosted/frosted_surface.dart';
 import 'conversation_system_prompt_editor.dart';
@@ -32,13 +33,17 @@ class ConversationSystemPromptButton extends StatelessWidget {
     );
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    // 手机端只留图标，桌面端保持原样。
+    final compact = !PlatformUtils.isDesktop;
     final color = customized ? cs.primary : cs.onSurfaceVariant;
     const borderRadius = BorderRadius.all(Radius.circular(10));
     Widget button = IosCardPress(
       key: const ValueKey('conversation-system-prompt-button'),
       baseColor: Colors.transparent,
       borderRadius: borderRadius,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: compact
+          ? const EdgeInsets.all(10)
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () async {
         final id = await ensureConversationId(
           context,
@@ -48,26 +53,43 @@ class ConversationSystemPromptButton extends StatelessWidget {
         if (id == null || !context.mounted) return;
         await editConversationSystemPrompt(context, conversationId: id);
       },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Lucide.FileText, size: 14, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              l10n.conversationSystemPromptTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: color),
+      child: compact
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Lucide.FileText, size: 19, color: color),
+                if (customized) ...[
+                  const SizedBox(width: 2),
+                  Icon(Lucide.Check, size: 11, color: color),
+                ],
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Lucide.FileText, size: 14, color: color),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.conversationSystemPromptTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: color),
+                  ),
+                ),
+                if (customized) ...[
+                  const SizedBox(width: 5),
+                  Icon(Lucide.Check, size: 13, color: color),
+                ],
+              ],
             ),
-          ),
-          if (customized) ...[
-            const SizedBox(width: 5),
-            Icon(Lucide.Check, size: 13, color: color),
-          ],
-        ],
-      ),
     );
+    if (compact) {
+      button = Tooltip(
+        message: l10n.conversationSystemPromptTitle,
+        child: button,
+      );
+    }
     if (backgroundImageActive) {
       button = FrostedSurface(
         style: ResolvedBubbleStyle(
