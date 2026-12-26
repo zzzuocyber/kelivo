@@ -99,6 +99,8 @@ class _PickerListState extends State<_PickerList>
   final _headers = <String?, int>{};
   static const _listSideInset = 10.0;
   static const _rowGap = 2.0;
+  // 手机端每个供应商分组是一张独立色块卡片，卡片之间留出间隔和细分隔线。
+  static const _mobileGroupGap = 10.0;
   double? _measuredWidth;
   List<_PickerSection>? _measuredSections;
   final _extents =
@@ -288,7 +290,7 @@ class _PickerListState extends State<_PickerList>
     _selectedRow = null;
     final desktop = widget.desktop;
     final scaledLine = MediaQuery.textScalerOf(context).scale(16) * 1.35;
-    final headerHeight = math.max(desktop ? 32.0 : 40.0, scaledLine + 4);
+    final headerHeight = math.max(desktop ? 32.0 : 44.0, scaledLine + 4);
     var top = 4.0;
     void add(
       _PickerSection? section,
@@ -310,7 +312,7 @@ class _PickerListState extends State<_PickerList>
           section,
           null,
           headerHeight,
-          before: desktop ? 4 : (_rows.isEmpty ? 0 : 6),
+          before: desktop ? 4 : (_rows.isEmpty ? 0 : _mobileGroupGap),
         );
         if (widget.folded.contains(pk)) continue;
       }
@@ -811,20 +813,25 @@ class _PickerListState extends State<_PickerList>
     final body = folded
         ? const SliverToBoxAdapter()
         : modelList(models.length, reorder: sortable);
-    return SliverMainAxisGroup(
-      key: ValueKey(key),
-      slivers: [
-        if (header != null)
-          SliverToBoxAdapter(
+    final mobileCard = !widget.desktop;
+    final headerEntry = header == null ? null : _rows[header];
+    final gap = mobileCard ? (headerEntry?.before ?? 0.0) : 0.0;
+    final headerSliver = header == null
+        ? null
+        : SliverToBoxAdapter(
             child: SizedBox(
-              height: _rows[header].extent,
-              child: _row(header, section, null, before: _rows[header].before),
+              height: headerEntry!.extent - gap,
+              child: _row(
+                header,
+                section,
+                null,
+                before: mobileCard ? 0 : headerEntry.before,
+              ),
             ),
-          ),
-        if (!_foldStarts.containsKey(key) || !_foldMotion.isAnimating)
-          body
-        else
-          AnimatedBuilder(
+          );
+    final bodySliver = !_foldStarts.containsKey(key) || !_foldMotion.isAnimating
+        ? body
+        : AnimatedBuilder(
             animation: _foldMotion,
             child: body,
             builder: (context, child) {
@@ -858,7 +865,51 @@ class _PickerListState extends State<_PickerList>
                 ),
               );
             },
+          );
+    if (!mobileCard) {
+      return SliverMainAxisGroup(
+        key: ValueKey(key),
+        slivers: [if (headerSliver != null) headerSliver, bodySliver],
+      );
+    }
+    final cs = Theme.of(context).colorScheme;
+    final favorite = key == null;
+    // 收藏用主题淡色块，供应商用中性淡色块；两者在浅色/深色模式下都能分清。
+    final cardColor = favorite
+        ? cs.primary.withValues(alpha: context._dark ? .15 : .075)
+        : cs.onSurface.withValues(alpha: context._dark ? .055 : .04);
+    final borderColor = cs.onSurface.withValues(
+      alpha: context._dark ? .06 : .045,
+    );
+    final dividerColor = cs.onSurface.withValues(
+      alpha: context._dark ? .08 : .055,
+    );
+    return SliverMainAxisGroup(
+      key: ValueKey(key),
+      slivers: [
+        if (gap > 0)
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: gap,
+              child: Center(
+                child: Container(
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: dividerColor,
+                ),
+              ),
+            ),
           ),
+        DecoratedSliver(
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor, width: 1),
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [if (headerSliver != null) headerSliver, bodySliver],
+          ),
+        ),
       ],
     );
   }

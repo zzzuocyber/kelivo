@@ -79,7 +79,7 @@ class _SectionHeader extends StatelessWidget {
         pressedBlendStrength: desktop ? 0 : null,
         haptics: false,
         borderRadius: BorderRadius.circular(desktop ? 8 : 10),
-        padding: EdgeInsets.symmetric(horizontal: desktop ? 8 : 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
             Expanded(
@@ -107,26 +107,27 @@ class _SectionHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: desktop ? 12 : 12.5,
+                        fontSize: desktop ? 12 : 13.5,
                         color: cs.onSurface,
                         fontWeight: AppFontWeights.semibold,
                       ),
                     ),
                   ),
                   const SizedBox(width: 7),
-                  if (desktop)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      height: 17,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: context._fill,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: count,
-                    )
-                  else
-                    count,
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: desktop ? 5 : 6),
+                    height: desktop ? 17 : 18,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: desktop
+                          ? context._fill
+                          : cs.onSurface.withValues(
+                              alpha: context._dark ? .10 : .07,
+                            ),
+                      borderRadius: BorderRadius.circular(desktop ? 5 : 9),
+                    ),
+                    child: count,
+                  ),
                   const SizedBox(width: 7),
                 ],
               ),
@@ -374,7 +375,9 @@ class _PickerModelTileState extends State<_PickerModelTile> {
     final layout = desktop ? _PickerRowLayout.desktop : _PickerRowLayout.mobile;
     final twoLine = !desktop && widget.twoLine;
     final selectedFill = cs.primary.withValues(
-      alpha: context._dark ? .16 : .11,
+      alpha: desktop
+          ? (context._dark ? .16 : .11)
+          : (context._dark ? .22 : .14),
     );
     final canPick = !widget.sorting;
     final Widget nameAndCaps;
