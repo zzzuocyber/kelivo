@@ -130,6 +130,7 @@ class InnerVoiceService {
         input: promptParts.input,
         reply: promptParts.reply,
       );
+      final dispatchedAt = DateTime.now();
       final stream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
           UsagePurpose.other,
@@ -191,6 +192,7 @@ class InnerVoiceService {
         currency: settings.usageCurrency,
         reported: reported,
         estimated: reportedEstimated,
+        dispatchedAt: dispatchedAt,
       );
       return text;
     } catch (error) {
@@ -215,6 +217,7 @@ class InnerVoiceService {
     required UsageCurrency currency,
     TokenUsage? reported,
     required bool estimated,
+    DateTime? dispatchedAt,
   }) {
     final usage = (reported ?? const TokenUsage()).withInferredSplit();
     final price = resolveUsagePrice(
@@ -224,6 +227,7 @@ class InnerVoiceService {
       topUpRate: provider.topUpRate,
       topUpCurrency: provider.topUpCurrency,
       currency: currency,
+      at: dispatchedAt,
     );
     final micros = price?.micros(usage);
     InnerVoiceUsageLog.add(

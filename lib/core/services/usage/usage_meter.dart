@@ -28,8 +28,9 @@ final class UsageMeter {
   final String providerId;
   final String modelId;
 
-  /// Resolved once, when the first request is written.
-  final UsagePrice? Function() price;
+  /// Resolved for each request at the moment it was dispatched, so a peak or
+  /// off-peak price never depends on when the reply happened to finish.
+  final UsagePrice? Function(DateTime at) price;
 
   /// The prompt's size when the provider reports none.
   final int Function() estimateInput;
@@ -44,8 +45,6 @@ final class UsageMeter {
   bool _roundEnded = false;
   bool _finished = false;
   int _written = 0;
-  UsagePrice? _price;
-  bool _priceResolved = false;
 
   /// What earlier requests produced and their tools returned. Every later
   /// request sends it back as input.
@@ -59,6 +58,7 @@ final class UsageMeter {
     final at = _clock.elapsedMicroseconds;
     final round = _roundEnded ? (_next ??= _Round(at)) : _round;
     round.dispatched = true;
+    round.dispatchedAt = _now();
     if (round.firstAt == null) round.startAt = at;
   }
 
@@ -175,12 +175,13 @@ final class UsageMeter {
         estimated = true;
       }
     }
-    if (!_priceResolved) {
-      _priceResolved = true;
-      _price = price();
-    }
+    // Price each request by when it was sent, not when its reply landed:
+    // a request sent at 08:29 and finished at 08:31 still counts as off-peak.
+    final resolvedPrice = price(round.dispatchedAt ?? round.endedAt ?? _now());
     // Some flat-rate relays return a successful response with zero counters.
-    if (input == 0 && output == 0 && _price?.perRequestMicros == null) return;
+    if (input == 0 && output == 0 && resolvedPrice?.perRequestMicros == null) {
+      return;
+    }
 
     final usage = TokenUsage(
       promptTokens: input,
@@ -209,8 +210,8 @@ final class UsageMeter {
         status: status,
         durationMs: (end - round.startAt) ~/ 1000,
         ttftMs: first == null ? null : (first - round.startAt) ~/ 1000,
-        costMicros: _price?.micros(usage).round(),
-        currency: _price?.currency,
+        costMicros: resolvedPrice?.micros(usage).round(),
+        currency: resolvedPrice?.currency,
       ),
     );
   }
@@ -223,6 +224,7 @@ class _Round {
   int? firstAt;
   int? lastAt;
   bool dispatched = false;
+  DateTime? dispatchedAt;
   DateTime? endedAt;
   final TokenTextSize output = TokenTextSize();
 }

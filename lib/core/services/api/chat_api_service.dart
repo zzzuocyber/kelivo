@@ -647,13 +647,14 @@ class ChatApiService {
       attribution: attribution ?? const UsageAttribution(UsagePurpose.other),
       providerId: config.id,
       modelId: modelId,
-      price: () => resolveUsagePrice(
+      price: (at) => resolveUsagePrice(
         ModelSpecResolver.instance.spec(config, modelId).pricing,
         claude: config.kind == ProviderKind.claude,
         priceRate: config.priceRate,
         topUpRate: config.topUpRate,
         topUpCurrency: config.topUpCurrency,
         currency: UsageRecorder.instance.currency,
+        at: at,
       ),
       estimateInput: () {
         var tokens = images * estimateImageTokens(config.kind);

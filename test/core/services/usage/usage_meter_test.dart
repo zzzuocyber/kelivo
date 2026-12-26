@@ -18,7 +18,7 @@ void main() {
     attribution: UsageAttribution(purpose, conversationId: 'c1'),
     providerId: 'p',
     modelId: 'm',
-    price: () => price,
+    price: (_) => price,
     estimateInput: () => input,
     emit: events.add,
     now: now,
@@ -359,5 +359,41 @@ void main() {
       UsagePurpose.title,
       UsagePurpose.title,
     ]);
+  });
+
+  test('peak pricing uses the dispatch moment, not the reply moment', () {
+    final calledAt = <DateTime>[];
+    final m = UsageMeter(
+      attribution: const UsageAttribution(
+        UsagePurpose.chat,
+        conversationId: 'c1',
+      ),
+      providerId: 'p',
+      modelId: 'm',
+      price: (at) {
+        calledAt.add(at);
+        return UsagePrice(
+          input: at.hour == 8 && at.minute == 29 ? 1 : 4,
+          output: 2,
+          cacheRead: 1,
+          cacheWrite: 1,
+          currency: 'CNY',
+        );
+      },
+      estimateInput: () => 0,
+      emit: events.add,
+      now: () => DateTime(2026, 12, 26, 8, 29),
+    );
+    m.dispatched();
+    m.add(const TextDelta(id: 't', text: 'ok'));
+    m.add(
+      const Usage(
+        TokenUsage(promptTokens: 1000, completionTokens: 1000),
+        startsRequest: true,
+      ),
+    );
+    m.finish(UsageStatus.ok);
+    expect(calledAt.single, DateTime(2026, 12, 26, 8, 29));
+    expect(events.single.costMicros, 1000 * 1 + 1000 * 2);
   });
 }
