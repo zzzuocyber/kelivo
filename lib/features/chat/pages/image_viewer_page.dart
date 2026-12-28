@@ -26,6 +26,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../utils/safe_resize_image.dart';
 import '../../../utils/clipboard_images.dart';
+import '../../../shared/widgets/immersive_mode.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
@@ -355,9 +356,6 @@ class _ImageViewerPageState extends State<ImageViewerPage>
   @override
   void dispose() {
     _zoomBadgeTimer?.cancel();
-    if (!_isDesktop) {
-      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-    }
     _controller.dispose();
     for (final c in _zoomCtrls) {
       c.removeListener(_handleZoomChanged);
@@ -431,19 +429,6 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       return;
     }
     setState(() => _chromeVisible = !_chromeVisible);
-    _syncSystemChrome();
-  }
-
-  void _syncSystemChrome() {
-    if (!_isDesktop) {
-      unawaited(
-        SystemChrome.setEnabledSystemUIMode(
-          _chromeVisible
-              ? SystemUiMode.edgeToEdge
-              : SystemUiMode.immersiveSticky,
-        ),
-      );
-    }
   }
 
   bool _isZoomed(TransformationController ctrl) =>
@@ -459,7 +444,6 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (zoomed && !widget.dismissOnTap) _chromeVisible = false;
       _zoomBadgeVisible = _isDesktop;
     });
-    _syncSystemChrome();
     _zoomBadgeTimer?.cancel();
     _zoomBadgeTimer = Timer(const Duration(milliseconds: 900), () {
       if (mounted) setState(() => _zoomBadgeVisible = false);
@@ -1348,7 +1332,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         media.padding.top + (_isDesktop && Platform.isMacOS ? 22 : 0);
     final chromeOpacity = _chromeVisible ? 1.0 : 0.0;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final viewer = AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
@@ -1425,6 +1409,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         ),
       ),
     );
+    return _isDesktop
+        ? viewer
+        : ImmersiveMode(enabled: !_chromeVisible, child: viewer);
   }
 
   double get _dragOpacity => 1 - math.min(_dragOffset.value / 300, .7);

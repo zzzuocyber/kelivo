@@ -6279,10 +6279,9 @@ class _TimelineStepShell extends StatelessWidget {
     final headerContent = Row(
       children: [
         const SizedBox(
-          width: _timelineIconColumnWidth,
+          width: timelineStepContentInset,
           height: _timelineIconSize + _timelineStepPaddingV * 2,
         ),
-        const SizedBox(width: _timelineGap),
         Expanded(
           child: Padding(padding: inset, child: label),
         ),

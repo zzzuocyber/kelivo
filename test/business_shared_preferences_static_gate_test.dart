@@ -10,9 +10,16 @@ void main() {
         'lib/core/database/business_migration_engine.dart',
         'lib/core/providers/hotkey_provider.dart',
         'lib/core/providers/settings_provider.dart',
+        'lib/core/services/auth/codex_client_version.dart',
+        'lib/core/services/path_picker_store.dart', // Fork-local path picker state.
+        // ChatService imports SharedPreferences for the archive retention part.
+        'lib/core/services/chat/chat_archive.dart',
+        'lib/core/services/chat/chat_service.dart',
         'lib/core/services/model_catalog/model_catalog_service.dart',
+        'lib/core/services/model_spec/model_list_metadata_cache.dart',
         'lib/core/services/model_spec/ollama_model_service.dart',
         'lib/desktop/desktop_startup_service.dart',
+        'lib/desktop/desktop_window_controller.dart', // Windows pin button.
         'lib/desktop/window_size_manager.dart',
         'lib/features/migration/hive_to_sqlite_migration_service.dart',
         'lib/main.dart',
