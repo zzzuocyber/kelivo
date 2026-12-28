@@ -279,6 +279,7 @@ class _ModelSelectionBar extends StatelessWidget {
 
 class _PickerToolbar extends StatelessWidget {
   const _PickerToolbar({
+    required this.hasKeyGroups,
     required this.desktop,
     required this.search,
     required this.focus,
@@ -294,7 +295,7 @@ class _PickerToolbar extends StatelessWidget {
     this.onInherit,
     this.inheritTooltip,
   });
-  final bool desktop, grouped, allFolded;
+  final bool desktop, grouped, allFolded, hasKeyGroups;
   final TextEditingController search;
   final FocusNode focus;
   final _ModelFilter filter;
@@ -356,7 +357,9 @@ class _PickerToolbar extends StatelessWidget {
                             focusNode: focus,
                             autofocus: desktop,
                             singleLinePlaceholder: true,
-                            placeholder: desktop
+                            placeholder: hasKeyGroups
+                                ? l10n.keyGroupSearch
+                                : desktop
                                 ? l10n.modelSelectSheetDesktopSearchHint
                                 : l10n.modelSelectSheetSearchHint,
                             style: TextStyle(fontSize: desktop ? 13 : 14),

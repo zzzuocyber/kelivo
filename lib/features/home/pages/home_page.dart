@@ -1308,7 +1308,7 @@ class _HomePageState extends State<HomePage>
     try {
       await _chatReady;
       await WidgetsBinding.instance.endOfFrame;
-      if (!current()) return;
+      if (!mounted || serial != _chatNavigationSerial) return;
       switch (action) {
         case PrefillChatImage(:final path):
           if (await _controller.prefillCreationImage(path)) return;
@@ -1317,6 +1317,13 @@ class _HomePageState extends State<HomePage>
           :final messageId,
           :final selectVersion,
         ):
+          if (context.read<ChatService>().isArchived(conversationId)) {
+            showAppSnackBar(
+              context,
+              message: AppLocalizations.of(context)!.chatArchiveOpenHint,
+            );
+            return;
+          }
           if (await _controller.openMessageSource(
             selectVersion: selectVersion,
             conversationId: conversationId,
@@ -2023,6 +2030,22 @@ class _HomePageState extends State<HomePage>
       },
       onRegenerateMessage: (message) =>
           _controller.regenerateAtMessage(message),
+      onSwitchModelAndRetry: (message) async {
+        if (_controller.isCurrentConversationLoading ||
+            _controller.currentConversation?.id != message.conversationId) {
+          return;
+        }
+        await showModelSelectSheet(
+          context,
+          controller: _controller,
+          onSelected: () async {
+            if (!_controller.isCurrentConversationLoading &&
+                _controller.messages.any((m) => m.id == message.id)) {
+              await _controller.regenerateAtMessage(message);
+            }
+          },
+        );
+      },
       onRetryWithoutImages: (message) =>
           _controller.regenerateAtMessage(message, omitImages: true),
       onClearContextAt: (message) =>
