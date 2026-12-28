@@ -387,13 +387,13 @@ class ProviderBalanceEntry extends ValueNotifier<ProviderBalanceSnapshot> {
 
   Future<void> refresh() async {
     try {
-      await query();
+      await queryUsage();
     } catch (_) {
       // The entry publishes the failure alongside the previous reading.
     }
   }
 
-  Future<ProviderUsageSnapshot> query() {
+  Future<ProviderUsageSnapshot> queryUsage() {
     final current = _inFlight;
     if (current != null) return current;
     _timer?.cancel();
@@ -408,6 +408,10 @@ class ProviderBalanceEntry extends ValueNotifier<ProviderBalanceSnapshot> {
     value = (usage: value.usage, error: value.error, loading: true);
     return request;
   }
+
+  /// Legacy text-returning query kept for the desktop pane, which still shows
+  /// the balance through `providerDetailPageBalanceResult`.
+  Future<String> query() async => (await queryUsage()).balance?.display ?? '';
 
   Future<ProviderUsageSnapshot> _runQuery(
     ProviderConfig config,

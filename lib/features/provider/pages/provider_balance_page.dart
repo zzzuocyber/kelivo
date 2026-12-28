@@ -485,7 +485,7 @@ class _ProviderBalanceFormState extends State<ProviderBalanceForm> {
       if (!pageContext.mounted) return;
       final value = await settings.balanceRefresh
           .forProvider(widget.providerKey)
-          .query();
+          .queryUsage();
       if (!pageContext.mounted) return;
       final l10n = AppLocalizations.of(pageContext)!;
       showAppSnackBar(

@@ -352,8 +352,8 @@ void main() {
       );
       try {
         final entry = refresh.forProvider(_provider);
-        final previous = entry.query();
-        expect(entry.query(), same(previous));
+        final previous = entry.queryUsage();
+        expect(entry.queryUsage(), same(previous));
         final cancelled = expectLater(
           previous,
           throwsA(isA<ProviderBalanceException>()),
@@ -364,7 +364,7 @@ void main() {
             settings.getProviderConfig(_provider).copyWith(apiKey: 'new-key'),
           ),
         );
-        final current = entry.query();
+        final current = entry.queryUsage();
         newResponse.complete(_result('new balance'));
         expect((await current).balance?.display, 'new balance');
         oldResponse.complete(_result('old balance'));

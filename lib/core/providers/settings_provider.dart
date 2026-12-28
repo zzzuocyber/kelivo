@@ -9246,6 +9246,9 @@ class ProviderConfig {
     ({ProviderKind kind, String baseUrl})? modelListOrigin,
     KeyManagementConfig? keyManagement,
     bool? aihubmixAppCodeEnabled,
+    // Legacy flag still passed by the desktop provider pane; mapped onto
+    // `balanceDisabled` / `balanceMode` below.
+    bool? balanceEnabled,
     BalanceMode? balanceMode,
     bool? balanceDisabled,
     String? balanceApiPath,
@@ -9318,12 +9321,21 @@ class ProviderConfig {
     keyManagement: keyManagement ?? this.keyManagement,
     aihubmixAppCodeEnabled:
         aihubmixAppCodeEnabled ?? this.aihubmixAppCodeEnabled,
-    balanceDisabled: balanceDisabled ?? this.balanceDisabled,
+    balanceDisabled: balanceEnabled != null
+        ? !balanceEnabled
+        : (balanceDisabled ?? this.balanceDisabled),
     balanceMode:
         balanceMode ??
-        (this.balanceMode.relay && baseUrl != null && baseUrl != this.baseUrl
-            ? BalanceMode.automatic
-            : this.balanceMode),
+        (balanceEnabled == true &&
+                this.balanceMode == BalanceMode.automatic &&
+                !isOAuth &&
+                quotaVendor == null
+            ? BalanceMode.custom
+            : (this.balanceMode.relay &&
+                      baseUrl != null &&
+                      baseUrl != this.baseUrl
+                  ? BalanceMode.automatic
+                  : this.balanceMode)),
     balanceApiPath: balanceApiPath ?? this.balanceApiPath,
     balanceResultPath: balanceResultPath ?? this.balanceResultPath,
     balanceMethod: balanceMethod ?? this.balanceMethod,
