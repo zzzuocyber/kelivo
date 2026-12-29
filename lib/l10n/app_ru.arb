@@ -6261,5 +6261,9 @@
   "keyGroupSplitTitle": "Разделить эти ключи на группы ({count})?",
   "keyGroupSplitHint": "Ключи в группе «{group}» возвращают разные списки моделей. При чередовании это может вызывать сбои. Существующие модели будут отнесены к первой подходящей группе.",
   "keyGroupSplit": "Разделить ключи",
-  "keyGroupKeep": "Оставить вместе"
+  "keyGroupKeep": "Оставить вместе",
+  "storageSpaceGroupByTopic": "Темы",
+  "storageSpaceGridView": "Сетка",
+  "storageSpaceTopicUnlinked": "Без темы",
+  "storageSpaceTopicImageCount": "Фото: {count}"
 }

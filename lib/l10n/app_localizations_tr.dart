@@ -18755,6 +18755,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get storageAttachmentShowUsage => 'Kullanım ayrıntıları';
 
   @override
+  String get storageSpaceGroupByTopic => 'Konular';
+
+  @override
+  String get storageSpaceGridView => 'Izgara';
+
+  @override
+  String get storageSpaceTopicUnlinked => 'Konu yok';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return '$count görsel';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

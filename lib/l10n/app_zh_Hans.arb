@@ -7948,5 +7948,9 @@
     }
   },
   "keyGroupSplit": "分开",
-  "keyGroupKeep": "先不分"
+  "keyGroupKeep": "先不分",
+  "storageSpaceGroupByTopic": "话题",
+  "storageSpaceGridView": "平铺",
+  "storageSpaceTopicUnlinked": "未关联话题",
+  "storageSpaceTopicImageCount": "共 {count} 张"
 }

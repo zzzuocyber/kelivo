@@ -6261,5 +6261,9 @@
   "keyGroupSplitTitle": "이 키를 {count}개 그룹으로 나눌까요?",
   "keyGroupSplitHint": "{group}의 키가 서로 다른 모델 목록을 반환했습니다. 함께 순환하면 오류가 발생할 수 있습니다. 기존 모델은 첫 번째로 일치하는 그룹으로 이동합니다.",
   "keyGroupSplit": "키 나누기",
-  "keyGroupKeep": "함께 유지"
+  "keyGroupKeep": "함께 유지",
+  "storageSpaceGroupByTopic": "주제",
+  "storageSpaceGridView": "격자",
+  "storageSpaceTopicUnlinked": "연결된 주제 없음",
+  "storageSpaceTopicImageCount": "사진 {count}개"
 }

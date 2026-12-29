@@ -32275,6 +32275,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Usage details'**
   String get storageAttachmentShowUsage;
+  String get storageSpaceGroupByTopic;
+  String get storageSpaceGridView;
+  String get storageSpaceTopicUnlinked;
+  String storageSpaceTopicImageCount(int count);
 
   /// Confirmation before deleting selected images from this device. count is the number eligible for removal and chats is the number of distinct affected conversations, including forks. Chat text is retained. Keep count and chats numeric in each plural form, including one for values like 21 in Russian.
   ///

@@ -17652,6 +17652,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageAttachmentShowUsage => '使用情况';
 
   @override
+  String get storageSpaceGroupByTopic => '话题';
+
+  @override
+  String get storageSpaceGridView => '平铺';
+
+  @override
+  String get storageSpaceTopicUnlinked => '未关联话题';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return '共 $count 张';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       chats,
@@ -38360,6 +38374,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get storageAttachmentShowUsage => '使用情况';
+
+  @override
+  String get storageSpaceGroupByTopic => '话题';
+
+  @override
+  String get storageSpaceGridView => '平铺';
+
+  @override
+  String get storageSpaceTopicUnlinked => '未关联话题';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return '共 $count 张';
+  }
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {
@@ -59111,6 +59139,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageAttachmentShowUsage => '使用情況';
+
+  @override
+  String get storageSpaceGroupByTopic => '話題';
+
+  @override
+  String get storageSpaceGridView => '平鋪';
+
+  @override
+  String get storageSpaceTopicUnlinked => '未關聯話題';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return '共 $count 張';
+  }
 
   @override
   String storageImagesConfirmRemoval(int count, int chats) {

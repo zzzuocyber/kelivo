@@ -28663,5 +28663,26 @@
   "keyGroupKeep": "Keep together",
   "@keyGroupKeep": {
     "description": "Decline suggested API key grouping until the keys change."
+  },
+  "storageSpaceGroupByTopic": "Topics",
+  "storageSpaceGridView": "Grid",
+  "storageSpaceTopicUnlinked": "No topic",
+  "storageSpaceTopicImageCount": "Photos: {count}",
+  "@storageSpaceGroupByTopic": {
+    "description": "Toggle in Storage Space chat images to show topics instead of a flat grid."
+  },
+  "@storageSpaceGridView": {
+    "description": "Toggle in Storage Space chat images to return to the flat image grid."
+  },
+  "@storageSpaceTopicUnlinked": {
+    "description": "Topic row that collects chat images no conversation claims."
+  },
+  "@storageSpaceTopicImageCount": {
+    "description": "Photo count shown on a topic row and in the topic detail header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

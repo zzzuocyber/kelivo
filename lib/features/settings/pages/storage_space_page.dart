@@ -2593,6 +2593,19 @@ class _UploadManagerState extends State<_UploadManager> {
   final _selected = <String, StorageFileEntry>{};
   bool _showUsage = false;
   bool _imageTypesReady = false;
+  bool _groupByTopic = true;
+  bool _usageSnapshotReady = false;
+  String? _activeTopicId;
+  static const String _unlinkedTopicKey = '\u0000unlinked';
+  bool get _topicMode =>
+      widget.images &&
+      _groupByTopic &&
+      _imageFilter == _StorageImageFilter.chat;
+  bool get _topicPending =>
+      _topicMode &&
+      _entries.isNotEmpty &&
+      !_usageSnapshotReady &&
+      _loadFailure == null;
   bool get _filterPending =>
       widget.images &&
       _imageFilter != _StorageImageFilter.all &&
@@ -2678,8 +2691,13 @@ class _UploadManagerState extends State<_UploadManager> {
     _showFiles(files);
   }
 
-  void _showFiles(StorageUploadFiles files, {bool imageTypesReady = false}) {
+  void _showFiles(
+    StorageUploadFiles files, {
+    bool imageTypesReady = false,
+    bool usageSnapshot = false,
+  }) {
     _imageTypesReady = imageTypesReady;
+    _usageSnapshotReady = usageSnapshot;
     _entries = widget.images ? files.images : files.files;
     _visibleEntries = _buildVisibleEntries();
     if (_selected.isNotEmpty) {
@@ -2747,7 +2765,7 @@ class _UploadManagerState extends State<_UploadManager> {
         setState(() => _showDirectory(files));
       }
       if (_entries.isEmpty) return;
-      final checkingUsage = _showUsage;
+      final checkingUsage = _showUsage || _topicMode;
       if (!checkingUsage && _imageFilter == _StorageImageFilter.all) return;
       readingTypes = !checkingUsage;
       final checked = checkingUsage
@@ -2759,6 +2777,7 @@ class _UploadManagerState extends State<_UploadManager> {
           _showFiles(
             checked,
             imageTypesReady: !identical(checked, session.directory),
+            usageSnapshot: checkingUsage,
           );
           if (_selected.isNotEmpty && !_filterPending) {
             final selectable = _visibleEntries
@@ -2849,14 +2868,114 @@ class _UploadManagerState extends State<_UploadManager> {
 
   void _setImageFilter(_StorageImageFilter filter) {
     if (_deleting || _imageFilter == filter) return;
+    final leavingTopicMode = _topicMode;
+    final resetDirectory = leavingTopicMode && !_showUsage;
     setState(() {
       if (_loadFailure?.imageTypes == true) _loadFailure = null;
       _imageFilter = filter;
-      _visibleEntries = _buildVisibleEntries();
+      _groupByTopic = true;
+      _activeTopicId = null;
+      if (resetDirectory) {
+        _load(clearSelection: true);
+      } else {
+        _visibleEntries = _buildVisibleEntries();
+      }
       _selected.clear();
     });
+    if (resetDirectory) return;
     if (!_showUsage && filter != _StorageImageFilter.all) {
       unawaited(_checkUsage(_request, refreshDirectory: false));
+    }
+  }
+
+  List<StorageFileEntry> get _scopeEntries {
+    if (!_topicMode || _activeTopicId == null) return _visibleEntries;
+    final id = _activeTopicId!;
+    if (id == _unlinkedTopicKey) {
+      return _visibleEntries
+          .where((entry) => entry.conversations.isEmpty)
+          .toList();
+    }
+    return _visibleEntries
+        .where((entry) => entry.conversations.containsKey(id))
+        .toList();
+  }
+
+  List<_TopicGroup> _buildTopicGroups(AppLocalizations l10n) {
+    final groups = <String, _TopicGroup>{};
+    final order = <String>[];
+    final unlinked = <StorageFileEntry>[];
+    for (final entry in _visibleEntries) {
+      if (entry.conversations.isEmpty) {
+        unlinked.add(entry);
+        continue;
+      }
+      for (final conversation in entry.conversations.entries) {
+        final title = conversation.value.trim();
+        final group = groups[conversation.key];
+        if (group == null) {
+          groups[conversation.key] = _TopicGroup(
+            id: conversation.key,
+            title: title.isEmpty ? l10n.statsPageUnknownTopic : title,
+            entries: [entry],
+          );
+          order.add(conversation.key);
+        } else {
+          group.entries.add(entry);
+        }
+      }
+    }
+    final result = <_TopicGroup>[for (final id in order) groups[id]!];
+    if (unlinked.isNotEmpty) {
+      result.add(
+        _TopicGroup(
+          id: _unlinkedTopicKey,
+          title: l10n.storageSpaceTopicUnlinked,
+          entries: unlinked,
+        ),
+      );
+    }
+    return result;
+  }
+
+  void _openTopic(String id) {
+    setState(() {
+      _activeTopicId = id;
+      _selected.clear();
+    });
+  }
+
+  void _closeTopic() {
+    setState(() {
+      _activeTopicId = null;
+      _selected.clear();
+    });
+  }
+
+  void _toggleTopicView() {
+    if (_deleting ||
+        !widget.images ||
+        _imageFilter != _StorageImageFilter.chat) {
+      return;
+    }
+    if (_groupByTopic) {
+      setState(() {
+        _groupByTopic = false;
+        _activeTopicId = null;
+        _selected.clear();
+        if (!_showUsage) {
+          _load(clearSelection: true);
+        }
+      });
+    } else {
+      setState(() {
+        _groupByTopic = true;
+        _activeTopicId = null;
+        _selected.clear();
+      });
+      if (!_usageSnapshotReady) {
+        unawaited(_checkUsage(_request, refreshDirectory: false));
+      }
     }
   }
 
@@ -2984,7 +3103,7 @@ class _UploadManagerState extends State<_UploadManager> {
     final selected = chatImage != null
         ? [chatImage]
         : unusedOnly
-        ? _visibleEntries.where((entry) => entry.canDelete).toList()
+        ? _scopeEntries.where((entry) => entry.canDelete).toList()
         : _selected.values.toList();
     if (selected.isEmpty) return;
     final count = selected.length;
@@ -3023,6 +3142,9 @@ class _UploadManagerState extends State<_UploadManager> {
         setState(() {
           _entries = _entries.where((e) => !removed.contains(e.path)).toList();
           _visibleEntries = _buildVisibleEntries();
+          if (_activeTopicId != null && _scopeEntries.isEmpty) {
+            _activeTopicId = null;
+          }
         });
       }
       if (!mounted) return;
@@ -3108,7 +3230,22 @@ class _UploadManagerState extends State<_UploadManager> {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
-    final entries = _visibleEntries;
+    final topicMode = _topicMode;
+    final topicGroups = topicMode
+        ? _buildTopicGroups(l10n)
+        : const <_TopicGroup>[];
+    _TopicGroup? activeTopic;
+    if (topicMode && _activeTopicId != null) {
+      for (final group in topicGroups) {
+        if (group.id == _activeTopicId) {
+          activeTopic = group;
+          break;
+        }
+      }
+    }
+    final viewingTopic = activeTopic != null;
+    final topicTitle = activeTopic?.title ?? '';
+    final entries = activeTopic?.entries ?? _visibleEntries;
     final actions = Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -3147,6 +3284,21 @@ class _UploadManagerState extends State<_UploadManager> {
                 ? _clearSelection
                 : () => _selectAll(entries),
           ),
+          if (widget.images && _imageFilter == _StorageImageFilter.chat)
+            Semantics(
+              button: true,
+              selected: _groupByTopic,
+              enabled: !_deleting,
+              child: IosTileButton(
+                label: _groupByTopic
+                    ? l10n.storageSpaceGroupByTopic
+                    : l10n.storageSpaceGridView,
+                icon: _groupByTopic ? Lucide.MessageSquare : Lucide.Image,
+                backgroundColor: _groupByTopic ? cs.primary : null,
+                enabled: !_deleting,
+                onTap: _toggleTopicView,
+              ),
+            ),
           if (!widget.images)
             IosTileButton(
               label: l10n.homePageDelete,
@@ -3161,91 +3313,134 @@ class _UploadManagerState extends State<_UploadManager> {
 
     final content = CustomScrollView(
       slivers: [
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: AppFontWeights.emphasis,
-                ),
+        if (viewingTopic)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  IosIconButton(
+                    icon: Lucide.ArrowLeft,
+                    size: 20,
+                    minSize: 40,
+                    onTap: _closeTopic,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          topicTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: AppFontWeights.emphasis,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.storageSpaceTopicImageCount(entries.length),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: cs.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                widget.fmtBytes(
-                  entries.fold<int>(0, (sum, entry) => sum + entry.bytes),
-                ),
-                key: const ValueKey('storage-visible-bytes'),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: cs.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (_loadFailure case final failure?) ...[
+            ),
+          )
+        else
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  _entries.isEmpty || failure.imageTypes
-                      ? l10n.storageSpaceLoadFailed
-                      : l10n.storageAttachmentCheckFailed,
+                  widget.title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFontWeights.emphasis,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  failure.summary,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                IosTileButton(
-                  icon: Lucide.Copy,
-                  label: l10n.storageSpaceCopyErrorDetails,
-                  onTap: () => _copyLoadFailure(failure.details),
-                ),
-              ] else if (_entries.isNotEmpty && (_showUsage || _deleting))
-                Text(
-                  _deleting && !_showUsage
-                      ? l10n.storageAttachmentDeleting
-                      : _deleting || !_usageReady
-                      ? l10n.storageAttachmentChecking
-                      : widget.images
-                      ? '标着「使用中」的图片也能勾选、也能删除；删掉后聊天里会显示图片破损。'
-                      : l10n.storageAttachmentFilesCleanupHint,
+                  widget.fmtBytes(
+                    entries.fold<int>(0, (sum, entry) => sum + entry.bytes),
+                  ),
+                  key: const ValueKey('storage-visible-bytes'),
                   style: TextStyle(
                     fontSize: 12.5,
                     color: cs.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
-              const SizedBox(height: 12),
-              if (widget.images) ...[
-                _StorageImageOrganizer(
-                  imageFilter: _imageFilter,
-                  sort: _sort,
-                  onImageChanged: _deleting ? null : _setImageFilter,
-                  onSortChanged: _setSort,
-                ),
+                const SizedBox(height: 8),
+                if (_loadFailure case final failure?) ...[
+                  Text(
+                    _entries.isEmpty || failure.imageTypes
+                        ? l10n.storageSpaceLoadFailed
+                        : l10n.storageAttachmentCheckFailed,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    failure.summary,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  IosTileButton(
+                    icon: Lucide.Copy,
+                    label: l10n.storageSpaceCopyErrorDetails,
+                    onTap: () => _copyLoadFailure(failure.details),
+                  ),
+                ] else if (_entries.isNotEmpty && (_showUsage || _deleting))
+                  Text(
+                    _deleting && !_showUsage
+                        ? l10n.storageAttachmentDeleting
+                        : _deleting || !_usageReady
+                        ? l10n.storageAttachmentChecking
+                        : widget.images
+                        ? '标着「使用中」的图片也能勾选、也能删除；删掉后聊天里会显示图片破损。'
+                        : l10n.storageAttachmentFilesCleanupHint,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: cs.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (widget.images) ...[
+                  _StorageImageOrganizer(
+                    imageFilter: _imageFilter,
+                    sort: _sort,
+                    onImageChanged: _deleting ? null : _setImageFilter,
+                    onSortChanged: _setSort,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                actions,
                 const SizedBox(height: 12),
               ],
-              actions,
-              const SizedBox(height: 12),
-            ],
+            ),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              _selectMode && !widget.images
-                  ? l10n.storageSpaceSelectedCount(_selected.length)
-                  : l10n.storageSpaceUploadsCount(entries.length),
-              style: TextStyle(
-                fontSize: 12.5,
-                color: cs.onSurface.withValues(alpha: 0.65),
+        if (!viewingTopic)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                _selectMode && !widget.images
+                    ? l10n.storageSpaceSelectedCount(_selected.length)
+                    : l10n.storageSpaceUploadsCount(entries.length),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: cs.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ),
           ),
-        ),
         if (entries.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -3261,6 +3456,33 @@ class _UploadManagerState extends State<_UploadManager> {
                         color: cs.onSurface.withValues(alpha: 0.7),
                       ),
                     ),
+            ),
+          )
+        else if (topicMode && !viewingTopic && _topicPending)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else if (topicMode && !viewingTopic)
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final group = topicGroups[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _TopicRow(
+                    title: group.title,
+                    count: group.entries.length,
+                    onTap: () => _openTopic(group.id),
+                  ),
+                );
+              }, childCount: topicGroups.length),
             ),
           )
         else if (widget.images)
@@ -3281,6 +3503,7 @@ class _UploadManagerState extends State<_UploadManager> {
                   entry: e,
                   selected: selected,
                   selectable: _canSelect(e),
+                  showUsageStatus: _showUsage,
                   onShowDetails: e.conversations.isNotEmpty && !_deleting
                       ? () => _deleteSelected(chatImage: e)
                       : null,
@@ -3529,6 +3752,7 @@ class _ImageTile extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     this.onShowDetails,
+    this.showUsageStatus = true,
   });
 
   static const _maxTileEdge = 1024;
@@ -3541,6 +3765,7 @@ class _ImageTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback? onShowDetails;
+  final bool showUsageStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -3596,7 +3821,8 @@ class _ImageTile extends StatelessWidget {
                     );
                   },
                 ),
-                if (entry.isInUse != null || entry.conversations.isNotEmpty)
+                if (showUsageStatus &&
+                    (entry.isInUse != null || entry.conversations.isNotEmpty))
                   Positioned(
                     left: 0,
                     right: 0,
@@ -3739,6 +3965,85 @@ class _StorageInUseLabel extends StatelessWidget {
         child: Text(
           AppLocalizations.of(context)!.storageSpaceImageInUse,
           style: TextStyle(fontSize: 11, color: cs.onSurface),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopicGroup {
+  _TopicGroup({required this.id, required this.title, required this.entries});
+
+  final String id;
+  final String title;
+  final List<StorageFileEntry> entries;
+}
+
+class _TopicRow extends StatelessWidget {
+  const _TopicRow({
+    required this.title,
+    required this.count,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final border = cs.onSurface.withValues(alpha: 0.08);
+    final l10n = AppLocalizations.of(context)!;
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IosCardPress(
+        onTap: onTap,
+        haptics: false,
+        pressedScale: 1.0,
+        borderRadius: BorderRadius.circular(12),
+        baseColor: cs.onSurface.withValues(alpha: 0.03),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            Icon(
+              Lucide.MessageSquare,
+              size: 18,
+              color: cs.onSurface.withValues(alpha: 0.72),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: AppFontWeights.semibold,
+                  color: cs.onSurface.withValues(alpha: 0.88),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              l10n.storageSpaceTopicImageCount(count),
+              style: TextStyle(
+                fontSize: 12,
+                color: cs.onSurface.withValues(alpha: 0.65),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Lucide.ChevronRight,
+              size: 16,
+              color: cs.onSurface.withValues(alpha: 0.55),
+            ),
+          ],
         ),
       ),
     );

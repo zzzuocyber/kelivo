@@ -18082,6 +18082,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get storageAttachmentShowUsage => '사용 현황';
 
   @override
+  String get storageSpaceGroupByTopic => '주제';
+
+  @override
+  String get storageSpaceGridView => '격자';
+
+  @override
+  String get storageSpaceTopicUnlinked => '연결된 주제 없음';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return '사진 $count개';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

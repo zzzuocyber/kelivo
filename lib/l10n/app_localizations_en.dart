@@ -18642,6 +18642,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageAttachmentShowUsage => 'Usage details';
 
   @override
+  String get storageSpaceGroupByTopic => 'Topics';
+
+  @override
+  String get storageSpaceGridView => 'Grid';
+
+  @override
+  String get storageSpaceTopicUnlinked => 'No topic';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return 'Photos: $count';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

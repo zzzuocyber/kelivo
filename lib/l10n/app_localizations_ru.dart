@@ -18962,6 +18962,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get storageAttachmentShowUsage => 'Сведения об использовании';
 
   @override
+  String get storageSpaceGroupByTopic => 'Темы';
+
+  @override
+  String get storageSpaceGridView => 'Сетка';
+
+  @override
+  String get storageSpaceTopicUnlinked => 'Без темы';
+
+  @override
+  String storageSpaceTopicImageCount(int count) {
+    return 'Фото: $count';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

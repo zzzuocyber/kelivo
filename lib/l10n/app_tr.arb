@@ -6261,5 +6261,9 @@
   "keyGroupSplitTitle": "Bu anahtarlar {count} gruba ayrılsın mı?",
   "keyGroupSplitHint": "{group} grubundaki anahtarlar farklı model listeleri döndürdü. Bunları birlikte sırayla kullanmak hatalara yol açabilir. Mevcut modeller ilk eşleşen gruba taşınır.",
   "keyGroupSplit": "Anahtarları ayır",
-  "keyGroupKeep": "Birlikte tut"
+  "keyGroupKeep": "Birlikte tut",
+  "storageSpaceGroupByTopic": "Konular",
+  "storageSpaceGridView": "Izgara",
+  "storageSpaceTopicUnlinked": "Konu yok",
+  "storageSpaceTopicImageCount": "{count} görsel"
 }

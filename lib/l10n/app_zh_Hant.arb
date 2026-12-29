@@ -6387,5 +6387,9 @@
   "keyGroupSplitTitle": "這些 Key 要分成 {count} 組嗎？",
   "keyGroupSplitHint": "「{group}」裡的 Key 能用的模型不一樣，混在一起輪換可能時好時壞。分開後，已新增的模型會歸到第一個符合的分組。",
   "keyGroupSplit": "分開",
-  "keyGroupKeep": "先不分"
+  "keyGroupKeep": "先不分",
+  "storageSpaceGroupByTopic": "話題",
+  "storageSpaceGridView": "平鋪",
+  "storageSpaceTopicUnlinked": "未關聯話題",
+  "storageSpaceTopicImageCount": "共 {count} 張"
 }
