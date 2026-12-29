@@ -20,6 +20,7 @@ class ContextManagementSheet extends StatelessWidget {
     this.draftText = '',
     this.onImages,
     this.onOperations,
+    this.onCost,
   });
 
   final VoidCallback? onCompress;
@@ -30,6 +31,7 @@ class ContextManagementSheet extends StatelessWidget {
   final String draftText;
   final VoidCallback? onImages;
   final VoidCallback? onOperations;
+  final VoidCallback? onCost;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +109,13 @@ class ContextManagementSheet extends StatelessWidget {
                       onClear?.call();
                     },
                   ),
+                  if (onCost != null)
+                    ContextActionRow(
+                      icon: Lucide.Coins,
+                      label: l10n.conversationCostTitle,
+                      onTap: onCost,
+                      showChevron: true,
+                    ),
                 ],
               ),
             ),

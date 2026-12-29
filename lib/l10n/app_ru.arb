@@ -6265,5 +6265,12 @@
   "storageSpaceGroupByTopic": "Темы",
   "storageSpaceGridView": "Сетка",
   "storageSpaceTopicUnlinked": "Без темы",
-  "storageSpaceTopicImageCount": "Фото: {count}"
+  "storageSpaceTopicImageCount": "Фото: {count}",
+  "conversationCostTitle": "Статистика расходов",
+  "conversationCostTotal": "Всего потрачено",
+  "conversationCostByModel": "По моделям",
+  "conversationCostEmpty": "В этом чате пока нет расходов",
+  "conversationCostLoadFailed": "Не удалось загрузить статистику расходов",
+  "conversationCostUnpriced": "Запросы без цены не учтены в стоимости: {count}",
+  "conversationCostMeta": "Запросов: {requests} · Токенов: {tokens}"
 }

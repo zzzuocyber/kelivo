@@ -118,6 +118,46 @@ final class UsageConversationTotal {
   final int costMicros;
 }
 
+/// One model's share of a conversation's recorded spend.
+final class UsageConversationModelCost {
+  const UsageConversationModelCost({
+    required this.providerId,
+    required this.modelId,
+    required this.requests,
+    required this.unpricedRequests,
+    required this.tokens,
+    required this.costMicros,
+  });
+
+  final String providerId;
+  final String modelId;
+  final int requests;
+
+  /// Requests with no cost, or in a currency with no known rate.
+  final int unpricedRequests;
+  final int tokens;
+  final int costMicros;
+}
+
+/// What one conversation spent, split by model.
+final class UsageConversationCost {
+  const UsageConversationCost({
+    required this.requests,
+    required this.unpricedRequests,
+    required this.tokens,
+    required this.costMicros,
+    required this.models,
+  });
+
+  final int requests;
+  final int unpricedRequests;
+  final int tokens;
+  final int costMicros;
+
+  /// Dearest first. Models with no priced request keep a zero share.
+  final List<UsageConversationModelCost> models;
+}
+
 /// One row of an activity ranking: a model or a conversation with its
 /// messages, or an assistant with its conversations.
 final class UsageActivityRank {
@@ -471,6 +511,56 @@ class UsageLedgerRepository {
         micros: row.readNullable<int>('total'),
         partial: (row.readNullable<int>('missing') ?? 0) > 0,
       ),
+    );
+  }
+
+  /// What this conversation spent, split by model. A request tied to a
+  /// message counts while that message still exists, so regenerated versions
+  /// count until they are deleted; requests without a message (title,
+  /// compression, suggestions and the like) always count.
+  Future<UsageConversationCost> conversationCost(
+    String conversationId, {
+    required UsageCurrency currency,
+  }) async {
+    final cost = _displayCost(currency, 'e.');
+    final rows = await _db
+        .customSelect(
+          '''
+      SELECT e.provider_id AS provider_id, e.model_id AS model_id,
+        COUNT(*) AS requests,
+        SUM(e.input_tokens + e.output_tokens) AS tokens,
+        COUNT(*) - COUNT($cost) AS missing,
+        CAST(ROUND(COALESCE(SUM($cost), 0)) AS INTEGER) AS cost
+      FROM usage_event_rows e
+      WHERE e.conversation_id = ?
+        AND (e.message_id IS NULL OR e.message_id = ''
+          OR EXISTS (SELECT 1 FROM message_rows m WHERE m.id = e.message_id))
+      GROUP BY e.provider_id, e.model_id
+      ORDER BY cost DESC, tokens DESC, e.model_id, e.provider_id;
+    ''',
+          variables: [Variable<String>(conversationId)],
+        )
+        .get();
+    final models = [
+      for (final row in rows)
+        UsageConversationModelCost(
+          providerId: row.read<String>('provider_id'),
+          modelId: row.read<String>('model_id'),
+          requests: row.read<int>('requests'),
+          unpricedRequests: row.read<int>('missing'),
+          tokens: row.read<int>('tokens'),
+          costMicros: row.read<int>('cost'),
+        ),
+    ];
+    return UsageConversationCost(
+      requests: models.fold(0, (sum, model) => sum + model.requests),
+      unpricedRequests: models.fold(
+        0,
+        (sum, model) => sum + model.unpricedRequests,
+      ),
+      tokens: models.fold(0, (sum, model) => sum + model.tokens),
+      costMicros: models.fold(0, (sum, model) => sum + model.costMicros),
+      models: models,
     );
   }
 

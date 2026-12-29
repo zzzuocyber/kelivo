@@ -6265,5 +6265,12 @@
   "storageSpaceGroupByTopic": "Konular",
   "storageSpaceGridView": "Izgara",
   "storageSpaceTopicUnlinked": "Konu yok",
-  "storageSpaceTopicImageCount": "{count} görsel"
+  "storageSpaceTopicImageCount": "{count} görsel",
+  "conversationCostTitle": "Harcama özeti",
+  "conversationCostTotal": "Toplam harcama",
+  "conversationCostByModel": "Modele göre",
+  "conversationCostEmpty": "Bu sohbette henüz harcama kaydı yok",
+  "conversationCostLoadFailed": "Harcama özeti yüklenemedi",
+  "conversationCostUnpriced": "Fiyatı olmayan istekler maliyete dahil edilmedi: {count}",
+  "conversationCostMeta": "İstek: {requests} · Token: {tokens}"
 }

@@ -18656,6 +18656,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get conversationCostTitle => 'Spend summary';
+
+  @override
+  String get conversationCostTotal => 'Total spend';
+
+  @override
+  String get conversationCostByModel => 'By model';
+
+  @override
+  String get conversationCostEmpty => 'No spending recorded for this chat yet';
+
+  @override
+  String get conversationCostLoadFailed => 'Couldn\'t load spending';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return 'Unpriced requests (not included in cost): {count}';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return 'Requests: {requests} · Tokens: {tokens}';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

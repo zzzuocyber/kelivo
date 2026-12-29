@@ -42,6 +42,7 @@ void main() {
     int written = 0,
     int? cost = 500,
     String? conversationId = 'c1',
+    String? messageId,
   }) => UsageEvent(
     timestamp: at ?? day,
     purpose: purpose,
@@ -54,6 +55,7 @@ void main() {
       cacheWriteTokens: written,
     ),
     conversationId: conversationId,
+    messageId: messageId,
     durationMs: 3000,
     ttftMs: 1000,
     costMicros: cost,
@@ -233,6 +235,77 @@ void main() {
         (await costOnly('c1', const UsageCurrency(display: 'CNY'))).micros,
         isNull,
       );
+    },
+  );
+
+  test(
+    'conversation cost splits by model and drops deleted messages only',
+    () async {
+      await repository.ensureReady();
+      ChatMessage message(String id, int minute) => ChatMessage(
+        id: id,
+        role: 'assistant',
+        content: id,
+        timestamp: day.add(Duration(minutes: minute)),
+        conversationId: 'c1',
+        groupId: id,
+        version: 0,
+      );
+      await put(
+        [
+          Conversation(
+            id: 'c1',
+            title: 'Topic',
+            createdAt: day,
+            updatedAt: day,
+            messageIds: const ['a1', 'a2', 'a3'],
+          ),
+        ],
+        [message('a1', 0), message('a2', 1), message('a3', 2)],
+      );
+      await ledger.insertAll([
+        event(messageId: 'a1', model: 'm1', input: 100, output: 10, cost: 1500),
+        event(messageId: 'a1', model: 'm1', input: 100, output: 10, cost: 2500),
+        event(messageId: 'a2', model: 'm2', input: 50, output: 5, cost: 4000),
+        event(messageId: 'a3', model: 'm2', input: 50, output: 5, cost: 8000),
+        event(
+          purpose: UsagePurpose.title,
+          model: 'm1',
+          input: 20,
+          output: 2,
+          cost: 100,
+        ),
+        event(messageId: 'a1', model: 'm2', input: 40, output: 4, cost: null),
+      ]);
+
+      var cost = await ledger.conversationCost(
+        'c1',
+        currency: const UsageCurrency(),
+      );
+      expect(cost.requests, 6);
+      expect(cost.tokens, 396);
+      expect(cost.costMicros, 16100);
+      expect(cost.unpricedRequests, 1);
+      expect(cost.models.map((model) => model.modelId), ['m2', 'm1']);
+      expect(cost.models.first.costMicros, 12000);
+      expect(cost.models.first.unpricedRequests, 1);
+      expect(cost.models.last.costMicros, 4100);
+      expect(cost.models.last.requests, 3);
+
+      await repository.deleteMessage('a3');
+
+      cost = await ledger.conversationCost(
+        'c1',
+        currency: const UsageCurrency(),
+      );
+      expect(cost.requests, 5);
+      expect(cost.tokens, 341);
+      expect(cost.costMicros, 8100);
+      expect(cost.unpricedRequests, 1);
+      expect(cost.models.map((model) => model.modelId), ['m1', 'm2']);
+      expect(cost.models.first.costMicros, 4100);
+      expect(cost.models.last.costMicros, 4000);
+      expect(cost.models.last.requests, 2);
     },
   );
 

@@ -17666,6 +17666,31 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get conversationCostTitle => '花费统计';
+
+  @override
+  String get conversationCostTotal => '总花费';
+
+  @override
+  String get conversationCostByModel => '模型分布';
+
+  @override
+  String get conversationCostEmpty => '这个对话还没有花费记录';
+
+  @override
+  String get conversationCostLoadFailed => '花费统计加载失败';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return '有 {count} 次请求未计价，未计入费用';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return '{requests} 次请求 · {tokens} Token';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       chats,
@@ -38387,6 +38412,31 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String storageSpaceTopicImageCount(int count) {
     return '共 $count 张';
+  }
+
+  @override
+  String get conversationCostTitle => '花费统计';
+
+  @override
+  String get conversationCostTotal => '总花费';
+
+  @override
+  String get conversationCostByModel => '模型分布';
+
+  @override
+  String get conversationCostEmpty => '这个对话还没有花费记录';
+
+  @override
+  String get conversationCostLoadFailed => '花费统计加载失败';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return '有 {count} 次请求未计价，未计入费用';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return '{requests} 次请求 · {tokens} Token';
   }
 
   @override
@@ -59152,6 +59202,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String storageSpaceTopicImageCount(int count) {
     return '共 $count 張';
+  }
+
+  @override
+  String get conversationCostTitle => '花費統計';
+
+  @override
+  String get conversationCostTotal => '總花費';
+
+  @override
+  String get conversationCostByModel => '模型分佈';
+
+  @override
+  String get conversationCostEmpty => '這個對話還沒有花費記錄';
+
+  @override
+  String get conversationCostLoadFailed => '花費統計載入失敗';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return '有 {count} 次請求未計價，未計入費用';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return '{requests} 次請求 · {tokens} Token';
   }
 
   @override

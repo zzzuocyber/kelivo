@@ -18976,6 +18976,32 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get conversationCostTitle => 'Статистика расходов';
+
+  @override
+  String get conversationCostTotal => 'Всего потрачено';
+
+  @override
+  String get conversationCostByModel => 'По моделям';
+
+  @override
+  String get conversationCostEmpty => 'В этом чате пока нет расходов';
+
+  @override
+  String get conversationCostLoadFailed =>
+      'Не удалось загрузить статистику расходов';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return 'Запросы без цены не учтены в стоимости: {count}';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return 'Запросов: {requests} · Токенов: {tokens}';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

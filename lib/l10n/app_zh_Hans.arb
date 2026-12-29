@@ -7952,5 +7952,12 @@
   "storageSpaceGroupByTopic": "话题",
   "storageSpaceGridView": "平铺",
   "storageSpaceTopicUnlinked": "未关联话题",
-  "storageSpaceTopicImageCount": "共 {count} 张"
+  "storageSpaceTopicImageCount": "共 {count} 张",
+  "conversationCostTitle": "花费统计",
+  "conversationCostTotal": "总花费",
+  "conversationCostByModel": "模型分布",
+  "conversationCostEmpty": "这个对话还没有花费记录",
+  "conversationCostLoadFailed": "花费统计加载失败",
+  "conversationCostUnpriced": "有 {count} 次请求未计价，未计入费用",
+  "conversationCostMeta": "{requests} 次请求 · {tokens} Token"
 }

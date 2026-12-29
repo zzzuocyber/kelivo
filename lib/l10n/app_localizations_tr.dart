@@ -18769,6 +18769,31 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get conversationCostTitle => 'Harcama özeti';
+
+  @override
+  String get conversationCostTotal => 'Toplam harcama';
+
+  @override
+  String get conversationCostByModel => 'Modele göre';
+
+  @override
+  String get conversationCostEmpty => 'Bu sohbette henüz harcama kaydı yok';
+
+  @override
+  String get conversationCostLoadFailed => 'Harcama özeti yüklenemedi';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return 'Fiyatı olmayan istekler maliyete dahil edilmedi: {count}';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return 'İstek: {requests} · Token: {tokens}';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

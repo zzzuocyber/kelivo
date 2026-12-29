@@ -32280,6 +32280,14 @@ abstract class AppLocalizations {
   String get storageSpaceTopicUnlinked;
   String storageSpaceTopicImageCount(int count);
 
+  String get conversationCostTitle;
+  String get conversationCostTotal;
+  String get conversationCostByModel;
+  String get conversationCostEmpty;
+  String get conversationCostLoadFailed;
+  String conversationCostUnpriced(int count);
+  String conversationCostMeta(String requests, String tokens);
+
   /// Confirmation before deleting selected images from this device. count is the number eligible for removal and chats is the number of distinct affected conversations, including forks. Chat text is retained. Keep count and chats numeric in each plural form, including one for values like 21 in Russian.
   ///
   /// In en, this message translates to:

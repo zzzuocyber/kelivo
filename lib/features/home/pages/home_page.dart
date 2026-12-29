@@ -23,6 +23,7 @@ import 'package:Kelivo/features/intelligent_ui/host/ui_search_navigation.dart';
 import '../../intelligent_ui/host/ui_host_scope.dart';
 import '../../chat/widgets/context_dialog.dart';
 import '../../chat/widgets/image_context_panel.dart';
+import '../../chat/widgets/conversation_cost_panel.dart';
 import '../../../core/models/context_operation.dart';
 import '../services/tool_approval_service.dart';
 import '../../chat/widgets/compress_context_options_dialog.dart';
@@ -2788,6 +2789,20 @@ class _HomePageState extends State<HomePage>
               Navigator.of(ctx).maybePop();
               await _clearContextWithNotice();
             },
+            onCost:
+                imageConversationId == null ||
+                    context.read<ChatService>().isTemporaryConversation(
+                      imageConversationId,
+                    )
+                ? null
+                : () async {
+                    await Navigator.of(ctx).maybePop();
+                    if (!mounted) return;
+                    await showConversationCostPanel(
+                      context,
+                      imageConversationId,
+                    );
+                  },
           ),
         );
       },

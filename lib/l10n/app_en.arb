@@ -28684,5 +28684,46 @@
         "type": "int"
       }
     }
+  },
+  "conversationCostTitle": "Spend summary",
+  "conversationCostTotal": "Total spend",
+  "conversationCostByModel": "By model",
+  "conversationCostEmpty": "No spending recorded for this chat yet",
+  "conversationCostLoadFailed": "Couldn't load spending",
+  "conversationCostUnpriced": "Unpriced requests (not included in cost): {count}",
+  "conversationCostMeta": "Requests: {requests} · Tokens: {tokens}",
+  "@conversationCostTitle": {
+    "description": "Row in the context management sheet and title of the panel that summarizes a conversation's spend."
+  },
+  "@conversationCostTotal": {
+    "description": "Heading above the total cost of a conversation."
+  },
+  "@conversationCostByModel": {
+    "description": "Heading above the per-model cost breakdown of a conversation."
+  },
+  "@conversationCostEmpty": {
+    "description": "Shown when a conversation has no recorded requests."
+  },
+  "@conversationCostLoadFailed": {
+    "description": "Shown when the conversation spend summary fails to load."
+  },
+  "@conversationCostUnpriced": {
+    "description": "Note that some requests had no price and are excluded from the cost total.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@conversationCostMeta": {
+    "description": "Request count and token total shown under a cost amount.",
+    "placeholders": {
+      "requests": {
+        "type": "String"
+      },
+      "tokens": {
+        "type": "String"
+      }
+    }
   }
 }

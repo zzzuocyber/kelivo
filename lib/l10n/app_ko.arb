@@ -6265,5 +6265,12 @@
   "storageSpaceGroupByTopic": "주제",
   "storageSpaceGridView": "격자",
   "storageSpaceTopicUnlinked": "연결된 주제 없음",
-  "storageSpaceTopicImageCount": "사진 {count}개"
+  "storageSpaceTopicImageCount": "사진 {count}개",
+  "conversationCostTitle": "비용 통계",
+  "conversationCostTotal": "총 지출",
+  "conversationCostByModel": "모델별",
+  "conversationCostEmpty": "이 대화에는 아직 지출 기록이 없습니다",
+  "conversationCostLoadFailed": "비용 통계를 불러오지 못했습니다",
+  "conversationCostUnpriced": "가격이 없는 요청은 비용에 포함되지 않습니다: {count}",
+  "conversationCostMeta": "요청 {requests}회 · 토큰 {tokens}"
 }

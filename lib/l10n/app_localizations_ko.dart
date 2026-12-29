@@ -18096,6 +18096,31 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get conversationCostTitle => '비용 통계';
+
+  @override
+  String get conversationCostTotal => '총 지출';
+
+  @override
+  String get conversationCostByModel => '모델별';
+
+  @override
+  String get conversationCostEmpty => '이 대화에는 아직 지출 기록이 없습니다';
+
+  @override
+  String get conversationCostLoadFailed => '비용 통계를 불러오지 못했습니다';
+
+  @override
+  String conversationCostUnpriced(int count) {
+    return '가격이 없는 요청은 비용에 포함되지 않습니다: {count}';
+  }
+
+  @override
+  String conversationCostMeta(String requests, String tokens) {
+    return '요청 {requests}회 · 토큰 {tokens}';
+  }
+
+  @override
   String storageImagesConfirmRemoval(int count, int chats) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

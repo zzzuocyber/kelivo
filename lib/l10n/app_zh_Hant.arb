@@ -6391,5 +6391,12 @@
   "storageSpaceGroupByTopic": "話題",
   "storageSpaceGridView": "平鋪",
   "storageSpaceTopicUnlinked": "未關聯話題",
-  "storageSpaceTopicImageCount": "共 {count} 張"
+  "storageSpaceTopicImageCount": "共 {count} 張",
+  "conversationCostTitle": "花費統計",
+  "conversationCostTotal": "總花費",
+  "conversationCostByModel": "模型分佈",
+  "conversationCostEmpty": "這個對話還沒有花費記錄",
+  "conversationCostLoadFailed": "花費統計載入失敗",
+  "conversationCostUnpriced": "有 {count} 次請求未計價，未計入費用",
+  "conversationCostMeta": "{requests} 次請求 · {tokens} Token"
 }
